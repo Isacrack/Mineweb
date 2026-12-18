@@ -1,0 +1,44 @@
+{
+  "site": {
+    "name": "Quenq Server",
+    "tagline": "Minecraft en el navegador",
+    "description": "Juega en tu navegador sin instalar Minecraft Java Edition en el cliente. Perfecto para Chromebooks del instituto.",
+    "schoolName": "Tu instituto"
+  },
+  "setupMode": true,
+  "limits": {
+    "maxConnections": 100,
+    "perIpConnections": 10,
+    "statusTimeoutMs": 800
+  },
+  "allowedOrigins": [],
+  "servers": [
+    {
+      "id": "lobby",
+      "name": "Lobby",
+      "description": "Punto de encuentro. Elige mundo de supervivencia o creativa.",
+      "gamemode": "Exploración",
+      "capacity": 80,
+      "publicPath": "/ws/lobby",
+      "upstream": "ws://127.0.0.1:8081/"
+    },
+    {
+      "id": "supervivencia",
+      "name": "Supervivencia",
+      "description": "Sobrevive, construye y explora con tus compañeros. PvP desactivado.",
+      "gamemode": "Supervivencia",
+      "capacity": 40,
+      "publicPath": "/ws/supervivencia",
+      "upstream": "ws://127.0.0.1:8082/"
+    },
+    {
+      "id": "creativa",
+      "name": "Creativa",
+      "description": "Mundo plano para construir sin límites de materiales.",
+      "gamemode": "Creativa",
+      "capacity": 40,
+      "publicPath": "/ws/creativa",
+      "upstream": "ws://127.0.0.1:8083/"
+    }
+  ]
+}

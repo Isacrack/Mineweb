@@ -1,0 +1,41 @@
+{
+  "comment": "Hashes y URLs fijados de los artefactos de backend. sha256 null = no verificado automáticamente: rellénalo tras descargar el artefacto desde una caché oficial del centro. No inventes hashes.",
+  "profiles": {
+    "paper1122": {
+      "label": "Paper 1.12.2 (recomendado)",
+      "notes": "Perfil recomendado para EaglerXServer 1.1.1. Paper 1.12.2 es antiguo: ejecútalo solo en red interna o tras un gateway, nunca expuesto directamente a Internet sin revisar accesos. Java 8-11 recomendado; prueba arranques en tu equipo.",
+      "artifacts": [
+        {
+          "name": "paper-1.12.2.jar",
+          "url": "https://fill-data.papermc.io/v1/objects/3a2041807f492dcdc34ebb324a287414946e3e05ec3df6fd03f5b5f7d9afc210/paper-1.12.2-1620.jar",
+          "sha256": "3a2041807f492dcdc34ebb324a287414946e3e05ec3df6fd03f5b5f7d9afc210",
+          "dest": "paper.jar"
+        },
+        {
+          "name": "EaglerXServer-1.1.1.jar",
+          "url": "https://github.com/lax1dude/eaglerxserver/releases/download/v1.1.1/EaglerXServer.jar",
+          "sha256": "468cb07eb7ca466b21b439be75156d3d01579327f4c6dae5b67d471137a64208",
+          "dest": "plugins/EaglerXServer.jar"
+        }
+      ]
+    },
+    "paper188": {
+      "label": "Paper 1.8.8 build 445 (experimental)",
+      "notes": "Experimental. No instala AuthMe automáticamente. online-mode=false forma parte de la arquitectura Eaglercraft actual: protege el acceso con el gateway y/o autenticación de servidor revisada antes de producción.",
+      "artifacts": [
+        {
+          "name": "paper-1.8.8-445.jar",
+          "url": "https://fill-data.papermc.io/v1/objects/7ff6d2cec671ef0d95b3723b5c92890118fb882d73b7f8fa0a2cd31d97c55f86/paper-1.8.8-445.jar",
+          "sha256": "7ff6d2cec671ef0d95b3723b5c92890118fb882d73b7f8fa0a2cd31d97c55f86",
+          "dest": "paper.jar"
+        },
+        {
+          "name": "EaglerXServer-1.1.1.jar",
+          "url": "https://github.com/lax1dude/eaglerxserver/releases/download/v1.1.1/EaglerXServer.jar",
+          "sha256": "468cb07eb7ca466b21b439be75156d3d01579327f4c6dae5b67d471137a64208",
+          "dest": "plugins/EaglerXServer.jar"
+        }
+      ]
+    }
+  }
+}

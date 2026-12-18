@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jugar — Quenq Server</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='10' fill='%235da33a'/%3E%3Crect y='10' width='32' height='22' fill='%238a5a33'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="brand-cube" aria-hidden="true"><span class="cube-top"></span><span class="cube-side"></span></span>
+      <span><strong>Quenq Server</strong><small>Minecraft en el navegador</small></span>
+    </a>
+    <nav class="nav" aria-label="Principal">
+      <a href="/">Inicio</a>
+      <a href="/#servidores">Servidores</a>
+      <a href="/#ayuda">Ayuda</a>
+    </nav>
+    <span class="status-pill" id="globalStatus" role="status">Comprobando…</span>
+  </header>
+
+  <main class="play-wrap">
+    <div class="play-toolbar">
+      <div class="mode-tabs" role="tablist" aria-label="Modo de ejecución">
+        <button type="button" class="mode-tab is-active" data-mode="wasm" role="tab" aria-selected="true">WASM-GC<small>Alto rendimiento</small></button>
+        <button type="button" class="mode-tab" data-mode="js" role="tab" aria-selected="false">JS<small>Compatibilidad</small></button>
+      </div>
+      <label class="field-label" style="margin:0" for="serverSelect">Servidor</label>
+      <select id="serverSelect" class="select" aria-label="Servidor"></select>
+      <span style="flex:1"></span>
+      <button class="btn btn-ghost" type="button" id="shareBtn">Compartir</button>
+      <button class="btn btn-ghost" type="button" id="fullscreenBtn">Pantalla completa</button>
+    </div>
+
+    <div class="demo-banner" id="setupBanner" hidden>
+      Modo instalación: los backends multijugador aún no están arrancados. Estás jugando la demo integrada sin conexión.
+    </div>
+    <div class="demo-banner" id="clientBanner" hidden>
+      Demo integrada (sin Minecraft ni multijugador): el cliente completo no está instalado en este servidor. Consulta el README para instalarlo.
+    </div>
+
+    <div class="stage" id="stage">
+      <iframe id="clientFrame" title="Minecraft en el navegador" hidden allowfullscreen></iframe>
+      <canvas id="demoCanvas" width="1152" height="648" aria-label="Demo jugable integrada"></canvas>
+      <div class="countdown-overlay" id="countdownOverlay">
+        <div class="big-number" id="bigCountdown">5</div>
+        <p id="countdownText">El juego se está preparando…</p>
+        <button class="btn btn-primary btn-big" type="button" id="skipBtn">Jugar ahora</button>
+      </div>
+    </div>
+
+    <div class="demo-tools" id="demoTools">
+      <strong>Bloque:</strong>
+      <div class="palette" id="palette" role="group" aria-label="Tipo de bloque">
+        <button type="button" class="swatch is-active" data-block="1" title="Hierba (tecla 1)" aria-label="Hierba"></button>
+        <button type="button" class="swatch" data-block="2" title="Tierra (tecla 2)" aria-label="Tierra"></button>
+        <button type="button" class="swatch" data-block="3" title="Piedra (tecla 3)" aria-label="Piedra"></button>
+        <button type="button" class="swatch" data-block="4" title="Madera (tecla 4)" aria-label="Madera"></button>
+        <button type="button" class="swatch" data-block="5" title="Hojas (tecla 5)" aria-label="Hojas"></button>
+        <button type="button" class="swatch" data-block="6" title="Cristal (tecla 6)" aria-label="Cristal"></button>
+      </div>
+      <span class="muted" id="demoInfo">Clic: romper · Clic derecho: colocar · Tu mundo de demo se guarda en este navegador.</span>
+      <span style="flex:1"></span>
+      <button class="btn btn-ghost" type="button" id="resetDemoBtn">Reiniciar demo</button>
+    </div>
+
+    <div class="touch-controls" id="touchControls" aria-label="Controles táctiles">
+      <button class="btn btn-ghost" type="button" data-touch="left">◀</button>
+      <button class="btn btn-ghost" type="button" data-touch="jump">▲ Saltar</button>
+      <button class="btn btn-ghost" type="button" data-touch="right">▶</button>
+    </div>
+
+    <section class="section" style="padding-left:0;padding-right:0">
+      <h2>Controles de la demo</h2>
+      <p class="muted">
+        <kbd>A</kbd>/<kbd>D</kbd> o ←/→: moverse · <kbd>Espacio</kbd>/<kbd>W</kbd>: saltar ·
+        Clic izquierdo: romper · Clic derecho: colocar el bloque elegido ·
+        Teclas <kbd>1</kbd>–<kbd>6</kbd>: elegir bloque. Toca y mantén los botones en móvil.
+      </p>
+      <p class="muted" id="connectionInfo">Comprobando conexión con los servidores…</p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Quenq Server — proyecto educativo. No afiliado a Mojang/Microsoft ni a quenq.com.</p>
+  </footer>
+
+  <script type="module" src="/play/play.js"></script>
+</body>
+</html>

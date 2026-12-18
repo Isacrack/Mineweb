@@ -1,1 +1,115 @@
-# Quenq-server
+# Quenq Server — Minecraft en el navegador
+
+Portal web en español para jugar a **Minecraft (EaglercraftX 1.8.8) en el navegador**, inspirado funcionalmente en la página de Quenq (lanzador con cuenta atrás, modos **WASM-GC / JS**, pantalla completa, compartir y selector de servidor), pero con código propio y servidores **autorizados por tu centro**.
+
+> **Aviso**: proyecto educativo sin afiliación con Mojang, Microsoft ni [quenq.com](https://quenq.com). Minecraft es marca de Mojang/Microsoft; EaglercraftX, Paper y demás componentes pertenecen a sus autores. Este repo **no incrusta quenq.com** (su CSP `frame-ancestors` lo impide, a propósito) ni incluye el cliente de Minecraft: lo aporta el operador (ver abajo).
+
+## Qué incluye
+
+- **Portal** responsive (Node ≥ 20, una sola dependencia: `ws`) con identidad editable, tarjetas de servidores con estado TCP real, normas de clase y ayuda.
+- **Lanzador** en `/play` estilo QuenQ: cuenta atrás de 5, pestañas WASM-GC/JS (preferencia guardada), selector de servidor, pantalla completa y compartir con enlace.
+- **Demo integrada jugable** (voxel 2D en canvas: moverse, saltar, romper/colocar bloques, controles táctiles y guardado en el navegador). Es sincera: no es Minecraft ni multijugador; existe para que `/play` funcione antes de instalar el cliente y los backends.
+- **Gateway WebSocket** (`src/gateway.js`) con allowlist (`/ws/lobby`, `/ws/supervivencia`, `/ws/creativa`), validación de `Origin`, límites globales y por IP, y reenvío binario. El navegador **nunca** recibe las direcciones internas de los backends.
+- **Instalador de backends** (`scripts/server-setup.js`) para dos perfiles, que descarga artefactos a una caché verificando **SHA-256** cuando el manifiesto fija hash, crea instancias en `network/instances/` y **nunca arranca Java ni acepta la EULA**:
+  - `paper1122` — **recomendado**: Paper 1.12.2 + EaglerXServer 1.1.1.
+  - `paper188` — **experimental**: Paper 1.8.8 build 445 + EaglerXServer 1.1.1. No instala AuthMe.
+  Hashes/URLs fijados en [`network/manifest.json`](network/manifest.json). Si un hash es `null`, se avisa y debes verificar el artefacto por tu cuenta antes de usarlo.
+- **EULA manual y segura** (`scripts/eula-tool.js`): siempre nace en `eula=false`; solo se acepta escribiendo exactamente `SI ACEPTO LA EULA`, con respaldo del archivo anterior. Lee UTF‑8/BOM y UTF‑16 LE/BE (error real visto en Windows) y normaliza a UTF‑8 al aceptar. Los `start.bat/sh` generados comprueban la EULA antes y se niegan a arrancar si no está aceptada: **no hay** `-Dcom.mojang.eula.agree=true` en ninguna parte.
+- **Copiador de plugins** seguro: solo JARs de servidor, rechaza enlaces simbólicos y nunca sobrescribe una versión distinta ya instalada.
+- **Descargador de cliente** (`scripts/download-client.js`) con verificación SHA‑256 opcional.
+- **Lanzadores Windows**: `INICIAR-WINDOWS.bat` (portal, atado a `127.0.0.1` por defecto) y `SERVIDORES-WINDOWS.bat` (menú 1–12). Detalle en [`LEEME-WINDOWS.txt`](LEEME-WINDOWS.txt).
+
+## Arranque rápido
+
+```bash
+npm ci            # o: npm install
+npm run check     # sintaxis de todos los .js
+npm test          # 31 pruebas (config, EULA, gateway, instalador, HTTP, descarga)
+npm start         # http://0.0.0.0:3000  (para uso local: HOST=127.0.0.1 npm start)
+```
+
+Abre `http://localhost:3000/play`: verás la demo integrada. El portal arranca con `"setupMode": true` en [`config/servers.json`](config/servers.json): los backends aún no están listos y la UI lo dice claramente.
+
+## Activar el multijugador real (cuatro piezas, en orden)
+
+### 1. Cliente completo en el navegador
+
+Este repo no versiona el cliente (tamaño y licencias). Consigue el cliente EaglercraftX desde una fuente en la que confíes, calcula su SHA‑256 y:
+
+```bash
+npm run download:client -- --url https://TU-ORIGEN-DE-CONFIANZA/cliente.html --sha256 <HASH>
+# o manualmente: coloca el archivo en public/client/index.html
+```
+
+Reinicia el portal: `/play` detectará el cliente y lo servirá en `/client/` (con la CSP especial que EaglercraftX necesita; el resto del portal usa CSP estricta). Sigue [`public/client/README-CLIENT.txt`](public/client/README-CLIENT.txt). No pegues direcciones internas de backends en el cliente: debe usar las rutas públicas `/ws/<servidor>`.
+
+### 2. Backends Paper + EaglerXServer
+
+```bash
+npm run setup:backends        # perfil paper1122 (recomendado)
+npm run verify:backends       # comprueba hashes conocidos
+# perfil experimental: npm run setup:backends:188
+```
+
+Esto crea `network/instances/paper1122/<lobby|supervivencia|creativa>/` con `paper.jar`, `plugins/EaglerXServer.jar`, `server.properties` (127.0.0.1, 512–1024 MB vía scripts de arranque, PvP off, RCON/query off, 4 chunks), `eula=false` y `start.bat/start.sh`. **No arranca Java.**
+
+### 3. Plugins (solo servidor) y EULA (manual)
+
+```bash
+node scripts/server-setup.js plugins paper1122 /ruta/a/tus/jars   # Paper/Spigot/Bukkit, sin sobrescribir
+node scripts/eula-tool.js check network/instances/paper1122/lobby
+node scripts/eula-tool.js accept --profile paper1122 --server lobby "SI ACEPTO LA EULA"
+```
+
+Lee antes la EULA: <https://aka.ms/MinecraftEULA>. Solo una persona responsable debe aceptarla. En Windows, el menú de `SERVIDORES-WINDOWS.bat` (opciones 11/12) hace lo mismo para los tres mundos.
+
+> `online-mode=false` forma parte de la arquitectura Eaglercraft actual y la whitelist no sustituye autenticación. Antes de producción, protege el acceso con el gateway y revisa autenticación de servidor (p. ej. AuthMe endurecido, obtenido de su proyecto oficial y probado). No expongas Paper directamente a Internet.
+
+### 4. Arrancar y poner/publicar
+
+Cada instancia genera `start.bat`/`start.sh` que **exigen EULA aceptada**. Configura el puerto WebSocket de EaglerXServer (8081 lobby · 8082 supervivencia · 8083 creativa, según `config/servers.json`) en su `config.yml` (que el plugin genera en su primer arranque). Después comprueba que `/api/status` marca los servidores *en línea* y pon `"setupMode": false` cuando todo funcione.
+
+> La sonda de estado es TCP: que el puerto responda no garantiza que Minecraft haya terminado de cargar. Las «capacidades» (80/40/40) son valores configurativos, no mediciones de rendimiento: dimensiona para tu alumnado y tu red.
+
+## Configuración
+
+Todo el comportamiento público está en [`config/servers.json`](config/servers.json): nombre del centro, servidores (`display`, `publicPath`, `upstream`, capacidad) y límites. Variables de entorno útiles: `HOST`, `PORT`, `ALLOWED_ORIGINS` (orígenes extra del gateway, separados por comas; el mismo origen siempre se acepta), `CLIENT_URL`/`CLIENT_SHA256`. Ver [`.env.example`](.env.example).
+
+Para producción, publica el portal tras **HTTPS** (TLS en un proxy inverso tipo Caddy/nginx) para que el gateway use `wss://`; el navegador solo verá el dominio público. No convirtás el gateway en un proxy abierto: la allowlist es la barrera.
+
+## Seguridad y credenciales
+
+- **Nunca** pegues tokens (PAT), contraseñas ni claves en el chat, en archivos del repo, en commits ni en issues. Si uno se expone, revócalo en <https://github.com/settings/tokens>: un token expuesto se considera comprometido aunque tenga alcance limitado a un repo.
+- `.env`, `node_modules/`, `public/client/`, `network/.cache/` y `network/instances/` están en `.gitignore`.
+- Este servidor no elude filtros escolares ni protecciones de terceros.
+
+## Estructura
+
+```
+server.js                  Portal HTTP/CSS + rutas API + estáticos seguros
+src/config.js              Carga/validación de config y vista pública (sin upstreams)
+src/gateway.js             Proxy WebSocket binario con allowlist, Origin y límites
+src/status.js              Sonda TCP real de backends
+src/eula.js                Lectura UTF-8/16, chequeo y aceptación manual de la EULA
+src/server-installer.js    Instalador de instancias, caché con SHA-256, plugins
+scripts/server-setup.js    CLI: prepare | verify | plugins
+scripts/eula-tool.js       CLI: check | accept "SI ACEPTO LA EULA"
+scripts/download-client.js Descarga del cliente aportado por el operador
+public/                    Portal + lanzador + demo (sin dependencias externas)
+network/manifest.json      URLs/hashes fijados de Paper y EaglerXServer
+config/servers.json        Redes del centro y límites del gateway
+INICIAR-WINDOWS.bat        Portal en Windows (npm ci si falta)
+SERVIDORES-WINDOWS.bat     Menú: perfiles, plugins, arranque, EULA manual
+tests/                     31 pruebas con el test runner de Node
+```
+
+## Licencias / notas
+
+Revisa las condiciones de Mojang/Microsoft, EaglercraftX, Paper, ViaVersion y AuthMe (si los usas) antes de redistribuir el cliente o binarios de terceros fuera de tu centro. Los mundos generados, la caché de descargas y el cliente instalado no forman parte de este repositorio.
+
+## Limitaciones conocidas (sin humo)
+
+- El **login multijugador real** (chunks, movimiento, inventario, chat, reconexión contra Paper/EaglerXServer) no está verificado por las pruebas automáticas: requiere las cuatro piezas de arriba en un equipo con Java.
+- Los `.bat` se han comprobado estáticamente y por el comportamiento de los scripts Node que invocan, pero la interacción completa en CMD debe validarse en el PC Windows de destino.
+- No se garantiza compatibilidad universal de plugins etiquetados «1.8.8»: revisa y prueba cada uno.
+- Las versiones antiguas de Paper no son aptas para exposición directa a Internet sin revisar accesos.

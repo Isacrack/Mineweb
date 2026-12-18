@@ -1,0 +1,23 @@
+node_modules/
+.env
+*.log
+
+# Cliente EaglercraftX: lo aporta el operador, no se versiona (licencias / tamaño)
+public/client/index.html
+public/client/*.html
+public/client/*.js
+public/client/*.wasm
+!public/client/.gitkeep
+!public/client/README-CLIENT.txt
+
+# Backends generados, cachés de descarga y mundos
+network/instances/
+network/.cache/
+**/eula.txt.before-*
+network/**/logs/
+network/**/world*/
+network/**/plugins/*.jar
+!network/plugins/**/*.txt
+!network/plugins/**/*.md
+
+.DS_Store
