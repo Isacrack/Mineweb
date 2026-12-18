@@ -162,6 +162,10 @@ summary { font-weight: 700; cursor: pointer; }
   overflow: hidden; background: #79c4f2; aspect-ratio: 16 / 9; max-height: 72vh; margin: 0 auto;
 }
 .stage canvas, .stage iframe { width: 100%; height: 100%; display: block; border: 0; }
+/* En móvil: tocar el juego no debe desplazar la página ni hacer zoom */
+.stage canvas { touch-action: none; }
+.btn { min-height: 44px; touch-action: manipulation; }
+.btn.is-active { background: var(--grass); color: #fff; }
 .stage:fullscreen { aspect-ratio: auto; max-height: none; border-radius: 0; }
 .countdown-overlay {
   position: absolute; inset: 0; display: flex; flex-direction: column; gap: .6rem;
@@ -177,9 +181,10 @@ summary { font-weight: 700; cursor: pointer; }
 .demo-tools { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin-top: .8rem; }
 .palette { display: flex; gap: .4rem; flex-wrap: wrap; }
 .swatch {
-  width: 40px; height: 40px; border-radius: 8px; cursor: pointer; border: 2px solid #0a0f1c;
-  box-shadow: inset 0 -4px 0 rgba(0,0,0,.3); padding: 0;
+  width: 44px; height: 44px; border-radius: 8px; cursor: pointer; border: 2px solid #0a0f1c;
+  box-shadow: inset 0 -4px 0 rgba(0,0,0,.3); padding: 0; touch-action: manipulation;
 }
+.touch-action-toggle { display: inline-flex; gap: .4rem; }
 .swatch.is-active { outline: 3px solid var(--accent); outline-offset: 1px; }
 .swatch[data-block="1"] { background: linear-gradient(#62b23c 0 35%, var(--dirt) 35%); }
 .swatch[data-block="2"] { background: var(--dirt); }
@@ -199,6 +204,6 @@ summary { font-weight: 700; cursor: pointer; }
 @media (max-width: 900px) {
   .hero, .two-col { grid-template-columns: 1fr; }
   .nav { order: 3; width: 100%; }
-  .stage { aspect-ratio: 4 / 3; }
+  /* El stage mantiene 16:9 también en móvil: el canvas no se deforma */
   .play-toolbar .mode-tabs, .play-toolbar .select { width: 100%; }
 }

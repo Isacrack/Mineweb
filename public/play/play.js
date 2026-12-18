@@ -1,5 +1,12 @@
 import { startDemo } from './demo.js';
 
+// PWA instalada en el móvil: cachea el shell para abrir la demo offline.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => { /* sin SW el juego sigue funcionando */ });
+  });
+}
+
 const $ = (sel) => document.querySelector(sel);
 const params = new URLSearchParams(window.location.search);
 

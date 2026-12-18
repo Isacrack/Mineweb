@@ -1,0 +1,64 @@
+# Móvil: jugar, APK y «servidor desde el teléfono»
+
+Hay tres cosas distintas que conviene no mezclar:
+
+| Qué quieres | Cómo |
+|---|---|
+| Jugar en el móvil ya, sin compilar nada | **PWA / navegador** (abajo) |
+| Una app «Quenq Server» instalable en Android | **APK** de `android/` (WebView) |
+| Que el *servidor* corra en el propio teléfono | **Termux** solo para el portal + demo (abajo) |
+
+> La APK es el **cliente** para jugar/ver el servidor desde el móvil. El servidor (portal + backends Paper) sigue corriendo en el PC o VPS de siempre: un teléfono no es un buen anfitrión para tres servidores Paper con Java (RAM, batería, calor y paquetes ARM antiguos). Lo que sí puede hacer un teléfono con Termux es servir el **portal + demo**.
+
+## 1. En el navegador (sin APK): PWA instalable
+
+El portal ya es responsive y es una **PWA** (`public/manifest.webmanifest` + service worker):
+
+1. En el PC arranca el servidor (`INICIAR-WINDOWS.bat` o `npm start`) y anota la IP que imprime la consola.
+2. En el móvil (misma WiFi/red) abre en Chrome `http://<IP>:3000/play`.
+3. Menú de Chrome → **«Instalar aplicación»** (o «Añadir a pantalla de inicio»). Queda un icono «Quenq» como una app más, a pantalla completa, y la demo se puede abrir sin conexión gracias a la caché del service worker.
+
+Controles en móvil de la demo: botones ◀ ▶ ▲ en pantalla + selector **⛏ Romper / 🧱 Colocar** (tocar un bloque rompe o coloca según lo elegido) y paleta de bloques de 44px. Con el cliente completo de EaglercraftX instalado en el servidor, sus propios controles táctiles aparecen dentro del juego.
+
+## 2. APK (`android/`): compilar con Android Studio
+
+Este entorno de desarrollo **no tiene Java ni Android SDK**, así que el `.apk` no se ha podido compilar aquí; el proyecto queda listo para compilarlo en tu PC:
+
+1. Instala **Android Studio** (incluye SDK 35 y JDK 17).
+2. Abre la carpeta **`android/`** del repo como proyecto. Android Studio sincroniza Gradle (descarga AGP/Kotlin la primera vez) y genera el wrapper si hace falta.
+3. (Opcional) Cambia `DEFAULT_SERVER_URL` en `android/app/build.gradle.kts` por la IP de tu PC. En realidad ni hace falta: la primera vez que abras la app pide la dirección y la recuerda.
+4. **Build → Build APK(s)** → el archivo queda en `android/app/build/outputs/apk/debug/app-debug.apk`.
+5. Copia el APK al móvil e instálalo (permite «instalar apps de orígenes desconocidos» solo para este archivo). La app es una WebView a pantalla completa, sin dependencias: pide `INTERNET`, permite tráfico claro (`http://` de tu red local) y soporta pantalla completa dentro del juego.
+
+Para publicar una versión *release* firmada necesitarás tu propio keystore (Build → Generate Signed Bundle/APK); el debug sirve para tu clase sin tienda.
+
+En la app: menú ⋮ → **Cambiar servidor…** (para poner otra IP/dominio sin recompilar) y **Recargar**.
+
+## 3. «Hacer el server desde ahí»: Termux en el teléfono
+
+Si quieres que el **portal** lo sirva el propio móvil:
+
+1. Instala **Termux** desde F-Droid o su GitHub oficial (la versión de Play Store está abandonada).
+2. En Termux:
+   ```bash
+   pkg update && pkg install nodejs git
+   git clone <URL-de-tu-repo> quenq-server   # o copia la carpeta al teléfono
+   cd quenq-server && npm ci
+   npm start
+   ```
+3. Abre en el navegador del teléfono `http://127.0.0.1:3000/play` (o instala la PWA/APK apuntando a esa dirección): la demo funciona igual, guardada en el propio teléfono.
+4. Con el móvil en la misma WiFi, otros dispositivos pueden entrar con la IP que imprime la consola, como con un PC.
+
+Limitaciones honestas: sin Java ARM adecuado no prometemos los backends Paper en el teléfono (Paper 1.12.2/1.8.8 son de la era Java 8; en PC/VPS con Java 8–11 sí encajan). Termux + portal + demo es la parte que funciona en el móvil; el multijugador serio sigue en PC/VPS.
+
+## Los 3 mundos: Lobby, Supervivencia y Creativa
+
+Cada tarjeta del portal es un **servidor Paper independiente** (proceso, carpeta `network/instances/<perfil>/<mundo>/`, mundo y datos de jugador propios). Eliges uno en el portal al jugar; no hay viaje entre mundos dentro del juego (para eso haría falta un proxy tipo BungeeCord, no incluido). El gateway expone cada uno en su ruta pública:
+
+| Mundo | Ruta pública | Backend (local) | Modo de juego | Notas |
+|---|---|---|---|---|
+| Lobby | `/ws/lobby` | `127.0.0.1:8081` | Aventura (`gamemode=2`) | Punto de encuentro; spawn protegido, sin PvP |
+| Supervivencia | `/ws/supervivencia` | `127.0.0.1:8082` | Supervivencia (`gamemode=0`) | PvP desactivado, dificultad fácil |
+| Creativa | `/ws/creativa` | `127.0.0.1:8083` | Creativa (`gamemode=1`) | Mundo **plano** para construir sin límites |
+
+Comparten configuración base: `max-players` = capacidad de `config/servers.json`, PvP off, RCON/query off, 4 chunks de visión y la EULA automática de este repo. Los plugins que copies con el menú (opciones 3/4) se copian a los tres mundos sin sobrescribir versiones distintas.

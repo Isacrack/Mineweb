@@ -96,6 +96,32 @@ test('métodos distintos de GET/HEAD devuelven 405', async () => {
   assert.equal(res.status, 405);
 });
 
+test('PWA: manifest, service worker e iconos se sirven con su tipo correcto', async () => {
+  const manifestRes = await fetch(`${base}/manifest.webmanifest`);
+  assert.equal(manifestRes.status, 200);
+  assert.match(manifestRes.headers.get('content-type'), /application\/manifest\+json/);
+  const manifest = await manifestRes.json();
+  assert.equal(manifest.start_url, '/play');
+  assert.equal(manifest.display, 'standalone');
+  assert.ok(manifest.icons.some((i) => i.sizes === '512x512'));
+
+  const swRes = await fetch(`${base}/sw.js`);
+  assert.equal(swRes.status, 200);
+  assert.match(await swRes.text(), /quenq-shell/);
+
+  for (const iconPath of ['/icons/icon-192.png', '/icons/icon-512.png']) {
+    const iconRes = await fetch(`${base}${iconPath}`);
+    assert.equal(iconRes.status, 200, iconPath);
+    assert.match(iconRes.headers.get('content-type'), /image\/png/);
+  }
+});
+
+test('GET /play/ (con barra final) también sirve la página de juego', async () => {
+  const res = await fetch(`${base}/play/`);
+  assert.equal(res.status, 200);
+  assert.match(await res.text(), /demoCanvas/);
+});
+
 test('isClientInstalled es false sin index.html en public/client', () => {
   assert.equal(isClientInstalled(), false);
 });

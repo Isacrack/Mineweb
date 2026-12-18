@@ -267,18 +267,36 @@ export function startDemo(canvas, { onInfo } = {}) {
     return Math.hypot(tx + 0.5 - pcx, ty + 0.5 - pcy) <= 6.5;
   }
 
+  // En móvil no hay clic derecho: el botón ⛏/🧱 decide si tocar rompe o coloca.
+  // Con ratón manda el botón: izquierdo rompe, derecho coloca.
+  let touchAction = 'break';
+
+  function breakAt(tx, ty) {
+    if (world[ty][tx] !== 0 && world[ty][tx] !== 7 && reachOk(tx, ty)) {
+      world[ty][tx] = 0;
+      saveWorld(world);
+    }
+  }
+
+  function placeAt(tx, ty) {
+    if (world[ty][tx] === 0 && !playerTileOverlaps(tx, ty) && reachOk(tx, ty)) {
+      world[ty][tx] = selected;
+      saveWorld(world);
+    }
+  }
+
   function onPointerDown(event) {
     if (event.button !== undefined && event.button !== 0 && event.button !== 2) return;
     const { tx, ty } = canvasTileFromEvent(event);
     if (tx < 0 || tx >= COLS || ty < 0 || ty >= ROWS) return;
-    if (event.button === 2) {
-      if (world[ty][tx] === 0 && !playerTileOverlaps(tx, ty) && reachOk(tx, ty)) {
-        world[ty][tx] = selected;
-        saveWorld(world);
-      }
-    } else if (world[ty][tx] !== 0 && world[ty][tx] !== 7 && reachOk(tx, ty)) {
-      world[ty][tx] = 0;
-      saveWorld(world);
+    const isTouch = event.pointerType === 'touch' || event.pointerType === 'pen';
+    if (isTouch) {
+      if (touchAction === 'place') placeAt(tx, ty);
+      else breakAt(tx, ty);
+    } else if (event.button === 2) {
+      placeAt(tx, ty);
+    } else {
+      breakAt(tx, ty);
     }
     event.preventDefault();
   }
@@ -313,6 +331,20 @@ export function startDemo(canvas, { onInfo } = {}) {
 
   document.querySelectorAll('.swatch[data-block]').forEach((el) => {
     el.addEventListener('click', () => setSelected(Number(el.dataset.block)));
+  });
+
+  function setTouchAction(action) {
+    touchAction = action === 'place' ? 'place' : 'break';
+    document.querySelectorAll('[data-demo-action]').forEach((el) => {
+      el.classList.toggle('is-active', el.dataset.demoAction === touchAction);
+    });
+    onInfo?.(touchAction === 'place'
+      ? `Colocar: toca un hueco para poner ${BLOCK_NAMES[selected] ?? selected}.`
+      : 'Romper: toca un bloque para quitarlo.');
+  }
+
+  document.querySelectorAll('[data-demo-action]').forEach((el) => {
+    el.addEventListener('click', () => setTouchAction(el.dataset.demoAction));
   });
 
   document.querySelectorAll('[data-touch]').forEach((el) => {
@@ -361,5 +393,7 @@ export function startDemo(canvas, { onInfo } = {}) {
     },
     setSelected,
     getSelected: () => selected,
+    setTouchAction,
+    getTouchAction: () => touchAction,
   };
 }

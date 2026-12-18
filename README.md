@@ -18,13 +18,14 @@ Portal web en español para jugar a **Minecraft (EaglercraftX 1.8.8) en el naveg
 - **Copiador de plugins** seguro: solo JARs de servidor, rechaza enlaces simbólicos y nunca sobrescribe una versión distinta ya instalada.
 - **Descargador de cliente** (`scripts/download-client.js`) con verificación SHA‑256 opcional.
 - **Lanzadores Windows**: `INICIAR-WINDOWS.bat` (portal en `0.0.0.0`; la consola imprime la IP local de la página y de cada servidor `/ws/...` para otros PC) y `SERVIDORES-WINDOWS.bat` (menú 1–12). Detalle en [`LEEME-WINDOWS.txt`](LEEME-WINDOWS.txt).
+- **Móvil**: portal responsive con controles táctiles en la demo (◀ ▶ ▲ + ⛏/🧱), **PWA instalable** (manifiesto + service worker: icono en pantalla de inicio y demo sin conexión) y proyecto **Android** (`android/`, WebView a pantalla completa lista para compilar el APK en Android Studio; la app pide y recuerda la IP de tu servidor). Guía completa en [`docs/MOBILE.md`](docs/MOBILE.md).
 
 ## Arranque rápido
 
 ```bash
 npm ci            # o: npm install
 npm run check     # sintaxis de todos los .js
-npm test          # 44 pruebas (config, EULA, gateway, instalador, HTTP, descarga, red)
+npm test          # 47 pruebas (config, EULA, gateway, instalador, HTTP/PWA, descarga, red)
 npm start         # http://0.0.0.0:3000 — la consola imprime la IP local para otros PC (solo este PC: HOST=127.0.0.1 npm start)
 ```
 
@@ -54,6 +55,18 @@ npm run verify:backends       # comprueba hashes conocidos
 ```
 
 Esto crea `network/instances/paper1122/<lobby|supervivencia|creativa>/` con `paper.jar`, `plugins/EaglerXServer.jar`, `server.properties` (127.0.0.1, 512–1024 MB vía scripts de arranque, PvP off, RCON/query off, 4 chunks), `eula=true` (automática si `autoAcceptEula=true`) y `start.bat/start.sh` regenerados en cada preparación. **No arranca Java.**
+
+#### Los 3 mundos: Lobby, Supervivencia y Creativa
+
+Cada tarjeta del portal es un **servidor Paper independiente** (proceso, carpeta, mundo y datos de jugador propios; se elige en el portal al jugar — no hay viaje entre mundos dentro del juego sin un proxy tipo BungeeCord, no incluido):
+
+| Mundo | Ruta pública | Backend | Modo real en `server.properties` |
+|---|---|---|---|
+| Lobby | `/ws/lobby` | `127.0.0.1:8081` | Aventura (`gamemode=2`), spawn protegido: punto de encuentro |
+| Supervivencia | `/ws/supervivencia` | `127.0.0.1:8082` | Supervivencia (`gamemode=0`), PvP off, dificultad fácil |
+| Creativa | `/ws/creativa` | `127.0.0.1:8083` | Creativa (`gamemode=1`) en mundo **plano**, bloques ilimitados |
+
+Los plugins copiados con el menú se instalan en los tres (sin sobrescribir versiones distintas). Detalle y límites en [`docs/MOBILE.md`](docs/MOBILE.md) (sección final para mundos) y en el paso 4 siguiente.
 
 ### 3. Plugins (solo servidor) y EULA (automática)
 
@@ -98,12 +111,13 @@ src/server-installer.js    Instalador de instancias, caché con SHA-256, plugins
 scripts/server-setup.js    CLI: prepare | verify | plugins
 scripts/eula-tool.js       CLI: check | ensure (automática) | accept "SI ACEPTO LA EULA" (manual)
 scripts/download-client.js Descarga del cliente aportado por el operador
-public/                    Portal + lanzador + demo (sin dependencias externas)
+public/                    Portal + lanzador + demo/PWA (sin dependencias externas)
+android/                   App Android (WebView) lista para compilar el APK en Android Studio
 network/manifest.json      URLs/hashes fijados de Paper y EaglerXServer
 config/servers.json        Redes del centro y límites del gateway
 INICIAR-WINDOWS.bat        Portal en Windows (npm ci si falta)
 SERVIDORES-WINDOWS.bat     Menú: perfiles, plugins, arranque, EULA automática (11/12)
-tests/                     44 pruebas con el test runner de Node
+tests/                     47 pruebas con el test runner de Node
 ```
 
 ## Licencias / notas

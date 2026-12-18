@@ -20,4 +20,12 @@ network/**/plugins/*.jar
 !network/plugins/**/*.txt
 !network/plugins/**/*.md
 
+# Android (el APK se compila en tu PC con Android Studio; no se versiona)
+android/.gradle/
+android/local.properties
+android/app/build/
+android/build/
+*.apk
+*.aab
+
 .DS_Store

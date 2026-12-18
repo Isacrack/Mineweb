@@ -17,6 +17,7 @@ const MIME = {
   '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.svg': 'image/svg+xml',
@@ -137,7 +138,7 @@ export function createApp({ config, logger = console, publicDir = PUBLIC_DIR, cl
         return sendJson(res, 200, status, headOnly);
       }
 
-      if (pathname === '/play') {
+      if (pathname === '/play' || pathname === '/play/') {
         return sendFile(res, join(publicDir, 'play', 'index.html'), { headOnly });
       }
 
