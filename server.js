@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadConfig, getPublicConfig, ROOT_DIR } from './src/config.js';
 import { getStatus } from './src/status.js';
 import { createGateway } from './src/gateway.js';
+import { getExternalIpv4s, formatAccessLines } from './src/network.js';
 
 const PUBLIC_DIR = join(ROOT_DIR, 'public');
 const CLIENT_DIR = join(PUBLIC_DIR, 'client');
@@ -191,8 +192,10 @@ export function main() {
   app.server.listen(port, host, () => {
     const installed = isClientInstalled();
     console.log(`Quenq-server escuchando en http://${host}:${port}`);
-    console.log(`  Portal:  http://${host}:${port}/`);
-    console.log(`  Jugar:   http://${host}:${port}/play`);
+    // IP(s) de la página y de cada servidor para otros PC de la red local.
+    for (const line of formatAccessLines({ host, port, servers: config.servers, ips: getExternalIpv4s() })) {
+      console.log(line);
+    }
     console.log(`  Modo setup: ${config.setupMode ? 'SÍ (los backends aún no están listos)' : 'no'}`);
     console.log(`  Cliente EaglercraftX: ${installed ? 'instalado en public/client/' : 'NO instalado (se usa la demo integrada; ver README)'}`);
     for (const server of config.servers) {

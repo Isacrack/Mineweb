@@ -5,9 +5,13 @@ Requisitos: Node.js 20+ (https://nodejs.org/) y Java para los backends
 (Java 8–11 recomendado para Paper 1.12.2; prueba tu versión).
 
 1. Doble clic en INICIAR-WINDOWS.bat
-   La primera vez instala las dependencias (npm ci). Luego abre:
-       http://127.0.0.1:3000/
-   Para jugar a la demo integrada:  http://127.0.0.1:3000/play
+   La primera vez instala las dependencias (npm ci). En este PC abre:
+       http://127.0.0.1:3000/      (demo en /play)
+   Para otros PC de tu red: la ventana CMD imprime tu IP local con la
+   página, /play y cada servidor /ws/..., p. ej.:
+       Pagina: http://192.168.1.42:3000/    Jugar: http://192.168.1.42:3000/play
+   Si Windows pregunta por el firewall, permite Node.js en redes privadas.
+   (Solo este PC: ejecuta antes `set HOST=127.0.0.1` en la misma ventana.)
 
 2. Backends multijugador:
    a. Antes de nada lee la EULA (https://aka.ms/MinecraftEULA): al preparar/

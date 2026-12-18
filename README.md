@@ -17,18 +17,20 @@ Portal web en español para jugar a **Minecraft (EaglercraftX 1.8.8) en el naveg
 - **EULA automática por defecto** (`"autoAcceptEula": true` en `config/servers.json`, ajustable): al preparar las instancias y al arrancar (`scripts/eula-tool.js ensure`, invocado por los `start.bat/sh` generados) el `eula.txt` queda en `true` solo, con respaldo del archivo anterior si cambia. Lee UTF‑8/BOM y UTF‑16 LE/BE (error real visto en Windows) y normaliza a UTF‑8 al aceptar. **Responsabilidad**: quien prepara/arranca con este modo es la persona responsable del servidor y debe haber leído antes <https://aka.ms/MinecraftEULA>; preparar/arrancar es su acto de aceptación. Para volver al modo manual: `"autoAcceptEula": false` o `QUENQ_MANUAL_EULA=1` — entonces solo se acepta escribiendo exactamente `SI ACEPTO LA EULA` (`eula-tool.js accept`) y los arranques se niegan si sigue en `false`. No hay flags tipo `-Dcom.mojang.eula.agree=true` en ninguna parte.
 - **Copiador de plugins** seguro: solo JARs de servidor, rechaza enlaces simbólicos y nunca sobrescribe una versión distinta ya instalada.
 - **Descargador de cliente** (`scripts/download-client.js`) con verificación SHA‑256 opcional.
-- **Lanzadores Windows**: `INICIAR-WINDOWS.bat` (portal, atado a `127.0.0.1` por defecto) y `SERVIDORES-WINDOWS.bat` (menú 1–12). Detalle en [`LEEME-WINDOWS.txt`](LEEME-WINDOWS.txt).
+- **Lanzadores Windows**: `INICIAR-WINDOWS.bat` (portal en `0.0.0.0`; la consola imprime la IP local de la página y de cada servidor `/ws/...` para otros PC) y `SERVIDORES-WINDOWS.bat` (menú 1–12). Detalle en [`LEEME-WINDOWS.txt`](LEEME-WINDOWS.txt).
 
 ## Arranque rápido
 
 ```bash
 npm ci            # o: npm install
 npm run check     # sintaxis de todos los .js
-npm test          # 39 pruebas (config, EULA, gateway, instalador, HTTP, descarga)
-npm start         # http://0.0.0.0:3000  (para uso local: HOST=127.0.0.1 npm start)
+npm test          # 44 pruebas (config, EULA, gateway, instalador, HTTP, descarga, red)
+npm start         # http://0.0.0.0:3000 — la consola imprime la IP local para otros PC (solo este PC: HOST=127.0.0.1 npm start)
 ```
 
 Abre `http://localhost:3000/play`: verás la demo integrada. El portal arranca con `"setupMode": true` en [`config/servers.json`](config/servers.json): los backends aún no están listos y la UI lo dice claramente.
+
+**IP para otros PC en la consola**: al arrancar, el servidor imprime en la ventana (CMD/terminal) las direcciones de tu red local — página (`http://192.168.x.x:3000/`), juego (`…/play`) y cada servidor (`ws://192.168.x.x:3000/ws/lobby`, etc.) — para que los demás equipos de la misma WiFi/red entren con esa IP. Si imprime «Solo este PC…», estás con `HOST=127.0.0.1`; arranca sin esa variable (defecto `0.0.0.0`, también en `INICIAR-WINDOWS.bat`) y permite Node en el firewall de Windows para redes privadas.
 
 ## Activar el multijugador real (cuatro piezas, en orden)
 
@@ -101,7 +103,7 @@ network/manifest.json      URLs/hashes fijados de Paper y EaglerXServer
 config/servers.json        Redes del centro y límites del gateway
 INICIAR-WINDOWS.bat        Portal en Windows (npm ci si falta)
 SERVIDORES-WINDOWS.bat     Menú: perfiles, plugins, arranque, EULA automática (11/12)
-tests/                     39 pruebas con el test runner de Node
+tests/                     44 pruebas con el test runner de Node
 ```
 
 ## Licencias / notas
