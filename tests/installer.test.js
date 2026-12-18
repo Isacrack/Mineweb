@@ -42,28 +42,81 @@ function fixtureManifest(root) {
   };
 }
 
-test('prepareProfile crea instancias con eula=false y scripts sin auto-aceptación', async () => {
+test('prepareProfile crea instancias con eula=true automática y scripts ensure', async () => {
   const root = tempRoot();
   const manifest = fixtureManifest(root);
   const result = await prepareProfile('paper1122', { rootDir: root, config: fixtureConfig(), manifest, logger: silent });
+  assert.equal(result.autoAcceptEula, true);
   assert.equal(result.instances.length, 2);
   for (const instance of result.instances) {
     const eula = readFileSync(join(instance.dir, 'eula.txt'), 'utf8');
-    assert.deepEqual(parseEula(eula), { recognized: true, accepted: false, value: 'false' });
+    assert.deepEqual(parseEula(eula), { recognized: true, accepted: true, value: 'true' });
     assert.equal(readFileSync(join(instance.dir, 'paper.jar'), 'utf8'), 'PAPER-FIXTURE');
     assert.equal(readFileSync(join(instance.dir, 'plugins', 'EaglerXServer.jar'), 'utf8'), 'EAGLER-FIXTURE');
     const startBat = readFileSync(join(instance.dir, 'start.bat'), 'utf8');
     const startSh = readFileSync(join(instance.dir, 'start.sh'), 'utf8');
-    assert.ok(!startBat.includes('eula=true'), 'start.bat no debe aceptar la EULA');
-    assert.ok(!startSh.includes('eula=true'), 'start.sh no debe aceptar la EULA');
+    assert.ok(!startBat.includes('eula=true'), 'start.bat no escribe la EULA a mano: delega en ensure');
+    assert.ok(!startSh.includes('eula=true'), 'start.sh no escribe la EULA a mano: delega en ensure');
     assert.ok(!startBat.includes('com.mojang.eula.agree'), 'sin flag automágico de EULA');
-    assert.ok(startBat.includes('eula-tool.js'), 'start.bat debe comprobar la EULA antes de arrancar');
+    assert.ok(startBat.includes('eula-tool.js') && startBat.includes('ensure'), 'start.bat debe ejecutar eula-tool ensure');
+    assert.ok(startSh.includes('eula-tool.js') && startSh.includes('ensure'), 'start.sh debe ejecutar eula-tool ensure');
     const props = readFileSync(join(instance.dir, 'server.properties'), 'utf8');
     assert.match(props, /online-mode=false/);
     assert.match(props, /enable-rcon=false/);
     assert.match(props, /enable-query=false/);
   }
   assert.ok(result.artifacts.every((a) => a.verified));
+});
+
+test('modo manual (autoAcceptEula=false en config) deja eula=false', async () => {
+  const root = tempRoot();
+  const manifest = fixtureManifest(root);
+  const config = fixtureConfig();
+  config.autoAcceptEula = false;
+  const result = await prepareProfile('paper1122', { rootDir: root, config, manifest, logger: silent });
+  assert.equal(result.autoAcceptEula, false);
+  for (const instance of result.instances) {
+    const eula = readFileSync(join(instance.dir, 'eula.txt'), 'utf8');
+    assert.deepEqual(parseEula(eula), { recognized: true, accepted: false, value: 'false' });
+  }
+});
+
+test('al re-preparar en modo automático, una instancia manual existente pasa a eula=true', async () => {
+  const root = tempRoot();
+  const manifest = fixtureManifest(root);
+  const manualConfig = fixtureConfig();
+  manualConfig.autoAcceptEula = false;
+  const first = await prepareProfile('paper1122', { rootDir: root, config: manualConfig, manifest, logger: silent, autoAcceptEula: false });
+  const lobbyDir = first.instances[0].dir;
+  // Simula un start.bat de la versión anterior (solo comprobaba, no aceptaba).
+  writeFileSync(join(lobbyDir, 'start.bat'), 'rem version antigua con check\r\n');
+
+  const second = await prepareProfile('paper1122', {
+    rootDir: root, config: fixtureConfig(), manifest, logger: silent, autoAcceptEula: true,
+  });
+  assert.equal(second.autoAcceptEula, true);
+  const eula = readFileSync(join(lobbyDir, 'eula.txt'), 'utf8');
+  assert.deepEqual(parseEula(eula), { recognized: true, accepted: true, value: 'true' });
+  assert.ok(existsSync(join(lobbyDir, 'eula.txt.before-acceptance')), 'debe guardar el respaldo del false anterior');
+  const startBat = readFileSync(join(lobbyDir, 'start.bat'), 'utf8');
+  assert.ok(startBat.includes('ensure'), 'el start.bat generado se regenera con ensure');
+  assert.ok(!startBat.includes('version antigua'));
+});
+
+test('resolveAutoAcceptEula: QUENQ_MANUAL_EULA=1 fuerza manual salvo opción explícita', async () => {
+  const { resolveAutoAcceptEula } = await import('../src/server-installer.js');
+  const previous = process.env.QUENQ_MANUAL_EULA;
+  process.env.QUENQ_MANUAL_EULA = '1';
+  try {
+    assert.equal(resolveAutoAcceptEula({ autoAcceptEula: true }), false);
+    assert.equal(resolveAutoAcceptEula({ autoAcceptEula: true }, true), true);
+    assert.equal(resolveAutoAcceptEula({ autoAcceptEula: false }, true), true);
+  } finally {
+    if (previous === undefined) delete process.env.QUENQ_MANUAL_EULA;
+    else process.env.QUENQ_MANUAL_EULA = previous;
+  }
+  assert.equal(resolveAutoAcceptEula({}), true);
+  assert.equal(resolveAutoAcceptEula({ autoAcceptEula: false }), false);
 });
 
 test('prepareProfile rechaza un artefacto cuyo SHA-256 no coincide', async () => {

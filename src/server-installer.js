@@ -1,11 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto';
 import {
   existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync,
-  readdirSync, lstatSync, renameSync, rmSync, createReadStream,
+  readdirSync, lstatSync, renameSync, rmSync, createReadStream, chmodSync,
 } from 'node:fs';
 import { join, dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ensureUnacceptedEula } from './eula.js';
+import { ensureAcceptedEula, ensureUnacceptedEula } from './eula.js';
 
 export const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const DEFAULT_MANIFEST_PATH = join(ROOT_DIR, 'network', 'manifest.json');
@@ -133,14 +133,26 @@ export function renderServerProperties(server, index) {
   ].join('\n');
 }
 
-export function renderInstanceReadme(server, profile) {
+export function renderInstanceReadme(server, profile, { autoAcceptEula = true } = {}) {
   const upstreamPort = new URL(server.upstream).port;
+  const eulaLines = autoAcceptEula
+    ? [
+        '1. La EULA está aceptada automáticamente (autoAcceptEula=true en config/servers.json).',
+        '   La persona responsable debe haber leído https://aka.ms/MinecraftEULA antes de',
+        '   preparar/arrancar este servidor. Para volver a manual: autoAcceptEula=false o',
+        '   QUENQ_MANUAL_EULA=1 y aceptar con scripts/eula-tool.js accept "..."',
+        '   (frase exacta: SI ACEPTO LA EULA).',
+      ]
+    : [
+        '1. Lee y acepta la EULA de Mojang SOLO si eres la persona responsable, con el menú',
+        '   11/12 de SERVIDORES-WINDOWS.bat (o scripts/eula-tool.js accept con la frase exacta).',
+        '   Estás en modo manual (autoAcceptEula=false): la EULA no se activa sola.',
+      ];
   return [
     `Instancia ${server.id} — ${profile.label}`,
     '==========================================',
     '',
-    `1. Lee y acepta la EULA de Mojang SOLO si eres la persona responsable, con el menú`,
-    '   11/12 de SERVIDORES-WINDOWS.bat (o scripts/eula-tool.js). Jamás se activa sola.',
+    ...eulaLines,
     `2. Arranca el servidor con start.bat / start.sh. El puerto WebSocket de EaglerXServer`,
     `   debe ser ${upstreamPort} (configúralo en plugins/EaglerXServer/config.yml, que el`,
     '   plugin genera en su primer arranque).',
@@ -157,11 +169,11 @@ export function renderStartBat() {
     '@echo off',
     'setlocal',
     'cd /d "%~dp0"',
-    'rem Comprueba la EULA sin modificarla. Si no esta aceptada, NO arranca.',
-    'node "%~dp0..\\..\\..\\..\\scripts\\eula-tool.js" check "%~dp0."',
+    'rem EULA automatica: ensure la acepta sola si autoAcceptEula=true; en modo manual solo comprueba.',
+    'node "%~dp0..\\..\\..\\..\\scripts\\eula-tool.js" ensure "%~dp0."',
     'if errorlevel 1 (',
-    '  echo La EULA no esta aceptada. Lee https://aka.ms/MinecraftEULA y aceptala manualmente',
-    '  echo con la opcion 11/12 de SERVIDORES-WINDOWS.bat en la raiz del proyecto.',
+    '  echo La EULA no esta aceptada y el modo manual esta activo. Lee https://aka.ms/MinecraftEULA',
+    '  echo y aceptala con la opcion 11/12 de SERVIDORES-WINDOWS.bat o scripts/eula-tool.js accept.',
     '  pause',
     '  exit /b 1',
     ')',
@@ -181,11 +193,11 @@ export function renderStartSh() {
     '#!/bin/sh',
     'set -eu',
     'cd "$(dirname "$0")"',
-    '# Comprueba la EULA sin modificarla. Si no esta aceptada, NO arranca.',
+    '# EULA automatica: ensure la acepta sola si autoAcceptEula=true; en modo manual solo comprueba.',
     'ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"',
-    'if ! node "$ROOT/scripts/eula-tool.js" check "$PWD"; then',
-    '  echo "La EULA no esta aceptada. Lee https://aka.ms/MinecraftEULA y aceptala manualmente"',
-    '  echo "con: node scripts/eula-tool.js accept <instancia> \\"SI ACEPTO LA EULA\\""',
+    'if ! node "$ROOT/scripts/eula-tool.js" ensure "$PWD"; then',
+    '  echo "La EULA no esta aceptada y el modo manual esta activo. Lee https://aka.ms/MinecraftEULA"',
+    '  echo "y aceptala con: node scripts/eula-tool.js accept <instancia> \\"SI ACEPTO LA EULA\\""',
     '  exit 1',
     'fi',
     'if [ ! -f paper.jar ]; then',
@@ -201,12 +213,36 @@ function writeIfMissing(path, content) {
   if (existsSync(path)) return false;
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, content, 'utf8');
+  if (path.endsWith('.sh')) {
+    try { chmodSync(path, 0o755); } catch { /* Windows: sin chmod */ }
+  }
+  return true;
+}
+
+/** Archivos generados (start.bat/start.sh): se regeneran siempre al preparar. */
+function writeGenerated(path, content) {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, content, 'utf8');
+  if (path.endsWith('.sh')) {
+    try { chmodSync(path, 0o755); } catch { /* Windows: sin chmod */ }
+  }
   return true;
 }
 
 /**
- * Prepara las instancias de un perfil SIN arrancar Java y SIN aceptar la EULA.
+ * Resuelve el modo EULA: opción explícita > QUENQ_MANUAL_EULA=1 >
+ * config.autoAcceptEula > true (automática, pedido expreso del operador).
+ */
+export function resolveAutoAcceptEula(config, autoAcceptEula) {
+  if (autoAcceptEula !== undefined) return Boolean(autoAcceptEula);
+  if (process.env.QUENQ_MANUAL_EULA === '1') return false;
+  return config?.autoAcceptEula !== false;
+}
+
+/**
+ * Prepara las instancias de un perfil SIN arrancar Java.
  * Descarga artefactos a la caché verificando SHA-256 cuando está fijado.
+ * La EULA se acepta automáticamente salvo modo manual (ver resolveAutoAcceptEula).
  */
 export async function prepareProfile(profileName, {
   rootDir = ROOT_DIR,
@@ -214,8 +250,10 @@ export async function prepareProfile(profileName, {
   manifest = loadManifest(),
   fetchImpl = globalThis.fetch,
   logger = console,
+  autoAcceptEula,
 } = {}) {
   if (!config?.servers?.length) throw new Error('prepareProfile: falta config con servers');
+  const resolvedAutoAcceptEula = resolveAutoAcceptEula(config, autoAcceptEula);
   const profile = getProfile(manifest, profileName);
   const cacheDir = join(rootDir, 'network', '.cache', profileName);
   const instances = [];
@@ -229,24 +267,32 @@ export async function prepareProfile(profileName, {
     const dir = getInstanceDir(rootDir, profileName, server.id);
     mkdirSync(join(dir, 'plugins'), { recursive: true });
     writeIfMissing(join(dir, 'server.properties'), renderServerProperties(server, index));
-    writeIfMissing(join(dir, 'README-INSTANCE.txt'), renderInstanceReadme(server, profile));
-    writeIfMissing(join(dir, 'start.bat'), renderStartBat());
-    writeIfMissing(join(dir, 'start.sh'), renderStartSh());
-    ensureUnacceptedEula(dir);
+    writeIfMissing(join(dir, 'README-INSTANCE.txt'), renderInstanceReadme(server, profile, { autoAcceptEula: resolvedAutoAcceptEula }));
+    // Los lanzadores generados se regeneran siempre (p. ej. check -> ensure).
+    writeGenerated(join(dir, 'start.bat'), renderStartBat());
+    writeGenerated(join(dir, 'start.sh'), renderStartSh());
+    if (resolvedAutoAcceptEula) ensureAcceptedEula(dir);
+    else ensureUnacceptedEula(dir);
     for (const { artifact, result } of downloaded) {
       const dest = join(dir, artifact.dest);
       assertInside(dir, dest);
       mkdirSync(dirname(dest), { recursive: true });
       copyFileSync(result.path, dest);
     }
-    instances.push({ id: server.id, dir, eula: 'false (sin aceptar)' });
+    instances.push({
+      id: server.id,
+      dir,
+      eula: resolvedAutoAcceptEula ? 'true (automática)' : 'false (manual, sin aceptar)',
+    });
   });
 
-  return { profile: profileName, label: profile.label, instances, artifacts: downloaded.map(({ artifact, result }) => ({ name: artifact.name, verified: result.verified, sha256: result.sha256 })) };
-}
-
-function mode711() {
-  return { mode: 0o755 };
+  return {
+    profile: profileName,
+    label: profile.label,
+    autoAcceptEula: resolvedAutoAcceptEula,
+    instances,
+    artifacts: downloaded.map(({ artifact, result }) => ({ name: artifact.name, verified: result.verified, sha256: result.sha256 })),
+  };
 }
 
 function collectJarFiles(sourceDir) {

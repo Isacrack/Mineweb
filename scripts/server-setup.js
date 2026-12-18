@@ -6,7 +6,7 @@ import { prepareProfile, verifyProfile, copyPlugins, loadManifest } from '../src
 
 const USAGE = [
   'Uso:',
-  '  node scripts/server-setup.js prepare <perfil>          # paper1122 | paper188 (no arranca Java, no acepta la EULA)',
+  '  node scripts/server-setup.js prepare <perfil>          # paper1122 | paper188 (no arranca Java; EULA automática salvo modo manual)',
   '  node scripts/server-setup.js verify <perfil>           # comprueba hashes de la caché e instancias',
   '  node scripts/server-setup.js plugins <perfil> <carpetaJars> [servidor|all]',
 ].join('\n');
@@ -25,7 +25,12 @@ export async function runCli(argv = process.argv.slice(2), io = console) {
       for (const artifact of result.artifacts) {
         io.log(`  Artefacto ${artifact.name}: sha256=${artifact.sha256} verificado=${artifact.verified}`);
       }
-      io.log('Siguiente paso manual: leer la EULA y aceptarla con el menú 11/12 de SERVIDORES-WINDOWS.bat (o scripts/eula-tool.js).');
+      if (result.autoAcceptEula) {
+        io.log('EULA aceptada automáticamente (autoAcceptEula=true). La persona responsable debe haber leído https://aka.ms/MinecraftEULA antes de arrancar.');
+        io.log('Para volver a manual: "autoAcceptEula": false en config/servers.json o QUENQ_MANUAL_EULA=1.');
+      } else {
+        io.log('Siguiente paso manual: leer la EULA y aceptarla con el menú 11/12 de SERVIDORES-WINDOWS.bat (o scripts/eula-tool.js accept).');
+      }
       return 0;
     }
 

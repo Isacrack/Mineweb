@@ -19,6 +19,14 @@ test('loadConfig carga config/servers.json y conserva setupMode', () => {
   assert.equal(config.servers[0].id, 'lobby');
 });
 
+test('autoAcceptEula: true por defecto; false solo si la config lo dice expresamente', () => {
+  assert.equal(validateConfig(baseConfig()).autoAcceptEula, true);
+  const manual = baseConfig();
+  manual.autoAcceptEula = false;
+  assert.equal(validateConfig(manual).autoAcceptEula, false);
+  assert.equal(loadConfig().autoAcceptEula, true);
+});
+
 test('validateConfig rechaza ids duplicados y upstreams no válidos', () => {
   const dup = baseConfig();
   dup.servers.push({ ...dup.servers[0] });

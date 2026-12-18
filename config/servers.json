@@ -6,6 +6,7 @@
     "schoolName": "Tu instituto"
   },
   "setupMode": true,
+  "autoAcceptEula": true,
   "limits": {
     "maxConnections": 100,
     "perIpConnections": 10,

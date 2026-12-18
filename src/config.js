@@ -50,6 +50,9 @@ export function validateConfig(raw) {
 
   const limits = raw.limits ?? {};
   return {
+    // Por defecto (pedido expreso del operador): la EULA se acepta sola al
+    // preparar/arrancar. Pon "autoAcceptEula": false para volver a manual.
+    autoAcceptEula: raw.autoAcceptEula !== false,
     site: {
       name: site.name,
       tagline: site.tagline ?? '',

@@ -17,8 +17,8 @@ echo  6  Iniciar backends 1.8.8          - no usar junto con 5
 echo  7  Verificar hashes de artefactos
 echo  8  Abrir carpeta de plugins
 echo  9  Iniciar solo el portal web
-echo 11  Aceptar la EULA en mundos 1.12.2 - manual, con frase exacta
-echo 12  Aceptar la EULA en mundos 1.8.8  - manual, con frase exacta
+echo 11  Aceptar la EULA en mundos 1.12.2 - automatica, 1 clic
+echo 12  Aceptar la EULA en mundos 1.8.8  - automatica, 1 clic
 echo  0  Salir
 echo ============================================================
 set /p OPCION=Elige una opcion:
@@ -40,12 +40,12 @@ pause
 goto Menu
 
 :Prep1122
-echo Preparando perfil Paper 1.12.2... no se arranca Java y NO se acepta la EULA.
+echo Preparando perfil Paper 1.12.2... no se arranca Java; la EULA se acepta sola.
 node scripts\server-setup.js prepare paper1122
 goto PausaMenu
 
 :Prep188
-echo Preparando perfil Paper 1.8.8... no se arranca Java y NO se acepta la EULA.
+echo Preparando perfil Paper 1.8.8... no se arranca Java; la EULA se acepta sola.
 node scripts\server-setup.js prepare paper188
 goto PausaMenu
 
@@ -65,7 +65,7 @@ goto PausaMenu
 
 :Start1122
 echo Abriendo Lobby, Supervivencia y Creativa 1.12.2 en ventanas separadas...
-echo Si la EULA no esta aceptada, cada ventana lo avisara y no arrancara.
+echo La EULA se acepta sola al arrancar salvo modo manual; revisa cada ventana.
 start "Quenq Lobby 1.12.2" "%~dp0network\instances\paper1122\lobby\start.bat"
 start "Quenq Supervivencia 1.12.2" "%~dp0network\instances\paper1122\supervivencia\start.bat"
 start "Quenq Creativa 1.12.2" "%~dp0network\instances\paper1122\creativa\start.bat"
@@ -73,7 +73,7 @@ goto PausaMenu
 
 :Start188
 echo Abriendo Lobby, Supervivencia y Creativa 1.8.8 en ventanas separadas...
-echo Si la EULA no esta aceptada, cada ventana lo avisara y no arrancara.
+echo La EULA se acepta sola al arrancar salvo modo manual; revisa cada ventana.
 start "Quenq Lobby 1.8.8" "%~dp0network\instances\paper188\lobby\start.bat"
 start "Quenq Supervivencia 1.8.8" "%~dp0network\instances\paper188\supervivencia\start.bat"
 start "Quenq Creativa 1.8.8" "%~dp0network\instances\paper188\creativa\start.bat"
@@ -96,27 +96,15 @@ call "%~dp0INICIAR-WINDOWS.bat"
 goto Menu
 
 :Eula1122
-echo Lee primero la EULA de Mojang: https://aka.ms/MinecraftEULA
-echo Solo debe aceptarla la persona responsable del servidor.
-set /p CONF=Escribe exactamente SI ACEPTO LA EULA para confirmar:
-if "%CONF%"=="SI ACEPTO LA EULA" goto DoEula1122
-echo Cancelado. No se ha modificado nada.
-goto PausaMenu
-
-:DoEula1122
-for %%S in (lobby supervivencia creativa) do node scripts\eula-tool.js accept --profile paper1122 --server %%S "%CONF%"
+echo Aceptando la EULA automaticamente en los mundos 1.12.2...
+echo La persona responsable debe haber leido: https://aka.ms/MinecraftEULA
+for %%S in (lobby supervivencia creativa) do node scripts\eula-tool.js ensure --profile paper1122 --server %%S
 goto PausaMenu
 
 :Eula188
-echo Lee primero la EULA de Mojang: https://aka.ms/MinecraftEULA
-echo Solo debe aceptarla la persona responsable del servidor.
-set /p CONF=Escribe exactamente SI ACEPTO LA EULA para confirmar:
-if "%CONF%"=="SI ACEPTO LA EULA" goto DoEula188
-echo Cancelado. No se ha modificado nada.
-goto PausaMenu
-
-:DoEula188
-for %%S in (lobby supervivencia creativa) do node scripts\eula-tool.js accept --profile paper188 --server %%S "%CONF%"
+echo Aceptando la EULA automaticamente en los mundos 1.8.8...
+echo La persona responsable debe haber leido: https://aka.ms/MinecraftEULA
+for %%S in (lobby supervivencia creativa) do node scripts\eula-tool.js ensure --profile paper188 --server %%S
 goto PausaMenu
 
 :PausaMenu

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { decodeEulaBuffer, parseEula, acceptEula, checkEula, ensureUnacceptedEula, EULA_PHRASE } from '../src/eula.js';
+import { decodeEulaBuffer, parseEula, acceptEula, checkEula, ensureUnacceptedEula, ensureAcceptedEula, EULA_PHRASE } from '../src/eula.js';
 
 function tempDir() {
   return mkdtempSync(join(tmpdir(), 'quenq-eula-'));
@@ -65,6 +65,28 @@ test('un eula=true en UTF-16 se reconoce y se normaliza a UTF-8 al aceptar', () 
   assert.equal(after.includes(0), false, 'el archivo normalizado no debe contener bytes nulos');
   assert.match(after.toString('utf8'), /eula=true/);
   assert.ok(existsSync(join(dir, 'eula.txt.before-normalization')));
+});
+
+test('ensureAcceptedEula crea el archivo ya aceptado (eula=true) sin frase', () => {
+  const dir = tempDir();
+  const result = ensureAcceptedEula(dir);
+  assert.equal(result.ok, true);
+  assert.equal(result.created, true);
+  assert.equal(checkEula(dir).status, 'accepted');
+  assert.match(readFileSync(join(dir, 'eula.txt'), 'utf8'), /eula=true/);
+});
+
+test('ensureAcceptedEula sube un eula=false existente a true guardando respaldo', () => {
+  const dir = tempDir();
+  ensureUnacceptedEula(dir);
+  const result = ensureAcceptedEula(dir);
+  assert.equal(result.ok, true);
+  assert.equal(checkEula(dir).status, 'accepted');
+  assert.match(readFileSync(join(dir, 'eula.txt.before-acceptance'), 'utf8'), /eula=false/);
+  // Idempotente: una segunda llamada no pisa el respaldo.
+  ensureAcceptedEula(dir);
+  assert.match(readFileSync(join(dir, 'eula.txt.before-acceptance'), 'utf8'), /eula=false/);
+  assert.equal(checkEula(dir).status, 'accepted');
 });
 
 test('checkEula con archivo irreconocible no lo toca', () => {
