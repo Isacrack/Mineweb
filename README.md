@@ -18,7 +18,7 @@ Portal web en español para jugar a **Minecraft (EaglercraftX 1.8.8) en el naveg
 - **Copiador de plugins** seguro: solo JARs de servidor, rechaza enlaces simbólicos y nunca sobrescribe una versión distinta ya instalada.
 - **Descargador de cliente** (`scripts/download-client.js`) con verificación SHA‑256 opcional.
 - **Lanzadores Windows**: `INICIAR-WINDOWS.bat` (portal en `0.0.0.0`; la consola imprime la IP local de la página y de cada servidor `/ws/...` para otros PC) y `SERVIDORES-WINDOWS.bat` (menú 1–12). Detalle en [`LEEME-WINDOWS.txt`](LEEME-WINDOWS.txt).
-- **Móvil**: portal responsive con controles táctiles en la demo (◀ ▶ ▲ + ⛏/🧱), **PWA instalable** (manifiesto + service worker: icono en pantalla de inicio y demo sin conexión) y proyecto **Android** (`android/`, WebView a pantalla completa lista para compilar el APK en Android Studio; la app pide y recuerda la IP de tu servidor). Guía completa en [`docs/MOBILE.md`](docs/MOBILE.md).
+- **Móvil**: portal responsive con controles táctiles en la demo (◀ ▶ ▲ + ⛏/🧱), **PWA instalable** (manifiesto + service worker: icono en pantalla de inicio y demo sin conexión) y proyecto **Android** (`android/`, WebView a pantalla completa; la app pide y recuerda la IP de tu servidor) que **GitHub Actions compila y publica en Releases** (`.github/workflows/android-apk.yml`, sin necesitar Android Studio: descarga `quenq-server.apk` desde Releases o ejecútalo desde Actions). Guía completa en [`docs/MOBILE.md`](docs/MOBILE.md).
 
 ## Arranque rápido
 
@@ -112,7 +112,8 @@ scripts/server-setup.js    CLI: prepare | verify | plugins
 scripts/eula-tool.js       CLI: check | ensure (automática) | accept "SI ACEPTO LA EULA" (manual)
 scripts/download-client.js Descarga del cliente aportado por el operador
 public/                    Portal + lanzador + demo/PWA (sin dependencias externas)
-android/                   App Android (WebView) lista para compilar el APK en Android Studio
+android/                   App Android (WebView); el APK lo compila GitHub Actions y lo publica en Releases
+.github/workflows/         android-apk.yml: compila quenq-server.apk en Releases sin Android Studio
 network/manifest.json      URLs/hashes fijados de Paper y EaglerXServer
 config/servers.json        Redes del centro y límites del gateway
 INICIAR-WINDOWS.bat        Portal en Windows (npm ci si falta)

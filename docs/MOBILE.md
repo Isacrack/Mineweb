@@ -20,9 +20,19 @@ El portal ya es responsive y es una **PWA** (`public/manifest.webmanifest` + ser
 
 Controles en móvil de la demo: botones ◀ ▶ ▲ en pantalla + selector **⛏ Romper / 🧱 Colocar** (tocar un bloque rompe o coloca según lo elegido) y paleta de bloques de 44px. Con el cliente completo de EaglercraftX instalado en el servidor, sus propios controles táctiles aparecen dentro del juego.
 
-## 2. APK (`android/`): compilar con Android Studio
+## 2. APK (`android/`): compilar en GitHub (sin Android Studio) ⭐
 
-Este entorno de desarrollo **no tiene Java ni Android SDK**, así que el `.apk` no se ha podido compilar aquí; el proyecto queda listo para compilarlo en tu PC:
+El repo incluye el workflow **`.github/workflows/android-apk.yml`**: GitHub pone Java 17 + Android SDK en un runner y compila la APK por ti. No necesitas Android Studio en tu PC.
+
+- **Descargar la APK ya compilada**: en la pestaña **Releases** del repo está `quenq-server.apk` (firmada con clave *debug* de CI: se instala en el móvil sin problemas; no sirve para Play Store, que exige tu propio keystore). Copia el archivo al teléfono e instálalo.
+- **Compilar una nueva versión**: pestaña **Actions → Android APK → Run workflow** (elige la rama que quieras; si rellenas `release_tag`, p. ej. `v1.0.0`, además crea la Release con el APK). Cada push a `main`/a la rama de trabajo también compila y deja el APK como **artefacto descargable** de la ejecución (90 días).
+- **Publicar una Release**: crea una etiqueta `v*` (p. ej. `v1.0.0`) apuntando al commit que quieras; el workflow compila y adjunta `quenq-server.apk` a la Release automáticamente.
+
+En el primer arranque la app pide la dirección de tu servidor (la IP que imprime la consola del PC) y la recuerda; se cambia desde el menú ⋮ sin recompilar.
+
+### Alternativa: compilar en tu PC con Android Studio
+
+Este entorno de desarrollo no tiene Java ni Android SDK, así que el `.apk` tampoco se compila aquí; si prefieres hacerlo en local:
 
 1. Instala **Android Studio** (incluye SDK 35 y JDK 17).
 2. Abre la carpeta **`android/`** del repo como proyecto. Android Studio sincroniza Gradle (descarga AGP/Kotlin la primera vez) y genera el wrapper si hace falta.
