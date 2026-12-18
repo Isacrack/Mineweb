@@ -1,0 +1,24 @@
+{
+  "name": "quenq-server",
+  "version": "1.0.0",
+  "description": "Portal tipo QuenQ para jugar Minecraft (EaglercraftX) en el navegador, con gateway WebSocket y backends Paper instalables. Proyecto educativo, no afiliado a Mojang, Microsoft ni Quenq.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "check": "node scripts/check_syntax.js",
+    "test": "node --test",
+    "download:client": "node scripts/download-client.js",
+    "setup:backends": "node scripts/server-setup.js prepare paper1122",
+    "setup:backends:188": "node scripts/server-setup.js prepare paper188",
+    "verify:backends": "node scripts/server-setup.js verify paper1122",
+    "eula:check": "node scripts/eula-tool.js check",
+    "eula:accept": "node scripts/eula-tool.js accept"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

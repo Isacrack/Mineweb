@@ -1,0 +1,38 @@
+Quenq-server en Windows — guía rápida
+=====================================
+
+Requisitos: Node.js 20+ (https://nodejs.org/) y Java para los backends
+(Java 8–11 recomendado para Paper 1.12.2; prueba tu versión).
+
+1. Doble clic en INICIAR-WINDOWS.bat
+   La primera vez instala las dependencias (npm ci). Luego abre:
+       http://127.0.0.1:3000/
+   Para jugar a la demo integrada:  http://127.0.0.1:3000/play
+
+2. Backends multijugador:
+   a. Antes de nada lee la EULA (https://aka.ms/MinecraftEULA): al preparar/
+      arrancar con la automática activada, la aceptas como responsable.
+   b. Doble clic en SERVIDORES-WINDOWS.bat y elige 1 (Paper 1.12.2, recomendado).
+      Esto descarga Paper/EaglerXServer verificando hashes conocidos, crea
+      network/instances/paper1122/<lobby|supervivencia|creativa>/ y acepta
+      la EULA sola (eula=true). NO arranca Java en este paso.
+      Para volver a manual: "autoAcceptEula": false en config/servers.json.
+   c. Revisa los plugins: opción 3 copia JARs de servidor desde una carpeta
+      que tú elijas (nunca sobrescribe versiones distintas ya instaladas).
+      Solo plugins Paper/Spigot/Bukkit del lado del servidor.
+   d. En EaglerXServer, deja su puerto WebSocket en 8081/8082/8083 según
+      el mundo (lo genera en su primer arranque en plugins/EaglerXServer/).
+   e. Opción 5 para iniciar los tres backends (o 6 para el perfil 1.8.8,
+      nunca ambos: comparten puertos). Cada start.bat acepta la EULA sola
+      (ensure) y arranca; en modo manual se niega si sigue en false.
+      Las opciones 11/12 la (re)aceptan en un clic sin arrancar nada.
+   f. Vuelve a INICIAR-WINDOWS.bat (opción 9 del menú) y juega en /play.
+
+3. Cliente completo de navegador:
+   Este repo no incluye el cliente EaglercraftX (licencias/tamaño).
+   Sigue public/client/README-CLIENT.txt para colocarlo en
+   public/client/index.html. Sin él, /play usa la demo integrada.
+
+Seguridad: no pegues tokens ni contraseñas en el chat ni en archivos del
+repo. .env, node_modules, la caché de descargas y las instancias están
+en .gitignore.
