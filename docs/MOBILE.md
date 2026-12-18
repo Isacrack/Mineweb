@@ -6,9 +6,9 @@ Hay tres cosas distintas que conviene no mezclar:
 |---|---|
 | Jugar en el móvil ya, sin compilar nada | **PWA / navegador** (abajo) |
 | Una app «Quenq Server» instalable en Android | **APK** de `android/` (WebView) |
-| Que el *servidor* corra en el propio teléfono | **Termux** solo para el portal + demo (abajo) |
+| Que el *servidor* corra en el propio teléfono | **Modo «Servidor en este móvil» de la APK** o **Termux** (portal + demo, abajo) |
 
-> La APK es el **cliente** para jugar/ver el servidor desde el móvil. El servidor (portal + backends Paper) sigue corriendo en el PC o VPS de siempre: un teléfono no es un buen anfitrión para tres servidores Paper con Java (RAM, batería, calor y paquetes ARM antiguos). Lo que sí puede hacer un teléfono con Termux es servir el **portal + demo**.
+> La APK es el **cliente** para jugar/ver el servidor desde el móvil y, además, puede **servir el portal + demo desde el propio teléfono** (menú «Servidor en este móvil»). El servidor completo (portal + backends Paper) sigue corriendo en el PC o VPS de siempre: un teléfono no es un buen anfitrión para tres servidores Paper con Java (RAM, batería, calor y paquetes ARM antiguos). Lo que sí puede hacer un teléfono —con la APK o con Termux— es servir el **portal + demo** para que otros dispositivos de la misma WiFi entren a jugar la demo desde su IP.
 
 ## 1. En el navegador (sin APK): PWA instalable
 
@@ -44,20 +44,32 @@ Para publicar una versión *release* firmada necesitarás tu propio keystore (Bu
 
 En la app: menú ⋮ → **Cambiar servidor…** (para poner otra IP/dominio sin recompilar) y **Recargar**.
 
+### Modo «Servidor en este móvil» (hostear desde la APK)
+
+Sin salir de la app: menú ⋮ → **Servidor en este móvil** (también está en el diálogo inicial de la IP). La APK levanta un mini servidor HTTP integrado (`PhoneServer.kt`, puerto 3000) que sirve el portal y la demo **desde el propio teléfono**, e imprime en pantalla las URLs para otros dispositivos:
+
+```text
+Página: http://192.168.1.42:3000/
+Jugar:  http://192.168.1.42:3000/play
+```
+
+- Otros PC/móviles de la misma WiFi pueden abrir esas direcciones mientras la app esté abierta (no lo cierres; la pantalla puede bloquearse pero el proceso sigue en segundo plano hasta que Android lo mate).
+- Los archivos servidos son la copia de `public/` sincronizada en `assets/web` al compilar (en CI lo hace el workflow; en local, `sh scripts/sync-android-assets.sh`, ignorado por git).
+- Alcance: portal + demo + estado «sin conexión» de los backends. El multijugador real con cliente EaglercraftX y los tres mundos Paper necesita el portal del PC/VPS (gateway en `/ws/...`); el modo del teléfono no sustituye eso, pero permite «montar el servidor» y jugar la demo en clase sin ningún PC.
+
 ## 3. «Hacer el server desde ahí»: Termux en el teléfono
 
 Si quieres que el **portal** lo sirva el propio móvil:
 
 1. Instala **Termux** desde F-Droid o su GitHub oficial (la versión de Play Store está abandonada).
-2. En Termux:
+2. En Termux, clona el repo y ejecuta el script de un comando (instala Node si falta, `npm ci` y arranca en `0.0.0.0:3000`):
    ```bash
-   pkg update && pkg install nodejs git
    git clone <URL-de-tu-repo> quenq-server   # o copia la carpeta al teléfono
-   cd quenq-server && npm ci
-   npm start
+   cd quenq-server && sh scripts/host-termux.sh
    ```
-3. Abre en el navegador del teléfono `http://127.0.0.1:3000/play` (o instala la PWA/APK apuntando a esa dirección): la demo funciona igual, guardada en el propio teléfono.
-4. Con el móvil en la misma WiFi, otros dispositivos pueden entrar con la IP que imprime la consola, como con un PC.
+   El script es `scripts/host-termux.sh`; equivale a `pkg install nodejs git && npm ci && npm start`, y la consola imprime la IP del teléfono para otros dispositivos.
+3. Abre en el navegador del teléfono `http://127.0.0.1:3000/play` (o la APK/PWA apuntando a esa dirección): la demo funciona igual, guardada en el propio teléfono.
+4. Con el móvil en la misma WiFi, otros dispositivos pueden entrar con la IP que imprime la consola, como con un PC. Mantén Termux abierta (recomendado: sin optimizar la batería para Termux en los ajustes de Android) mientras haya jugadores.
 
 Limitaciones honestas: sin Java ARM adecuado no prometemos los backends Paper en el teléfono (Paper 1.12.2/1.8.8 son de la era Java 8; en PC/VPS con Java 8–11 sí encajan). Termux + portal + demo es la parte que funciona en el móvil; el multijugador serio sigue en PC/VPS.
 

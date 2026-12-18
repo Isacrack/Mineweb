@@ -25,6 +25,9 @@ android/.gradle/
 android/local.properties
 android/app/build/
 android/build/
+# Copia generada del portal dentro de la APK (CI la sincroniza al compilar)
+android/app/src/main/assets/web/*
+!android/app/src/main/assets/web/.gitkeep
 *.apk
 *.aab
 

@@ -74,6 +74,14 @@ jobs:
           gradle-version: "8.9"
           cache-disabled: true
 
+      # El modo "Servidor en este móvil" de la app sirve public/ desde assets/web.
+      - name: Sincronizar portal web en los assets de la APK
+        run: |
+          mkdir -p android/app/src/main/assets/web
+          cp -R public/. android/app/src/main/assets/web/
+          cp config/servers.json android/app/src/main/assets/web/config.json
+          ls android/app/src/main/assets/web/ android/app/src/main/assets/web/play/
+
       - name: Generar wrapper y compilar APK (debug firmado, instalable)
         working-directory: android
         run: |
