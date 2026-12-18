@@ -7,6 +7,8 @@ public/client/index.html
 public/client/*.html
 public/client/*.js
 public/client/*.wasm
+public/client/wasm/
+public/client/js/
 !public/client/.gitkeep
 !public/client/README-CLIENT.txt
 

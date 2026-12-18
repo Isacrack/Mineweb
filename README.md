@@ -25,7 +25,7 @@ Portal web en español para jugar a **Minecraft (EaglercraftX 1.8.8) en el naveg
 ```bash
 npm ci            # o: npm install
 npm run check     # sintaxis de todos los .js
-npm test          # 47 pruebas (config, EULA, gateway, instalador, HTTP/PWA, descarga, red)
+npm test          # 51 pruebas (config, EULA, gateway, instalador, HTTP/PWA, descarga, red)
 npm start         # http://0.0.0.0:3000 — la consola imprime la IP local para otros PC (solo este PC: HOST=127.0.0.1 npm start)
 ```
 
@@ -35,16 +35,20 @@ Abre `http://localhost:3000/play`: verás la demo integrada. El portal arranca c
 
 ## Activar el multijugador real (cuatro piezas, en orden)
 
-### 1. Cliente completo en el navegador
+### 1. Cliente ORIGINAL de EaglercraftX en el navegador (el de Quenq)
 
-Este repo no versiona el cliente (tamaño y licencias). Consigue el cliente EaglercraftX desde una fuente en la que confíes, calcula su SHA‑256 y:
+Este repo no versiona el cliente (tamaño y licencias): se descarga **una sola vez** en tu PC/servidor desde el CDN oficial de [eaglercraft.com/downloads](https://eaglercraft.com/downloads) — el mismo origen que usa Quenq:
 
 ```bash
-npm run download:client -- --url https://TU-ORIGEN-DE-CONFIANZA/cliente.html --sha256 <HASH>
-# o manualmente: coloca el archivo en public/client/index.html
+npm run download:client:wasm   # EaglercraftX 1.8.8 WASM-GC (pestaña por defecto, alto rendimiento)
+npm run download:client:js     # EaglercraftX 1.8.8 JS (compatibilidad, equipos antiguos)
+# equivalente: npm run download:client -- --preset wasm
+# o tu propio HTML/ZIP: npm run download:client -- --url https://TU-ORIGEN/cliente.zip --sha256 <HASH>
 ```
 
-Reinicia el portal: `/play` detectará el cliente y lo servirá en `/client/` (con la CSP especial que EaglercraftX necesita; el resto del portal usa CSP estricta). Sigue [`public/client/README-CLIENT.txt`](public/client/README-CLIENT.txt). No pegues direcciones internas de backends en el cliente: debe usar las rutas públicas `/ws/<servidor>`.
+El script verifica la descarga, extrae el HTML del ZIP oficial a `public/client/wasm/index.html` o `public/client/js/index.html` (fuera de git) e imprime su SHA‑256 (sin fijarlo: el CDN rota los nombres de objeto entre versiones). Reinicia el portal: en `/play`, las pestañas **WASM-GC / JS** cargan el cliente original de cada carpeta en `/client/wasm/` o `/client/js/` (con la CSP especial que EaglercraftX necesita; el resto del portal usa CSP estricta). Si no hay cliente instalado, `/play` sigue abriendo la demo integrada.
+
+Para entrar a un mundo: dentro del juego, **Multijugador → Añadir servidor** y pega la dirección del gateway que muestra la propia página `/play` (p. ej. `wss://TU-DOMINIO/ws/lobby`, o `ws://192.168.x.x:3000/ws/lobby` en red local). Nunca pegues direcciones internas de backends. Detalle completo en [`public/client/README-CLIENT.txt`](public/client/README-CLIENT.txt).
 
 ### 2. Backends Paper + EaglerXServer
 
@@ -118,7 +122,7 @@ network/manifest.json      URLs/hashes fijados de Paper y EaglerXServer
 config/servers.json        Redes del centro y límites del gateway
 INICIAR-WINDOWS.bat        Portal en Windows (npm ci si falta)
 SERVIDORES-WINDOWS.bat     Menú: perfiles, plugins, arranque, EULA automática (11/12)
-tests/                     47 pruebas con el test runner de Node
+tests/                     51 pruebas con el test runner de Node
 ```
 
 ## Licencias / notas

@@ -11,8 +11,8 @@ android {
         applicationId = "com.quenqserver.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
 
         // URL que se muestra como ejemplo al pedir la IP la primera vez.
         // En el propio móvil se puede cambiar sin recompilar (menú de la app).

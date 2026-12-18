@@ -6,6 +6,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { downloadClient, parseArgs } from '../scripts/download-client.js';
 import { createHash } from 'node:crypto';
+import { deflateRawSync } from 'node:zlib';
+import { extractZipHtml, CLIENT_PRESETS } from '../scripts/download-client.js';
 
 const silent = { warn() {}, log() {} };
 
@@ -59,4 +61,91 @@ test('parseArgs lee --url y --sha256', () => {
   const opts = parseArgs(['--url', 'https://ejemplo/cliente.html', '--sha256', 'abc123']);
   assert.equal(opts.url, 'https://ejemplo/cliente.html');
   assert.equal(opts.sha256, 'abc123');
+});
+
+// ---- ZIP del cliente oficial (EaglercraftX 1.8.8 en cdn.eaglercraft.net) ----
+
+function buildZip(entries) {
+  const chunks = [];
+  const central = [];
+  let offset = 0;
+  for (const { name, data, method = 0 } of entries) {
+    const comp = method === 8 ? deflateRawSync(data) : data; // ZIP: deflate crudo, sin cabecera zlib
+    const nameBuf = Buffer.from(name);
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4); // versión
+    local.writeUInt16LE(method, 8);
+    local.writeUInt32LE(comp.length, 18);
+    local.writeUInt32LE(data.length, 22);
+    local.writeUInt16LE(nameBuf.length, 26);
+    chunks.push(local, nameBuf, comp);
+    const cen = Buffer.alloc(46);
+    cen.writeUInt32LE(0x02014b50, 0);
+    cen.writeUInt16LE(20, 4);
+    cen.writeUInt16LE(20, 6);
+    cen.writeUInt16LE(method, 10);
+    cen.writeUInt32LE(comp.length, 20);
+    cen.writeUInt32LE(data.length, 24);
+    cen.writeUInt16LE(nameBuf.length, 28);
+    cen.writeUInt32LE(offset, 42);
+    central.push(cen, nameBuf);
+    offset += 30 + nameBuf.length + comp.length;
+  }
+  const centralBuf = Buffer.concat(central);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(entries.length, 8);
+  eocd.writeUInt16LE(entries.length, 10);
+  eocd.writeUInt32LE(centralBuf.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+  return Buffer.concat([...chunks, centralBuf, eocd]);
+}
+
+test('extractZipHtml extrae el único HTML (stored y deflate) y devuelve {name, data}', () => {
+  const html = Buffer.from('<html>eagler</html>');
+  const zip = buildZip([
+    { name: 'EaglercraftX.html', data: html },
+    { name: 'LEEME.txt', data: Buffer.from('hola') },
+  ]);
+  const out = extractZipHtml(zip);
+  assert.equal(out.name, 'EaglercraftX.html');
+  assert.equal(out.data.toString('utf8'), html.toString('utf8'));
+  const zip2 = buildZip([{ name: 'carpeta/cliente.htm', data: html, method: 8 }]);
+  assert.equal(extractZipHtml(zip2).data.toString('utf8'), html.toString('utf8'));
+});
+
+test('extractZipHtml exige exactamente 1 HTML; el nombre con traversal nunca se usa como ruta', () => {
+  assert.throws(() => extractZipHtml(buildZip([{ name: 'a.txt', data: Buffer.from('x') }])), /exactamente 1 archivo HTML/);
+  assert.throws(() => extractZipHtml(buildZip([
+    { name: 'a.html', data: Buffer.from('a') },
+    { name: 'b.html', data: Buffer.from('b') },
+  ])), /exactamente 1 archivo HTML/);
+  // Seguro por diseño: el nombre de la entrada jamás toca el disco; solo se escribe su contenido.
+  const evil = extractZipHtml(buildZip([{ name: '../../evil.html', data: Buffer.from('contenido') }]));
+  assert.equal(evil.data.toString('utf8'), 'contenido');
+});
+
+test('downloadClient instala el ZIP oficial en <dest>/index.html y respeta --preset wasm/js', async () => {
+  const zip = buildZip([{ name: 'EaglercraftX.html', data: Buffer.from('<html>wasm</html>') }]);
+  const server = http.createServer((req, res) => res.end(zip));
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const port = server.address().port;
+  const dir = mkdtempSync(join(tmpdir(), 'quenq-client-zip-'));
+  try {
+    const result = await downloadClient({ url: `http://127.0.0.1:${port}/1.8.8-wasm.zip`, outDir: dir, logger: silent });
+    assert.equal(result.variant, 'wasm');
+    assert.equal(result.entry, 'EaglercraftX.html');
+    assert.equal(result.dest, join(dir, 'wasm', 'index.html'));
+    assert.equal(readFileSync(join(dir, 'wasm', 'index.html'), 'utf8'), '<html>wasm</html>');
+    // Presets oficiales: URLs de eaglercraft.com/downloads, sin hash fijado (el CDN rota nombres).
+    assert.match(CLIENT_PRESETS.wasm.url, /^https:\/\/cdn\.eaglercraft\.net\//);
+    assert.match(CLIENT_PRESETS.js.url, /^https:\/\/cdn\.eaglercraft\.net\//);
+    assert.equal(CLIENT_PRESETS.wasm.sha256, null); // sin hash fijado: el CDN rota los nombres de objeto
+    assert.equal(CLIENT_PRESETS.js.sha256, null);
+    assert.equal(parseArgs(['--preset', 'js']).preset, 'js');
+    assert.equal(parseArgs(['--wasm']).preset, 'wasm');
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
 });

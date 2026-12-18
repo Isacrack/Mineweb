@@ -1,24 +1,48 @@
-Cliente EaglercraftX (a decidir por el operador)
-==============================================
+Cliente ORIGINAL de EaglercraftX 1.8.8 (el mismo que usa Quenq)
+================================================================
 
-Este repositorio NO incluye el cliente de Minecraft/EaglercraftX
-(licencias y tamaño: ~decenas de MB en un solo HTML).
+Este repositorio NO incluye el cliente (licencias y tamaño del HTML).
+Se descarga una sola vez en el PC/servidor, desde el CDN oficial, y
+queda fuera de git en esta misma carpeta. En /play se detecta solo.
 
-Para activar el modo multijugador real en el portal:
+DESCARGA AUTOMÁTICA (recomendado, CDN oficial de eaglercraft.com):
 
-1. Consigue el cliente desde una fuente en la que confíes y calcula su SHA-256:
-     sha256sum cliente.html        (Linux/macOS)
-     Get-FileHash cliente.html     (Windows/PowerShell)
-2. Colócalo aquí como   public/client/index.html
-   o descárgalo así:
-     npm run download:client -- --url https://TU-ORIGEN/cliente.html --sha256 <HASH>
-3. Reinicia el portal (npm start). En /play se detectará solo.
+  npm run download:client:wasm   # EaglercraftX 1.8.8 WASM-GC (alto rendimiento, como Quenq)
+  npm run download:client:js     # EaglercraftX 1.8.8 JS (compatibilidad, equipos antiguos)
 
-Notas:
-- El servidor sirve /client/ con una CSP especial que el cliente necesita
-  (eval, WASM, workers, blob:). El resto del portal usa una CSP estricta.
-- El cliente multijugador se conectará a las rutas públicas /ws/<servidor>
-  a través del gateway (src/gateway.js). No pegues direcciones internas
-  de backends en el cliente.
+Equivalente: npm run download:client -- --preset wasm   (o --preset js)
+
+El script verifica la descarga, extrae el único HTML del ZIP oficial y
+lo deja en:
+  public/client/wasm/index.html   (vista WASM-GC, pestaña por defecto)
+  public/client/js/index.html     (vista JS, pestaña de compatibilidad)
+
+Imprime el SHA-256 obtenido. Los nombres de objeto del CDN rotan entre
+versiones, así que el script NO fija un hash: guárdalo y en próximos
+despliegues verifica con: --sha256 <HASH>. Un hash identifica los bytes;
+no garantiza seguridad ni permisos. Descargas oficiales y alternativa
+manual: https://eaglercraft.com/downloads
+
+MANUAL (HTML suelto o tu propio ZIP de un único HTML):
+  npm run download:client -- --url https://TU-ORIGEN.zip --sha256 <HASH>
+o coloca el HTML a mano como public/client/index.html (modo legacy).
+
+DESPUÉS: reinicia el portal (npm start). En /play, las pestañas
+WASM-GC / JS cargan el cliente original de cada carpeta.
+
+CONECTAR A UN MUNDO (dentro del juego):
+En el menú multijugador del cliente, añade la dirección del gateway:
+  wss://TU-DOMINIO/ws/lobby          (o ws://IP:3000/ws/lobby en red local)
+  wss://TU-DOMINIO/ws/supervivencia
+  wss://TU-DOMINIO/ws/creativa
+Los navegadores exigen wss:// si el portal se abre por HTTPS. Nunca
+pongas las direcciones internas de los backends (127.0.0.1:8081-8083):
+solo existen dentro del servidor y el gateway las traduce.
+
+NOTAS:
+- /client/ se sirve con una CSP especial que EaglercraftX necesita
+  (eval, WASM, workers, blob:). El resto del portal usa CSP estricta.
+- En el móvil, la APK y Termux sirven el portal y la DEMO integrada;
+  el cliente original se descarga aparte en el PC/servidor con Paper.
 - Revisa las licencias de EaglercraftX/Minecraft antes de distribuir
   el cliente a terceros o fuera de tu centro.

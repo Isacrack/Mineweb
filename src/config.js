@@ -99,11 +99,12 @@ export function loadConfig(configPath = DEFAULT_CONFIG_PATH) {
  * Vista pública: jamás incluye las direcciones upstream internas.
  * El navegador solo ve rutas públicas tipo /ws/lobby (derivadas del propio dominio).
  */
-export function getPublicConfig(config, { clientInstalled = false } = {}) {
+export function getPublicConfig(config, { clientInstalled = false, clientVariants = null } = {}) {
   return {
     site: config.site,
     setupMode: config.setupMode,
     clientInstalled,
+    clientVariants: clientVariants ?? { wasm: false, js: false, legacy: false },
     servers: config.servers.map((s) => ({
       id: s.id,
       name: s.name,

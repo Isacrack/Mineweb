@@ -18,6 +18,15 @@ const MODE_HINTS = {
 function getMode() {
   return localStorage.getItem('quenq-mode') === 'js' ? 'js' : 'wasm';
 }
+
+/** Ruta del cliente ORIGINAL según el modo elegido (igual que en Quenq). */
+function clientSrcForMode(mode, variants) {
+  if (variants?.wasm && mode === 'wasm') return '/client/wasm/';
+  if (variants?.js && mode === 'js') return '/client/js/';
+  if (variants?.wasm) return '/client/wasm/';
+  if (variants?.js) return '/client/js/';
+  return '/client/';
+}
 function setMode(mode, { store = true } = {}) {
   if (store) localStorage.setItem('quenq-mode', mode);
   document.querySelectorAll('.mode-tab').forEach((tab) => {
@@ -42,9 +51,23 @@ function buildPlayUrl(serverId) {
 }
 
 async function init() {
+  let clientVariants = null;
+  let clientInstalled = false;
+
+  function applyClientMode() {
+    if (!clientInstalled) return;
+    const frame = $('#clientFrame');
+    if (!frame) return;
+    const src = clientSrcForMode(getMode(), clientVariants);
+    if (frame.src !== new URL(src, window.location.href).href) frame.src = src;
+  }
+
   setMode(getMode());
   document.querySelectorAll('.mode-tab').forEach((tab) => {
-    tab.addEventListener('click', () => setMode(tab.dataset.mode));
+    tab.addEventListener('click', () => {
+      setMode(tab.dataset.mode);
+      applyClientMode();
+    });
   });
 
   $('#fullscreenBtn')?.addEventListener('click', async () => {
@@ -101,7 +124,8 @@ async function init() {
     });
   }
 
-  const clientInstalled = Boolean(config?.clientInstalled);
+  clientInstalled = Boolean(config?.clientInstalled);
+  clientVariants = config?.clientVariants ?? null;
   if (config?.setupMode) $('#setupBanner').hidden = false;
 
   if (clientInstalled) {
@@ -111,11 +135,9 @@ async function init() {
     $('#demoTools').hidden = true;
     $('#touchControls').hidden = true;
     frame.hidden = false;
-    frame.src = '/client/';
-    // Nota honesta: el modo WASM/JS solo afecta a builds del cliente que lo soporten;
-    // la preferencia queda guardada para ese cliente.
-    const mode = getMode();
-    try { localStorage.setItem('quenq-client-mode', mode); } catch { /* sin almacenamiento */ }
+    // Cliente ORIGINAL de EaglercraftX: /client/wasm/ o /client/js/ según la pestaña.
+    frame.src = clientSrcForMode(getMode(), clientVariants);
+    try { localStorage.setItem('quenq-client-mode', getMode()); } catch { /* sin almacenamiento */ }
   } else {
     $('#clientBanner').hidden = false;
     const info = $('#demoInfo');
@@ -134,8 +156,12 @@ async function init() {
       return;
     }
     const state = st?.online ? 'en línea' : 'sin respuesta (backend apagado o en instalación)';
-    el.textContent = `Servidor ${server.name}: ruta pública ${server.publicPath} · estado: ${state}. ` +
-      'Con el cliente completo, el multijugador usa esa ruta a través del gateway del portal.';
+    const scheme = window.location.protocol === 'https:' ? 'wss' : 'ws';
+    const gatewayUrl = `${scheme}://${window.location.host}${server.publicPath}`;
+    el.textContent = `Servidor ${server.name}: estado: ${state}. ` +
+      (clientInstalled
+        ? `En el cliente original (Multijugador → Añadir servidor) pega: ${gatewayUrl}`
+        : `Con el cliente completo, el multijugador usa ${gatewayUrl} a través del gateway del portal.`);
   }
   updateConnectionInfo(chosenId);
 

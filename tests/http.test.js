@@ -122,6 +122,41 @@ test('GET /play/ (con barra final) también sirve la página de juego', async ()
   assert.match(await res.text(), /demoCanvas/);
 });
 
-test('isClientInstalled es false sin index.html en public/client', () => {
-  assert.equal(isClientInstalled(), false);
+test('isClientInstalled es false en un directorio sin cliente', async () => {
+  const { mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  assert.equal(isClientInstalled(mkdtempSync(join(tmpdir(), 'quenq-noclient-'))), false);
+});
+
+test('cliente original: variantes wasm/js/legacy se detectan y se sirven en /client/wasm/ y /client/js/', async () => {
+  const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { createApp, getClientVariants, resolveClientFile } = await import('../server.js');
+  const dir = mkdtempSync(join(tmpdir(), 'quenq-clientdirs-'));
+  const clientDir = join(dir, 'client');
+  mkdirSync(join(clientDir, 'wasm'), { recursive: true });
+  mkdirSync(join(clientDir, 'js'), { recursive: true });
+  writeFileSync(join(clientDir, 'wasm', 'index.html'), '<html>wasm-fixture</html>');
+  writeFileSync(join(clientDir, 'js', 'index.html'), '<html>js-fixture</html>');
+  const app = createApp({ clientDir });
+  await new Promise((r) => app.server.listen(0, '127.0.0.1', r));
+  const p = app.server.address().port;
+  try {
+    assert.deepEqual(getClientVariants(clientDir), { wasm: true, js: true, legacy: false });
+    assert.equal(resolveClientFile(clientDir, '/client/').endsWith(join('wasm', 'index.html')), true);
+    const wasmRes = await fetch(`http://127.0.0.1:${p}/client/wasm/`);
+    assert.equal(wasmRes.status, 200);
+    assert.match(await wasmRes.text(), /wasm-fixture/);
+    const jsRes = await fetch(`http://127.0.0.1:${p}/client/js/`);
+    assert.equal(jsRes.status, 200);
+    assert.match(await jsRes.text(), /js-fixture/);
+    const cfg = await (await fetch(`http://127.0.0.1:${p}/api/config`)).json();
+    assert.equal(cfg.clientInstalled, true);
+    assert.deepEqual(cfg.clientVariants, { wasm: true, js: true, legacy: false });
+  } finally {
+    await app.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
