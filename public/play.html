@@ -46,8 +46,17 @@
   <div class="play-layout">
     <aside class="play-sidebar" id="play-sidebar">
       <div class="sidebar-heading"><span>REDES DISPONIBLES</span><strong>Elige un destino</strong></div>
+      <div class="client-switch" role="group" aria-label="Versión del cliente">
+        <button class="client-variant active" type="button" data-variant="v188">1.8.8<span>Tus redes del centro</span></button>
+        <button class="client-variant" type="button" data-variant="v262" id="variant-v262-button">26.2<span id="variant-v262-state">zeus</span></button>
+      </div>
       <button class="singleplayer-button" id="singleplayer-button" type="button"><svg class="icon"><use href="#i-game"/></svg><span><strong>Menú principal</strong><small>Modo individual y ajustes</small></span><svg class="icon"><use href="#i-arrow"/></svg></button>
       <div class="play-server-list" id="play-server-list"><div class="sidebar-loading">Cargando redes…</div></div>
+      <div class="network-info" id="network-info" hidden>
+        <strong>Dirección de este portal</strong>
+        <span id="network-lan"></span>
+        <span id="network-public"></span>
+      </div>
       <div class="sidebar-footer"><svg class="icon"><use href="#i-shield"/></svg><p><strong>Conexión protegida</strong><span>Voz desactivada · Solo destinos autorizados por el centro.</span></p></div>
     </aside>
     <button class="sidebar-scrim" id="sidebar-scrim" type="button" aria-label="Cerrar panel" hidden></button>
@@ -69,7 +78,7 @@
     <div class="eyebrow"><span class="eyebrow-block"></span>GUÍA RÁPIDA</div>
     <h2 id="help-title">Cómo entrar a jugar</h2>
     <ol class="help-steps"><li><span>1</span><p><strong>Espera a que cargue el cliente</strong>La primera vez puede tardar porque el archivo autocontenido ocupa varios megabytes.</p></li><li><span>2</span><p><strong>Crea o elige tu perfil</strong>Usa el nombre indicado por tu docente.</p></li><li><span>3</span><p><strong>Selecciona Multijugador</strong>Elige la red asignada. Para modo individual, entra en «Un jugador».</p></li></ol>
-    <div class="help-note"><svg class="icon"><use href="#i-info"/></svg><p>Si aparece un error de conexión, el gateway puede estar apagado. No compartas contraseñas ni datos personales en el chat.</p></div>
+    <div class="help-note"><svg class="icon"><use href="#i-info"/></svg><p>Si aparece un error de conexión, el gateway puede estar apagado. No compartas contraseñas ni datos personales en el chat. La versión <strong>26.2 (zeus)</strong> tiene menú propio y no entra en las redes Paper 1.8.8: para Lobby, Supervivencia y Creativa usa <strong>1.8.8</strong>.</p></div>
     <form method="dialog"><button class="button button-primary">Entendido</button></form>
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>

@@ -7,3 +7,6 @@ network/.cache/
 network/instances/*
 !network/instances/LEEME.txt
 *.part
+# Cliente 26.2 (zeus, ~57 MB): se instala en el PC del servidor, no va en git.
+public/client/v262/
+public/client/source.html

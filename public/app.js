@@ -49,6 +49,14 @@ function applyConfig() {
   setText('quick-version', `EaglercraftX ${client.version}`);
   byId('setup-banner').hidden = !school.setupMode;
 
+  const network = state.config.network;
+  if (network) {
+    const lan = network.lanUrls?.[0] || `http://localhost:${network.port || 3000}`;
+    setText('network-info', network.publicIp
+      ? `Dirección del portal — Esta red: ${lan} · Internet: ${network.publicUrl} (si el puerto ${network.port} está reenviado en el router)`
+      : `Dirección del portal — Esta red: ${lan} · IP pública: no detectada`);
+  }
+
   const contact = byId('contact-link');
   if (school.contactEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(school.contactEmail)) {
     contact.href = `mailto:${school.contactEmail}`;

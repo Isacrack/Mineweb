@@ -6,6 +6,7 @@ import express from 'express';
 import compression from 'compression';
 import { attachGateway } from './src/gateway.js';
 import { createStatusChecker } from './src/status.js';
+import { buildNetworkInfo, detectPublicIp, formatAccessLines } from './src/network.js';
 import {
   buildClientOptions,
   getClientConnectSources,
@@ -29,6 +30,34 @@ if (!clientTemplate.includes(CLIENT_PLACEHOLDER)) {
   console.error(`El cliente no contiene el marcador ${CLIENT_PLACEHOLDER}.`);
   process.exit(1);
 }
+
+// Cliente 26.2 (zeus): opcional y fuera de git (57 MB). Se instala en el PC del
+// servidor con `npm run client:update:v262` y se sirve tal cual, sin inyectar
+// gateways: su protocolo no conversa con los Paper 1.8.8 de esta red.
+const clientV262Path = process.env.CLIENT_V262_PATH
+  || path.join(ROOT, 'public', 'client', 'v262', 'index.html');
+const clientVariants = [
+  {
+    id: 'v188',
+    label: '1.8.8 · IES Craft',
+    version: config.client.version,
+    description: 'El de tus redes: entra en Lobby, Supervivencia y Creativa.',
+    available: true,
+    path: '/client/'
+  },
+  {
+    id: 'v262',
+    label: '26.2',
+    version: '26.2',
+    description: 'Eaglercraft 26.2 (zeus): menú propio; no entra en los Paper 1.8.8.',
+    available: fs.existsSync(clientV262Path),
+    path: '/client/v262/',
+    installCommand: 'npm run client:update:v262'
+  }
+];
+
+// LAN al instante; la IP pública se rellena en segundo plano tras arrancar.
+let networkInfo = buildNetworkInfo(Number(process.env.PORT || 3000));
 
 const app = express();
 app.disable('x-powered-by');
@@ -102,6 +131,8 @@ app.get('/api/config', (req, res) => {
       language: config.client.language,
       allowVoice: config.client.allowVoice === true
     },
+    clients: clientVariants,
+    network: networkInfo,
     servers: config.servers.map((server) => toPublicServer(req, server))
   });
 });
@@ -127,6 +158,24 @@ app.get(['/client', '/client/', '/client/index.html'], (req, res, next) => {
     setClientCSP(req, res);
     res.set('Cache-Control', 'no-store');
     res.type('html').send(html);
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get(['/client/v262', '/client/v262/', '/client/v262/index.html'], (req, res, next) => {
+  if (!fs.existsSync(clientV262Path)) {
+    res.status(404).type('text/plain').send(
+      'Cliente 26.2 (zeus) no instalado en el servidor.\n'
+      + 'En el PC del servidor ejecuta: npm run client:update:v262\n'
+      + 'y reinicia con npm start. Mientras tanto, usa la versión 1.8.8.'
+    );
+    return;
+  }
+  try {
+    setClientCSP(req, res);
+    res.set('Cache-Control', 'no-store');
+    res.type('html').sendFile(clientV262Path);
   } catch (error) {
     next(error);
   }
@@ -163,8 +212,21 @@ gateway = attachGateway(httpServer, config);
 const port = Number(process.env.PORT || 3000);
 const host = process.env.HOST || '0.0.0.0';
 httpServer.listen(port, host, () => {
-  console.log(`IES Craft disponible en http://${host}:${port}`);
+  const lookupDisabled = process.env.DISABLE_PUBLIC_IP_LOOKUP === '1';
+  networkInfo = buildNetworkInfo(port);
+  for (const line of formatAccessLines(port, { publicPending: !lookupDisabled })) console.log(line);
   console.log(`${config.servers.length} redes cargadas · modo configuración: ${config.school.setupMode ? 'sí' : 'no'}`);
+  if (!lookupDisabled) {
+    // En segundo plano: si falla (sin Internet, proxy…), el portal sigue igual.
+    detectPublicIp()
+      .then((publicIp) => {
+        networkInfo = buildNetworkInfo(port, { publicIp });
+        console.log(publicIp
+          ? `IP pública detectada: ${publicIp} → http://${publicIp}:${port} (desde Internet, solo con reenvío de puerto/VPN)`
+          : 'IP pública: no detectada (sin salida a Internet o servicio sin respuesta).');
+      })
+      .catch(() => { /* detectPublicIp no lanza; red de seguridad */ });
+  }
 });
 
 function shutdown(signal) {
