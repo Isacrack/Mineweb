@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Descarga/instala un cliente oficial de eaglercraft.com/downloads con Node.
 //
-//   node scripts/download-client.js [--variant v188|v262|v152|v188w|v1122|v1122w|g12111|g262|g263] [--zip RUTA] [--sha256 HASH]
+//   node scripts/download-client.js [--variant v188|v262|v152|v188w|v1122|v1122w] [--zip RUTA] [--sha256 HASH]
 //
 // v188: EaglercraftX 1.8.8 JS con los gateways del centro (hash fijado; se
 //       prepara con scripts/prepare_client.py, que busca python3/python/py).
@@ -9,9 +9,6 @@
 //       (fc4acefb…, verificado contra la descarga oficial); --sha256 lo exige otro.
 // v152/v188w/v1122/v1122w: builds oficiales de eaglercraft.com/downloads (un
 //       HTML por ZIP, SHA-256 fijado y verificado contra el CDN oficial).
-// g12111/g262/g263: cliente Gaius (TypeThe0ry), HTML directo sin ZIP; su
-//       upstream estaba caido al fijarlos (451/404), sin hash fijado: el
-//       script imprime el SHA-256 descargado para guardarlo con --sha256.
 // --zip instala desde un ZIP ya descargado (si el centro bloquea el CDN).
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -72,33 +69,6 @@ export const VARIANTS = {
     output: path.join(ROOT, 'public', 'client', 'v1122w', 'index.html'),
     prepare: false
   },
-  g12111: {
-    label: 'Gaius 1.21.11 (TypeThe0ry)',
-    url: 'https://typethe0ry.github.io/Gaius/Gaius-1.21.11.html',
-    pinnedSha256: null,
-    envSha256: 'GAIUS_12111_SHA256',
-    directHtml: true,
-    output: path.join(ROOT, 'public', 'client', 'g12111', 'index.html'),
-    prepare: false
-  },
-  g262: {
-    label: 'Gaius 26.2 (TypeThe0ry)',
-    url: 'https://github.com/TypeThe0ry/Gaius/releases/download/v0.3.0/Gaius-26.2.html',
-    pinnedSha256: null,
-    envSha256: 'GAIUS_262_SHA256',
-    directHtml: true,
-    output: path.join(ROOT, 'public', 'client', 'g262', 'index.html'),
-    prepare: false
-  },
-  g263: {
-    label: 'Gaius 26.3 (TypeThe0ry)',
-    url: 'https://github.com/TypeThe0ry/Gaius/releases/download/v0.3.0/Gaius-26.3.html',
-    pinnedSha256: null,
-    envSha256: 'GAIUS_263_SHA256',
-    directHtml: true,
-    output: path.join(ROOT, 'public', 'client', 'g263', 'index.html'),
-    prepare: false
-  }
 };
 
 export function sha256Hex(buffer) {
@@ -194,7 +164,7 @@ function runPrepare(sourcePath, outputPath) {
 export async function main(argv = process.argv.slice(2)) {
   const args = parseArgs(argv);
   if (args.help) {
-    console.log('Uso: node scripts/download-client.js [--variant v188|v262|v152|v188w|v1122|v1122w|g12111|g262|g263] [--zip RUTA] [--sha256 HASH]');
+    console.log('Uso: node scripts/download-client.js [--variant v188|v262|v152|v188w|v1122|v1122w] [--zip RUTA] [--sha256 HASH]');
     return;
   }
   const variant = VARIANTS[args.variant];

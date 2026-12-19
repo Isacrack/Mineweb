@@ -317,7 +317,7 @@ test('el menú de Windows ofrece descargar todas las versiones extra (opción 15
   const launcher = await fsp.readFile(path.join(ROOT, 'SERVIDORES-WINDOWS.bat'), 'utf8');
   assert.match(launcher, /15\. Descargar todas las versiones extra/);
   assert.match(launcher, /goto clientesextra/);
-  for (const id of ['v152', 'v1122', 'v1122w', 'v188w', 'g262', 'g263', 'g12111']) {
+  for (const id of ['v152', 'v1122', 'v1122w', 'v188w']) {
     assert.ok(launcher.includes(`--variant ${id}`), id);
   }
 });
@@ -328,5 +328,4 @@ test('el paquete de la Release instala todas las versiones en el ZIP de Windows'
     assert.ok(workflow.includes(`--variant ${id}`), id);
     assert.ok(workflow.includes(`public/client/${id}/index.html`), id);
   }
-  assert.ok(workflow.includes('g262 g263 g12111'));
 });

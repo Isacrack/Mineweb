@@ -13,14 +13,11 @@ network/instances/*
 *.part
 # Cliente 26.2 (zeus, ~57 MB): se instala en el PC del servidor, no va en git.
 public/client/v262/
-# Resto de clientes por version (1.5.2, 1.12.2, WASM-GC, Gaius): igual, en el PC.
+# Resto de clientes por version (1.5.2, 1.12.2, WASM-GC): igual, en el PC.
 public/client/v152/
 public/client/v188w/
 public/client/v1122/
 public/client/v1122w/
-public/client/g12111/
-public/client/g262/
-public/client/g263/
 public/client/source.html
 
 # Servidor 26.2 local: el jar de Paper, el mundo y los logs se generan en el PC.

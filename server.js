@@ -105,9 +105,6 @@ const clientVariants = [
     installCommand: 'npm run client:update:v262',
     kind: 'own'
   },
-  ownClientEntry('g12111', 'Gaius 1.21.11', '1.21.11 (Gaius)', 'Cliente Gaius (TypeThe0ry) para servidores 1.21.11: menu propio, sin editor de perfil.', 'menú propio'),
-  ownClientEntry('g262', 'Gaius 26.2', '26.2 (Gaius)', 'Cliente Gaius para 26.2: alternativa al zeus; multijugador con relay/plugin Gaius.', 'menú propio'),
-  ownClientEntry('g263', 'Gaius 26.3', '26.3 (Gaius)', 'Cliente Gaius para Minecraft 26.3: menu propio con Edit Profile.', 'menú propio')
 ];
 
 // LAN al instante; la IP pública se rellena en segundo plano tras arrancar.
@@ -255,7 +252,7 @@ app.get(['/client/v262', '/client/v262/', '/client/v262/index.html'], (req, res,
 // public/client/<id>/index.html (se instalan con client:update:<id>).
 // CSP abierta como la del zeus (ws/wss a cualquier destino: relays y
 // servidores publicos de cada cliente).
-const staticClientIds = ['v152', 'v1122', 'v1122w', 'v188w', 'g12111', 'g262', 'g263'];
+const staticClientIds = ['v152', 'v1122', 'v1122w', 'v188w'];
 for (const id of staticClientIds) {
   app.get([`/client/${id}`, `/client/${id}/`, `/client/${id}/index.html`], (req, res, next) => {
     const file = path.join(ROOT, 'public', 'client', id, 'index.html');
