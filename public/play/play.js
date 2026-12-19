@@ -172,7 +172,13 @@ async function init() {
     $('#demoTools').hidden = true;
     $('#touchControls').hidden = true;
     frame.hidden = false;
-    // Cliente ORIGINAL de EaglercraftX: /client/wasm/ o /client/js/ según la pestaña.
+    // Cliente ORIGINAL de EaglercraftX: /client/<variante>/ según la pestaña.
+    // Sin preferencias guardadas en ESTE navegador, manda la del servidor (la
+    // que eligió quien arrancó el portal, p. ej. el menú de INICIAR-WINDOWS.bat).
+    if (!localStorage.getItem('quenq-mode') && MODE_LABELS[config?.preferredMode]) {
+      activeMode = config.preferredMode;
+      setMode(activeMode, { store: false });
+    }
     // En un móvil/WebView sin WASM-GC se baja solo a la variante JS si está instalada.
     activeMode = resolveEffectiveMode(clientVariants, activeMode);
     if (activeMode !== getMode()) setMode(activeMode, { store: false });

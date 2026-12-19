@@ -95,16 +95,26 @@ export function loadConfig(configPath = DEFAULT_CONFIG_PATH) {
   return config;
 }
 
+/** Modos de cliente válidos en /play (pestañas). Cualquier otra cosa → null. */
+export function normalizePreferredMode(value) {
+  const v = String(value ?? '').trim().toLowerCase();
+  return v === 'wasm' || v === 'js' || v === 'v262' ? v : null;
+}
+
 /**
  * Vista pública: jamás incluye las direcciones upstream internas.
  * El navegador solo ve rutas públicas tipo /ws/lobby (derivadas del propio dominio).
  */
-export function getPublicConfig(config, { clientInstalled = false, clientVariants = null } = {}) {
+export function getPublicConfig(config, { clientInstalled = false, clientVariants = null, preferredMode = null } = {}) {
   return {
     site: config.site,
     setupMode: config.setupMode,
     clientInstalled,
     clientVariants: clientVariants ?? { wasm: false, js: false, v262: false, legacy: false },
+    // Pestaña por defecto en /play cuando el navegador no tiene preferencia
+    // guardada. La fija quien arranca el portal (p. ej. el menú de
+    // INICIAR-WINDOWS.bat con QUENQ_DEFAULT_MODE=wasm|js|v262).
+    preferredMode: normalizePreferredMode(preferredMode) ?? normalizePreferredMode(process.env.QUENQ_DEFAULT_MODE),
     servers: config.servers.map((s) => ({
       id: s.id,
       name: s.name,
