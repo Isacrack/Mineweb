@@ -8,6 +8,7 @@ import {
   getPublicAddress,
   getZeusBridgeConnectSources,
   getZeusBridgeAddress,
+  buildZeusHtml,
   loadConfig,
   serializeForInlineScript,
   toPublicServer,
@@ -86,6 +87,23 @@ test('la dirección del puente 26.2 de este PC se calcula según cómo se abre e
   assert.equal(getZeusBridgeAddress(request('host_malo!', 'http'), lan), null);
   const lanNumericFamily = { Ethernet: [{ family: 4, internal: false, address: '10.0.0.8' }] };
   assert.equal(getZeusBridgeAddress(request('tunel.example:3000', 'http'), lanNumericFamily), 'ws://10.0.0.8:8081');
+});
+
+test('la página zeus lleva español por defecto, menú de arranque y F4 como perspectiva', () => {
+  const plantilla = '<!doctype html><html><body><script>window.eaglercraftXOpts = {\n\t\t\tcontainer: "game_frame",\n\t\t\tallowBootMenu: false,\n\t\t\tworldsDB: "worlds"\n\t\t};</script></body></html>';
+  const html = buildZeusHtml(plantilla);
+  assert.match(html, /window\.eaglercraftXOpts = \{ lang: "es_ES",/);
+  assert.match(html, /allowBootMenu: true/);
+  assert.equal(html.includes('allowBootMenu: false'), false);
+  // El script de F4 va dentro del body y traduce F4 -> F5.
+  assert.ok(html.indexOf('__iesCraftF4toF5') < html.lastIndexOf('</body>'));
+  assert.match(html, /"F4"/);
+  assert.match(html, /"F5"/);
+  assert.match(html, /keydown/);
+  // Sin anclas (otro build de cliente): no rompe y el script va al final.
+  const sinAnclas = buildZeusHtml('<html><p>otro cliente</p></html>');
+  assert.equal(sinAnclas.includes('es_ES'), false);
+  assert.ok(sinAnclas.trimEnd().endsWith('</script>'));
 });
 
 test('serialización impide cerrar el script por datos maliciosos', () => {

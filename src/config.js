@@ -273,3 +273,48 @@ export function serializeForInlineScript(value) {
     .replaceAll('\u2028', '\\u2028')
     .replaceAll('\u2029', '\\u2029');
 }
+
+// Pagina del cliente 26.2 (zeus) con los ajustes del portal inyectados al
+// servirla (el archivo en disco no se toca):
+// - lang "es_ES": idioma por defecto del juego (la misma opcion que usa la
+//   1.8.8; si el navegador ya guardo otro idioma en los ajustes del juego,
+//   ese guardado manda y hay que cambiarlo una vez en Options -> Language).
+// - allowBootMenu: true: el cliente trae su menu de arranque desactivado
+//   (false); activado, F12 abre ese menu (perfil y ajustes del cliente). El
+//   editor de perfil del juego (Edit Profile) vive en su pantalla inicial.
+// - Tecla F4 = perspectiva: un <script> anadido traduce F4 a F5 (la tecla de
+//   perspectiva de Minecraft) con un evento sintetico sobre el canvas.
+// Si el archivo cambiara y no aparecieran los anclajes, el idioma y el menu
+// simplemente no se inyectan; el script de F4 se anade igualmente al final.
+export function buildZeusHtml(template) {
+  let html = String(template);
+  html = html.replace(
+    'window.eaglercraftXOpts = {',
+    'window.eaglercraftXOpts = { lang: "es_ES",'
+  );
+  html = html.replace(/\ballowBootMenu\s*:\s*false\b/, 'allowBootMenu: true');
+  const script = [
+    '<script>',
+    '(function () {',
+    '  if (window.__iesCraftF4toF5) return;',
+    '  window.__iesCraftF4toF5 = true;',
+    '  function teclaF5(tipo) {',
+    '    var destino = document.querySelector("canvas") || document.body || document;',
+    '    var evento = new KeyboardEvent(tipo, { key: "F5", code: "F5", keyCode: 116, which: 116, bubbles: true, cancelable: true, composed: true });',
+    '    try { Object.defineProperty(evento, "keyCode", { value: 116 }); } catch (e) {}',
+    '    destino.dispatchEvent(evento);',
+    '  }',
+    '  window.addEventListener("keydown", function (evento) {',
+    '    if (evento.code === "F4" || evento.key === "F4" || evento.keyCode === 115) {',
+    '      evento.preventDefault();',
+    '      teclaF5("keydown");',
+    '      setTimeout(function () { teclaF5("keyup"); }, 40);',
+    '    }',
+    '  }, true);',
+    '})();',
+    '</script>'
+  ].join('\n');
+  const cierre = html.toLowerCase().lastIndexOf('</body>');
+  if (cierre >= 0) return html.slice(0, cierre) + script + '\n' + html.slice(cierre);
+  return html + '\n' + script;
+}

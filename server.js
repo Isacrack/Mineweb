@@ -12,6 +12,7 @@ import {
   getClientConnectSources,
   getZeusBridgeConnectSources,
   getZeusBridgeAddress,
+  buildZeusHtml,
   loadConfig,
   serializeForInlineScript,
   toPublicServer
@@ -34,10 +35,20 @@ if (!clientTemplate.includes(CLIENT_PLACEHOLDER)) {
 }
 
 // Cliente 26.2 (zeus): opcional y fuera de git (57 MB). Se instala en el PC del
-// servidor con `npm run client:update:v262` y se sirve tal cual, sin inyectar
-// gateways: su protocolo no conversa con los Paper 1.8.8 de esta red.
+// servidor con `npm run client:update:v262`. Al servirlo se le inyectan el
+// idioma por defecto, el menu de arranque y la tecla F4 (buildZeusHtml); su
+// protocolo no conversa con los Paper 1.8.8 de esta red.
 const clientV262Path = process.env.CLIENT_V262_PATH
   || path.join(ROOT, 'public', 'client', 'v262', 'index.html');
+let clientV262Html = null;
+
+// La pagina zeus se construye una sola vez al primer uso y se cachea.
+function zeusHtml() {
+  if (clientV262Html === null && fs.existsSync(clientV262Path)) {
+    clientV262Html = buildZeusHtml(fs.readFileSync(clientV262Path, 'utf8'));
+  }
+  return clientV262Html;
+}
 const clientVariants = [
   {
     id: 'v188',
@@ -190,7 +201,10 @@ app.get(['/client/v262', '/client/v262/', '/client/v262/index.html'], (req, res,
   try {
     setClientCSP(req, res, [...ZEUS_LAN_RELAY_ORIGINS, ...getZeusBridgeConnectSources(req)]);
     res.set('Cache-Control', 'no-store');
-    res.type('html').sendFile(clientV262Path);
+    const html = zeusHtml();
+    res.type('html');
+    if (html !== null) res.send(html);
+    else res.sendFile(clientV262Path);
   } catch (error) {
     next(error);
   }
