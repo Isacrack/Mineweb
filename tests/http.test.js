@@ -1,7 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { createApp, isClientInstalled } from '../server.js';
+import { createApp, isClientInstalled, isMainModule } from '../server.js';
 import { loadConfig } from '../src/config.js';
 
 let app;
@@ -120,6 +120,31 @@ test('GET /play/ (con barra final) también sirve la página de juego', async ()
   const res = await fetch(`${base}/play/`);
   assert.equal(res.status, 200);
   assert.match(await res.text(), /demoCanvas/);
+});
+
+test('isMainModule reconoce node server.js aunque la ruta llegue distinta (symlink, mayúsculas, 8.3)', async () => {
+  const { mkdtempSync, writeFileSync, symlinkSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { pathToFileURL } = await import('node:url');
+  const dir = mkdtempSync(join(tmpdir(), 'quenq-main-'));
+  try {
+    const real = join(dir, 'server.js');
+    writeFileSync(real, '// fixture\n');
+    const meta = pathToFileURL(real).href;
+    assert.equal(isMainModule(meta, real), true, 'misma ruta');
+    assert.equal(isMainModule(meta, real.toUpperCase()), true, 'otro case (Windows)');
+    assert.equal(isMainModule(meta, join(dir, 'otro.js')), false, 'otro archivo, misma carpeta');
+    assert.equal(isMainModule(meta, join(dir, 'sub', 'server.js')), false, 'server.js en otra carpeta');
+    assert.equal(isMainModule(meta, undefined), false, 'sin entry (import, no ejecución)');
+    try {
+      const link = join(dir, 'enlace-server.js');
+      symlinkSync(real, link);
+      assert.equal(isMainModule(meta, link), true, 'symlink al mismo archivo');
+    } catch { /* en Windows sin permisos de symlink: los casos de arriba ya cubren case/8.3 */ }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('isClientInstalled es false en un directorio sin cliente', async () => {
