@@ -1,12 +1,12 @@
 {
   "id": "tnt_texturas",
   "name": "TNT con texturas",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Bloque TNT personalizado con texturas propias. Clic derecho para encenderlo.",
   "authors": ["Quenq-server"],
   "icon": "icon.png",
   "main": "main.lua",
   "api": 1,
-  "minecraft": ["26.2", "26.3"],
+  "minecraft": ["26.*"],
   "permissions": ["commands"]
 }

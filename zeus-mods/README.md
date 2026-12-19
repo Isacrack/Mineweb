@@ -52,8 +52,10 @@ Instalar:
    primero: en **Mods** → selecciónalo → **Delete**. La 1.0.1 usa un id nuevo
    (`tnt_texturas`) para no arrastrar un registro roto.
 2. En la pestaña **26.2** de `/play`, menú principal del juego → **Mods** →
-   **Import mod** → elige `zeus-mods/tnt_texturas.zip`. (Alternativa: pega el
-   contenido de `tnt_texturas.ZEUS1.txt` en el cuadro de **Import pasted text**.)
+   **Import mod** → elige `zeus-mods/tnt_texturas.zip` (con la 1.0.2 ya
+   instalada, reimportar el mismo id actualiza el mod; la versión actual es
+   la 1.0.2). (Alternativa: pega el contenido de `tnt_texturas.ZEUS1.txt` en
+   el cuadro de **Import pasted text**.)
 3. Actívalo y **recarga la página** (Ctrl+F5). Esto es obligatorio: los
    bloques se registran cuando el juego arranca; sin recargar, el bloque
    nuevo no existe todavía. Hay que recargar también al activarlo/desactivarlo.
@@ -68,9 +70,22 @@ Si no aparece, comprueba en orden:
   (Supervivencia 1.8.8, tu Paper 26.2 o cualquier servidor ajeno) el servidor
   no conoce el bloque: el inventario creativo lo oculta y `/give` falla ahí.
 - ¿Recargaste la página después de instalar/activar, como dice el paso 3?
+  (El botón **Reload** del menú de mods no basta: los bloques solo se
+  registran al arrancar el juego, o sea con recarga de página.)
 - En **Mods** → «TNT con texturas» → **Log**: al cargar, el mod imprime
-  `TNT con texturas cargado: tnt_texturas:tnt (...)`. Si ves un error ahí,
-  pásalo tal cual y se corrige ese fallo concreto.
+  `TNT con texturas cargado: bloque tnt_texturas:tnt (...)`. Si ves
+  `Failed to load` o un error, ese texto exacto es el diagnóstico.
+
+Diagnóstico rápido con la variante simple (`tnt_texturas_simple.lua`, un
+solo archivo, sin zip ni PNGs, textura de vainilla para todas las caras):
+
+1. Pega su contenido en **Import mod** → cuadro de texto → **Import pasted
+   text**, actívalo y recarga la página (Ctrl+F5).
+2. En tu mundo en solitario prueba `/give @s tnt_texturas_simple:tnt`.
+3. Si la variante simple **sí** da el bloque, el fallo está en el paquete
+   (zip/texturas); si **tampoco** aparece, el fallo es de entorno (mundo que
+   no es tuyo en solitario, o falta la recarga de página). En ambos casos,
+   pasa el contenido del **Log** de los dos mods y se corrige sobre eso.
 
 Comportamiento:
 
