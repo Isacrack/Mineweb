@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 
 export class ConfigError extends Error {
   constructor(message) {
@@ -225,6 +226,42 @@ export function getZeusBridgeConnectSources(req) {
     return [`ws://${host}:${ZEUS_BRIDGE_WS_PORT}`, `wss://${host}:${ZEUS_BRIDGE_WSS_PORT}`, 'ws://*:*', 'wss://*:*'];
   } catch {
     return [];
+  }
+}
+
+function isPrivateIPv4(address) {
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(address || '');
+  if (!m) return false;
+  const a = Number(m[1]); const b = Number(m[2]);
+  return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+}
+
+function firstPrivateIPv4(interfaces) {
+  for (const list of Object.values(interfaces || {})) {
+    for (const entry of list || []) {
+      if ((entry.family === 'IPv4' || entry.family === 4) && !entry.internal && isPrivateIPv4(entry.address)) return entry.address;
+    }
+  }
+  return null;
+}
+
+// Direccion del puente 26.2 de ESTE PC, para mostrarla ya calculada en el
+// portal (como las redes de la 1.8.8): mismo PC -> localhost; portal abierto
+// por la IP de la LAN -> esa misma IP; portal abierto por un nombre publico o
+// tunel -> la primera IPv4 privada de este equipo (la del tunel del juego se
+// sigue poniendo a mano; la CSP ya admite cualquier direccion ws/wss).
+export function getZeusBridgeAddress(req, interfaces = os.networkInterfaces()) {
+  try {
+    const { hostname } = new URL(getRequestOrigin(req));
+    const bare = hostname.replace(/^\[(.*)\]$/, '$1');
+    if (bare === 'localhost' || bare === '127.0.0.1' || bare === '::1') {
+      return `ws://localhost:${ZEUS_BRIDGE_WS_PORT}`;
+    }
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(bare)) return `ws://${bare}:${ZEUS_BRIDGE_WS_PORT}`;
+    if (bare.includes(':')) return `ws://[${bare}]:${ZEUS_BRIDGE_WS_PORT}`;
+    return `ws://${firstPrivateIPv4(interfaces) || bare}:${ZEUS_BRIDGE_WS_PORT}`;
+  } catch {
+    return null;
   }
 }
 

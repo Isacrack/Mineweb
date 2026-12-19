@@ -50,6 +50,12 @@
         <button class="client-variant active" type="button" data-variant="v188">1.8.8<span>Tus redes del centro</span></button>
         <button class="client-variant" type="button" data-variant="v262" id="variant-v262-button">26.2<span id="variant-v262-state">zeus</span></button>
       </div>
+      <div class="zeus-server-box" id="zeus-server-box" hidden>
+        <strong>Servidor 26.2 de este PC</strong>
+        <span id="zeus-bridge-address">ws://…:8081</span>
+        <button type="button" id="copy-zeus-address">Copiar dirección</button>
+        <p>En el juego: Multijugador → Añadir servidor → pega la dirección. La lista la guarda el propio juego, por eso se añade una sola vez.</p>
+      </div>
       <button class="singleplayer-button" id="singleplayer-button" type="button"><svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-game"/></svg><span><strong>Menú principal</strong><small>Modo individual y ajustes</small></span><svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrow"/></svg></button>
       <div class="play-server-list" id="play-server-list"><div class="sidebar-loading">Cargando redes…</div></div>
       <div class="network-info" id="network-info" hidden>

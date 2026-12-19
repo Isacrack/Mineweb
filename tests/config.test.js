@@ -7,6 +7,7 @@ import {
   getClientConnectSources,
   getPublicAddress,
   getZeusBridgeConnectSources,
+  getZeusBridgeAddress,
   loadConfig,
   serializeForInlineScript,
   toPublicServer,
@@ -73,6 +74,18 @@ test('el puente 26.2 propio se autoriza en el mismo host que sirve el portal', (
     ['ws://[::1]:8081', 'wss://[::1]:8082', 'ws://*:*', 'wss://*:*']
   );
   assert.deepEqual(getZeusBridgeConnectSources(request('host_malo!', 'http')), []);
+});
+
+test('la dirección del puente 26.2 de este PC se calcula según cómo se abre el portal', () => {
+  const lan = { WiFi: [{ family: 'IPv4', internal: false, address: '192.168.1.50' }] };
+  assert.equal(getZeusBridgeAddress(request('localhost:3000', 'http'), lan), 'ws://localhost:8081');
+  assert.equal(getZeusBridgeAddress(request('127.0.0.1:3000', 'http'), lan), 'ws://localhost:8081');
+  assert.equal(getZeusBridgeAddress(request('192.168.1.132:3000', 'http'), lan), 'ws://192.168.1.132:8081');
+  assert.equal(getZeusBridgeAddress(request('tunel.example:3000', 'http'), lan), 'ws://192.168.1.50:8081');
+  assert.equal(getZeusBridgeAddress(request('tunel.example:3000', 'http'), {}), 'ws://tunel.example:8081');
+  assert.equal(getZeusBridgeAddress(request('host_malo!', 'http'), lan), null);
+  const lanNumericFamily = { Ethernet: [{ family: 4, internal: false, address: '10.0.0.8' }] };
+  assert.equal(getZeusBridgeAddress(request('tunel.example:3000', 'http'), lanNumericFamily), 'ws://10.0.0.8:8081');
 });
 
 test('serialización impide cerrar el script por datos maliciosos', () => {
