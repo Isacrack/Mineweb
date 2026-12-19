@@ -18,7 +18,11 @@ Portal web propio para un instituto, con **EaglercraftX 1.8.8 en el navegador**,
 
 ## Empieza en Windows
 
-Lee **[`LEEME-WINDOWS.txt`](LEEME-WINDOWS.txt)** o la [guía completa](docs/WINDOWS.md). En resumen:
+Lee **[`LEEME-WINDOWS.txt`](LEEME-WINDOWS.txt)** o la [guía completa](docs/WINDOWS.md).
+
+**Sin instalar Node (Windows):** descarga `IES-Craft-Windows-completo.zip` desde la última [Release](https://github.com/Isacrack/Quenq-server/releases) (trae Node.js portable en la carpeta `node\` y las dependencias ya instaladas), descomprime y haz doble clic en `INICIAR-WINDOWS.bat`. En el código git Node no va incluido para no inflar el historial; ese ZIP lo genera el workflow [`paquete-windows`](.github/workflows/paquete-windows.yml).
+
+En resumen:
 
 1. Descomprime todo y ejecuta `INICIAR-WINDOWS.bat` para el portal. Instala las dependencias con `npm ci` si el lanzador lo solicita.
 2. Abre `http://localhost:3000`; deja la ventana abierta y usa Ctrl+C para detenerla. Al arrancar verás también la dirección para otros dispositivos de tu red (`http://192.168.…:3000`) y la IP pública detectada; esa misma dirección sale en la home y en el lateral de `/play`.

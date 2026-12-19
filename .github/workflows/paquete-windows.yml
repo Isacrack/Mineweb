@@ -1,0 +1,68 @@
+name: Paquete Windows completo
+
+# Publica en Releases un ZIP listo para Windows con Node portable incluido,
+# para que en el PC no haya que instalar Node.js: descargar, descomprimir y
+# doble clic en INICIAR-WINDOWS.bat. Se lanza a mano (workflow_dispatch,
+# indicando la etiqueta) o al pushear una etiqueta v*.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Etiqueta de la Release (p. ej. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  paquete-windows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Descargar Node portable oficial (Windows x64)
+        run: |
+          curl -fsSL https://nodejs.org/dist/v22.14.0/node-v22.14.0-win-x64.zip -o /tmp/node-win.zip
+          unzip -q /tmp/node-win.zip -d /tmp/node-win
+
+      - name: Montar la carpeta IES-Craft (código + Node + dependencias)
+        run: |
+          mkdir -p stage/IES-Craft
+          tar --exclude=.git --exclude=node_modules --exclude=network/.cache -cf - . | tar -xf - -C stage/IES-Craft
+          cp -a /tmp/node-win/node-v22.14.0-win-x64 stage/IES-Craft/node
+          cd stage/IES-Craft && npm ci --no-fund --no-audit
+          find node_modules -name '*.node' -delete || true
+
+      - name: Crear el ZIP y las notas de la Release
+        run: |
+          cd stage && zip -qr ../IES-Craft-Windows-completo.zip IES-Craft
+          cd ..
+          SHA=$(sha256sum IES-Craft-Windows-completo.zip | awk '{print $1}')
+          {
+            echo '# IES Craft para Windows — paquete completo (Node incluido)'
+            echo ''
+            echo 'Descarga `IES-Craft-Windows-completo.zip`, descomprime, entra en la carpeta `IES-Craft` y haz doble clic en `INICIAR-WINDOWS.bat`.'
+            echo ''
+            echo 'No hay que instalar Node.js: este ZIP trae Node.js 22.14.0 portable (carpeta `node\`, con su licencia) y las dependencias del portal ya instaladas (`node_modules\`). Los lanzadores detectan esa carpeta automaticamente.'
+            echo ''
+            echo 'Para detener el portal: Ctrl+C en su ventana.'
+            echo ''
+            echo "SHA-256 del ZIP: $SHA"
+          } > /tmp/release-body.md
+
+      - name: Publicar la Release con el ZIP
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: IES Craft Windows completo (Node incluido)
+          body_path: /tmp/release-body.md
+          files: IES-Craft-Windows-completo.zip
