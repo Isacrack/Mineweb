@@ -21,12 +21,19 @@
     "server:setup:188": "node scripts/server-setup.js --profile paper188",
     "server:plugins:1122": "node scripts/server-setup.js --plugins-only --profile paper1122",
     "server:plugins:188": "node scripts/server-setup.js --plugins-only --profile paper188",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "android:sync": "cap sync android",
+    "android:apk": "cap sync android && cd android && ./gradlew assembleDebug"
   },
   "dependencies": {
+    "@capacitor/core": "^6.2.4",
     "adm-zip": "^0.5.18",
     "compression": "^1.7.5",
     "express": "^4.21.2",
     "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.2.4",
+    "@capacitor/cli": "^6.2.4"
   }
 }

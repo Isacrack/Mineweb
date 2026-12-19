@@ -28,6 +28,10 @@ server262/libraries/
 server262/cache/
 server262/versions/
 plugins-src/*/target/
+# APK compilado (se publica en Releases, no va en git) y claves de firma.
+IES-Craft.apk
+*.jks
+*.keystore
 # Certificados y cuentas si algun dia se activan WSS/online en el puente.
 bridge262/bridge-cert.pem
 bridge262/bridge-key.pem

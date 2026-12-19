@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07130e">
+  <title>IES Craft · Móvil</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #07130e; color: #eafff3; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    #settings { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: 20px; background: radial-gradient(circle at 50% 30%, #17372a, #07130e 70%); }
+    .card { width: 100%; max-width: 420px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); border-radius: 16px; padding: 22px; }
+    .card h1 { margin: 0 0 6px; font-size: 22px; }
+    .card p { margin: 8px 0; font-size: 14px; line-height: 1.55; color: rgba(255,255,255,.75); }
+    .card label { display: block; margin-top: 16px; font-size: 13px; font-weight: 600; color: #7ee2b8; }
+    .card input { width: 100%; margin-top: 6px; padding: 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.25); background: rgba(0,0,0,.35); color: #fff; font-size: 16px; }
+    .card button.main { width: 100%; margin-top: 14px; padding: 13px; border: 0; border-radius: 10px; background: #2fbf71; color: #04150c; font-size: 16px; font-weight: 700; cursor: pointer; }
+    .card .error { display: none; color: #ff9d9d; }
+    .card .hint { font-size: 12px; color: rgba(255,255,255,.55); }
+    .card code { color: #fff; }
+    #portal-wrap { position: fixed; inset: 0; }
+    #portal-wrap[hidden] { display: none; }
+    #settings[hidden] { display: none; }
+    #portal { width: 100%; height: 100%; border: 0; background: #030705; }
+    #change-server { position: fixed; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 5; padding: 10px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.3); background: rgba(7,19,14,.85); color: #fff; font-size: 14px; cursor: pointer; }
+    #loading { position: fixed; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; background: #07130e; color: rgba(255,255,255,.8); font-size: 15px; line-height: 1.6; pointer-events: none; }
+    #loading[hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <section id="settings">
+    <div class="card">
+      <h1>IES Craft</h1>
+      <p>Esta app abre el portal que tienes en tu PC y entra directamente en la pestaña 26.2, contra el servidor de tu PC.</p>
+      <label for="server-input">Dirección del portal en tu PC</label>
+      <input id="server-input" type="text" inputmode="url" autocomplete="off" placeholder="192.168.1.132:3000">
+      <button type="button" class="main" id="save-server">Guardar y entrar</button>
+      <p class="error" id="server-error">Escribe una dirección válida, por ejemplo <code>192.168.1.132:3000</code>.</p>
+      <p class="hint">En el PC: abre el portal y mira en el lateral «Esta red: <code>http://192.168.x.x:3000</code>». Pon esa IP y puerto (si tu portal usa otro puerto, pon el suyo). El móvil y el PC deben estar en la misma WiFi, y en el PC deben estar en marcha el portal y el servidor 26.2 con su puente (opciones 13 y 14 del menú).</p>
+      <p class="hint">¿Tu PC cambia de IP? Toca el botón «⚙ Servidor» dentro de la app y escribe la nueva dirección.</p>
+    </div>
+  </section>
+
+  <div id="portal-wrap" hidden>
+    <iframe id="portal" title="IES Craft en tu PC" allowfullscreen></iframe>
+    <button type="button" id="change-server">⚙ Servidor</button>
+    <div id="loading" hidden>Conectando con tu PC…<br>Si tarda mucho, comprueba que el móvil y el PC están en la misma WiFi y que el portal del PC está abierto.</div>
+  </div>
+
+  <script>
+    var STORAGE_KEY = 'iescraft-pc';
+    var input = document.getElementById('server-input');
+    var settings = document.getElementById('settings');
+    var portalWrap = document.getElementById('portal-wrap');
+    var portalFrame = document.getElementById('portal');
+    var loading = document.getElementById('loading');
+    var errorBox = document.getElementById('server-error');
+    var currentHost = null;
+
+    function normalizeServer(raw) {
+      var value = String(raw || '').trim();
+      if (!value) return null;
+      if (value.indexOf('://') !== -1) {
+        try { value = new URL(value).host; } catch (e) { return null; }
+      }
+      value = value.split('/')[0].split('?')[0].trim();
+      // Acepta nombre/IP con puerto opcional, y IPv6 entre corchetes.
+      if (!/^\[[0-9a-fA-F:]+\](:\d{1,5})?$/.test(value) && !/^[A-Za-z0-9.\-]+(:\d{1,5})?$/.test(value)) return null;
+      return value;
+    }
+
+    function portalUrl(host) {
+      return 'http://' + host + '/play?client=v262';
+    }
+
+    function showPortal(host) {
+      currentHost = host;
+      settings.hidden = true;
+      portalWrap.hidden = false;
+      loading.hidden = false;
+      var url = portalUrl(host);
+      if (portalFrame.getAttribute('src') !== url) portalFrame.src = url;
+    }
+
+    function showSettings() {
+      settings.hidden = false;
+      portalWrap.hidden = true;
+      input.value = currentHost || '';
+      input.focus();
+    }
+
+    portalFrame.addEventListener('load', function () { loading.hidden = true; });
+
+    document.getElementById('save-server').addEventListener('click', function () {
+      var host = normalizeServer(input.value);
+      if (!host) { errorBox.style.display = 'block'; return; }
+      errorBox.style.display = 'none';
+      try { localStorage.setItem(STORAGE_KEY, host); } catch (e) { /* sin storage: entra igual esta vez */ }
+      showPortal(host);
+    });
+
+    document.getElementById('change-server').addEventListener('click', showSettings);
+
+    var saved = null;
+    try { saved = localStorage.getItem(STORAGE_KEY); } catch (e) { saved = null; }
+    if (saved) {
+      input.value = saved;
+      showPortal(saved);
+    }
+  </script>
+</body>
+</html>

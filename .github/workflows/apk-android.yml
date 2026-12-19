@@ -1,0 +1,67 @@
+name: APK Android
+
+# Compila la app Android (Capacitor) y deja IES-Craft.apk como artefacto.
+# Es un APK firmado con la clave debug (uso personal: instalarlo en el móvil
+# pidiendo permiso para orígenes desconocidos). Se lanza a mano:
+# - sin publicar: solo artefacto descargable de la ejecución (para probar).
+# - publicar=true junto con tag=v1.0.x: sube el APK a esa Release (conviene
+#   lanzarlo cuando la Release del ZIP Windows ya existe, p. ej. tras el tag).
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Etiqueta de la Release donde subir el APK (solo si publicar está activado)"
+        required: true
+        default: "v1.0.11"
+      publicar:
+        description: "Subir IES-Craft.apk a la Release de la etiqueta indicada"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  apk-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Instalar dependencias (Capacitor incluido)
+        run: npm ci --no-fund --no-audit
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-34 build-tools;34.0.0"
+
+      - name: Sincronizar la web empaquetada y compilar el APK (debug)
+        run: |
+          npx cap sync android
+          cd android
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../IES-Craft.apk
+          cd ..
+          ls -lh IES-Craft.apk
+          sha256sum IES-Craft.apk
+
+      - name: Guardar el APK como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: IES-Craft-Android
+          path: IES-Craft.apk
+          if-no-files-found: error
+
+      - name: Subir el APK a la Release
+        if: ${{ inputs.publicar }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ inputs.tag }}" IES-Craft.apk --clobber
