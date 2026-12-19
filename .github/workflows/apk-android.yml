@@ -48,13 +48,29 @@ jobs:
 
       - name: Sincronizar la web empaquetada y compilar el APK (debug)
         run: |
-          npx cap sync android
-          cd android
-          ./gradlew assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk ../IES-Craft.apk
-          cd ..
+          set +e
+          npx cap sync android > /tmp/build.log 2>&1; code=$?
+          if [ $code -eq 0 ]; then (cd android && ./gradlew assembleDebug --no-daemon) >> /tmp/build.log 2>&1; code=$?; fi
+          tail -120 /tmp/build.log
+          if [ $code -ne 0 ]; then mkdir -p .probe; tail -120 /tmp/build.log > .probe/apk-build.txt; fi
+          exit $code
+
+      - name: Copiar el APK compilado
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk IES-Craft.apk
           ls -lh IES-Craft.apk
           sha256sum IES-Craft.apk
+
+      - name: Temporal guardar la salida si la compilación falla
+        if: failure()
+        run: |
+          test -f .probe/apk-build.txt || exit 0
+          cp .probe/apk-build.txt apk-build-result.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add apk-build-result.txt
+          git commit -m "Temporal: salida de compilacion APK [skip ci]"
+          git push origin "HEAD:${{ github.ref_name }}"
 
       - name: Guardar el APK como artefacto
         uses: actions/upload-artifact@v4
