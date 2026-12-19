@@ -108,5 +108,7 @@ El backend usa `-Xms512M -Xmx2048M` de forma predeterminada, más Node, navegado
 | Un plugin no carga | Lee la primera excepción de la consola; comprueba API, Java y dependencias. Restaura la copia si hace falta. |
 | `End of stream` en el navegador | Reduce visión, revisa Wi-Fi/WSS, límites de EaglerXServer y el gateway. |
 | No entra un jugador | Revisa whitelist, AuthMe y logs; no desactives autenticación para «arreglarlo». |
+| Entra pero no se mueve | Haz clic dentro del juego para darle el foco (WASD/Espacio). En el perfil 1.12.2, AuthMe congela al jugador sin registrar: en el chat, `/register clave clave` la primera vez y `/login clave` después. |
+| Otro dispositivo no abre el portal por LAN | Que use la dirección `192.168.x.x:3000` que imprime el servidor (no `localhost` ni la IP pública), en la misma red sin aislamiento de clientes, y permite a Node en el Firewall de Windows (red privada). El `.bat` ya escucha en `0.0.0.0`; si arrancas con `npm start` tampoco lo limites con `HOST=127.0.0.1`. |
 
 Para acceso desde Chromebooks u otros equipos no basta con abrir el puerto: configura HTTPS/WSS, cortafuegos, redes autorizadas y el despliegue de `docs/DESPLIEGUE.md`. El gateway no es un proxy abierto.

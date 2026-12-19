@@ -23,9 +23,10 @@ if errorlevel 1 goto npmerror
 :check
 call npm run check
 if errorlevel 1 goto checkerror
-if not defined HOST set "HOST=127.0.0.1"
+if not defined HOST set "HOST=0.0.0.0"
 echo.
 echo Abre http://localhost:3000 cuando aparezca el mensaje de disponibilidad.
+echo En tu red, otros dispositivos pueden entrar con la direccion 192.168.x.x:3000 que imprima el servidor (si Windows Firewall permite a Node).
 echo Deja esta ventana abierta. Pulsa Ctrl+C para detener el portal.
 call npm start
 set "CODE=%ERRORLEVEL%"
