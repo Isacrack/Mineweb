@@ -75,6 +75,11 @@ Si no aparece, comprueba en orden:
 - En **Mods** → «TNT con texturas» → **Log**: al cargar, el mod imprime
   `TNT con texturas cargado: bloque tnt_texturas:tnt (...)`. Si ves
   `Failed to load` o un error, ese texto exacto es el diagnóstico.
+- Si el Log dice `… is new since the game started: reload the page to add
+  it`, el registro ha ido bien pero el bloque se ha registrado con el juego
+  ya arrancado: falta la **recarga de página** (Ctrl+F5 en `/play`). Tras
+  recargar, el aviso no debe salir en la carga nueva y el bloque ya existe;
+  no uses el botón **Reload** del menú de mods para esto.
 
 Diagnóstico rápido con la variante simple (`tnt_texturas_simple.lua`, un
 solo archivo, sin zip ni PNGs, textura de vainilla para todas las caras):
