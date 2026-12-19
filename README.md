@@ -116,7 +116,7 @@ Para la pestaña **26.2 (zeus)**, que no forma parte del repo (ocupa ~57 MB), in
 npm run client:update:v262
 ```
 
-Descarga el ZIP oficial con Node (sin Python), imprime su SHA-256 (guárdalo en `EAGLER_262_SHA256` para exigirlo en próximas descargas; si tu red bloquea el CDN, descarga el ZIP a mano y usa `npm run client:update:v262 -- --zip <ruta-del-zip>`), lo deja en `public/client/v262/index.html` y, tras reiniciar, la pestaña 26.2 se activa. Recuerda: la 26.2 tiene menú propio y **no** entra en los Paper 1.8.8 (Lobby/Supervivencia/Creativa van con la 1.8.8).
+Descarga el ZIP oficial con Node (sin Python) y verifica su SHA-256 fijado en el instalador (`fc4acefb…`, el del nombre oficial; si tu red bloquea el CDN, descarga el ZIP a mano y usa `npm run client:update:v262 -- --zip <ruta-del-zip>`). El ZIP trae algún HTML auxiliar además del cliente: el instalador elige el cliente y te dice cuál. Lo deja en `public/client/v262/index.html` y, tras reiniciar, la pestaña 26.2 se activa. Recuerda: la 26.2 tiene menú propio y **no** entra en los Paper 1.8.8 (Lobby/Supervivencia/Creativa van con la 1.8.8).
 
 Después reinicia Node. Consulta [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) antes de distribuir el paquete fuera del entorno autorizado del centro.
 
