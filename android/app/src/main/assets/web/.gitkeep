@@ -1,2 +1,0 @@
-Los archivos web reales se copian aquí desde public/ al compilar:
-en GitHub Actions lo hace el workflow; en local, scripts/sync-android-assets.sh
