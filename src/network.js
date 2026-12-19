@@ -31,6 +31,16 @@ export function isPublicIp(value) {
 
 // IPs IPv4 de las interfaces reales (WiFi/Ethernet), sin duplicados.
 // Sirven para que otros dispositivos de la misma red (clase, casa) abran el portal.
+// Las LAN domésticas (192.168/10/172.16) van primero: adaptadores virtuales
+// o VPN pueden anunciar otras direcciones que no sirven a los demás equipos.
+function lanRank(ip) {
+  const [a, b] = ip.split('.').map(Number);
+  if (a === 192 && b === 168) return 0;
+  if (a === 10) return 1;
+  if (a === 172 && b >= 16 && b <= 31) return 2;
+  return 3;
+}
+
 export function getLanIps(interfaces = os.networkInterfaces()) {
   const ips = [];
   for (const entries of Object.values(interfaces || {})) {
@@ -42,7 +52,7 @@ export function getLanIps(interfaces = os.networkInterfaces()) {
       }
     }
   }
-  return ips;
+  return ips.sort((x, y) => lanRank(x) - lanRank(y));
 }
 
 function formatHost(ip) {

@@ -9,6 +9,9 @@ import {
 } from '../src/network.js';
 
 const fakeInterfaces = {
+  Virtual: [
+    { address: '26.230.81.168', family: 'IPv4', internal: false }
+  ],
   Ethernet: [
     { address: '192.168.1.20', family: 'IPv4', internal: false },
     { address: '2001:db8::1', family: 'IPv6', internal: false }
@@ -25,13 +28,13 @@ const fakeInterfaces = {
   ]
 };
 
-test('getLanIps recoge IPv4 reales sin duplicados ni loopback', () => {
-  assert.deepEqual(getLanIps(fakeInterfaces), ['192.168.1.20', '10.0.0.5']);
+test('getLanIps recoge IPv4 reales sin duplicados ni loopback, LAN doméstica primero', () => {
+  assert.deepEqual(getLanIps(fakeInterfaces), ['192.168.1.20', '10.0.0.5', '26.230.81.168']);
 });
 
 test('buildNetworkInfo compone URL LAN y pública (solo si es pública de verdad)', () => {
   const info = buildNetworkInfo(3000, { publicIp: '85.51.22.9', interfaces: fakeInterfaces });
-  assert.deepEqual(info.lanUrls, ['http://192.168.1.20:3000', 'http://10.0.0.5:3000']);
+  assert.deepEqual(info.lanUrls, ['http://192.168.1.20:3000', 'http://10.0.0.5:3000', 'http://26.230.81.168:3000']);
   assert.equal(info.publicIp, '85.51.22.9');
   assert.equal(info.publicUrl, 'http://85.51.22.9:3000');
 
