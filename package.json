@@ -13,6 +13,7 @@
     "check": "node scripts/check-config.js && node scripts/server-setup.js --check",
     "client:update": "node scripts/download-client.js",
     "client:update:v262": "node scripts/download-client.js --variant v262",
+    "server262:download": "node scripts/download-paper262.js",
     "server:setup": "node scripts/server-setup.js",
     "server:plugins": "node scripts/server-setup.js --plugins-only",
     "server:verify": "node scripts/server-setup.js --verify",

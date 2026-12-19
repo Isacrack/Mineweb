@@ -1,0 +1,8 @@
+{
+  "name": "ies-craft-bridge262",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Puente WebSocket <-> TCP para el servidor 26.2 propio (LAN). bridge.js es CommonJS (upstream), de ahí type=commonjs.",
+  "type": "commonjs",
+  "main": "bridge.js"
+}

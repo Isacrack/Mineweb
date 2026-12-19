@@ -6,6 +6,7 @@ import {
   buildClientOptions,
   getClientConnectSources,
   getPublicAddress,
+  getZeusBridgeConnectSources,
   loadConfig,
   serializeForInlineScript,
   toPublicServer,
@@ -55,6 +56,22 @@ test('CSP solo añade el origen propio y destinos explícitamente autorizados', 
   config.client.relays = [{ addr: 'wss://relay.ies.example/', comment: 'Relay del centro', primary: true }];
   const sources = getClientConnectSources(request(), validateConfig(config));
   assert.deepEqual(sources, ['wss://play.ies.example', 'wss://relay.ies.example']);
+});
+
+test('el puente 26.2 propio se autoriza en el mismo host que sirve el portal', () => {
+  assert.deepEqual(
+    getZeusBridgeConnectSources(request('192.168.1.132:3000', 'http')),
+    ['ws://192.168.1.132:8081', 'wss://192.168.1.132:8082']
+  );
+  assert.deepEqual(
+    getZeusBridgeConnectSources(request('localhost:3000', 'http')),
+    ['ws://localhost:8081', 'wss://localhost:8082']
+  );
+  assert.deepEqual(
+    getZeusBridgeConnectSources(request('[::1]:3000', 'http')),
+    ['ws://[::1]:8081', 'wss://[::1]:8082']
+  );
+  assert.deepEqual(getZeusBridgeConnectSources(request('host_malo!', 'http')), []);
 });
 
 test('serialización impide cerrar el script por datos maliciosos', () => {
