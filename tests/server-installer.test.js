@@ -312,3 +312,12 @@ test('verifica tamaño y SHA-256, y omite solo los archivos mutables declarados'
   });
   assert.equal(count, 1);
 });
+
+test('el menú de Windows ofrece descargar todas las versiones extra (opción 15)', async () => {
+  const launcher = await fsp.readFile(path.join(ROOT, 'SERVIDORES-WINDOWS.bat'), 'utf8');
+  assert.match(launcher, /15\. Descargar todas las versiones extra/);
+  assert.match(launcher, /goto clientesextra/);
+  for (const id of ['v152', 'v1122', 'v1122w', 'v188w', 'g262', 'g263', 'g12111']) {
+    assert.ok(launcher.includes(`--variant ${id}`), id);
+  }
+});

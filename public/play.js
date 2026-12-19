@@ -11,13 +11,17 @@ const playState = {
 function clientVariants() {
   return Array.isArray(playState.config?.clients) && playState.config.clients.length > 0
     ? playState.config.clients
-    : [{ id: 'v188', label: '1.8.8 · IES Craft', version: playState.config?.client?.version || '1.8.8', available: true, path: '/client/' }];
+    : [{ id: 'v188', label: '1.8.8 · IES Craft', version: playState.config?.client?.version || '1.8.8', available: true, path: '/client/', kind: 'portal', stateLabel: 'Tus redes del centro' }];
 }
 
 function activeVariant() {
   return clientVariants().find((variant) => variant.id === playState.variant)
     || clientVariants().find((variant) => variant.id === 'v188')
     || clientVariants()[0];
+}
+
+function isPortalVariant(variant) {
+  return variant?.kind === 'portal' || variant?.id === 'v188' || variant?.id === 'quenq';
 }
 
 function renderVariantSwitch() {
@@ -27,9 +31,12 @@ function renderVariantSwitch() {
     button.classList.toggle('active', button.dataset.variant === playState.variant);
     button.classList.toggle('unavailable', Boolean(variant && !variant.available));
   });
-  const v262 = variants.find((item) => item.id === 'v262');
-  const state = byId('variant-v262-state');
-  if (state) state.textContent = v262?.available ? 'zeus · menú propio' : 'sin instalar';
+  document.querySelectorAll('[data-variant-state]').forEach((state) => {
+    const variant = variants.find((item) => item.id === state.dataset.variantState);
+    state.textContent = !variant || !variant.available
+      ? 'sin instalar'
+      : variant.stateLabel || 'menú propio';
+  });
 }
 
 function renderNetworkInfo() {
@@ -111,7 +118,7 @@ function closeSidebar() {
 
 function renderServerList() {
   if (!playState.config) return;
-  const selected = activeVariant().id === 'v262' ? null : playState.selectedId;
+  const selected = isPortalVariant(activeVariant()) ? playState.selectedId : null;
   byId('play-server-list').innerHTML = playState.config.servers.map((server) => {
     const status = playState.statuses.get(server.id) || 'checking';
     return `<button class="play-server-button accent-${escapeHTML(server.accent)} ${selected === server.id ? 'active' : ''}" type="button" data-server="${escapeHTML(server.id)}" ${server.enabled ? '' : 'disabled'}>
@@ -128,15 +135,17 @@ function updateCurrentServer() {
   const variant = activeVariant();
   const status = server ? playState.statuses.get(server.id) || 'checking' : '';
   byId('current-server-name').textContent = server ? server.name : 'Menú principal';
-  if (variant.id === 'v262') {
+  if (isPortalVariant(variant)) {
+    byId('current-server-category').textContent = server ? server.category : `Modo individual · EaglercraftX ${playState.config.client.version}`;
+  } else if (variant.id === 'v262') {
     byId('current-server-category').textContent = 'Eaglercraft 26.2 (zeus) · menú propio, sin tus redes Paper';
   } else {
-    byId('current-server-category').textContent = server ? server.category : `Modo individual · EaglercraftX ${playState.config.client.version}`;
+    byId('current-server-category').textContent = `${variant.label} · menú propio, sin tus redes del centro`;
   }
   byId('current-status-dot').className = `status-dot ${status}`;
-  byId('current-status-dot').hidden = !server || variant.id === 'v262';
-  byId('copy-current').hidden = !server || variant.id === 'v262';
-  document.title = `${server && variant.id !== 'v262' ? server.name : 'Jugar'} — ${playState.config.school.name}`;
+  byId('current-status-dot').hidden = !server || !isPortalVariant(variant);
+  byId('copy-current').hidden = !server || !isPortalVariant(variant);
+  document.title = `${server && isPortalVariant(variant) ? server.name : 'Jugar'} — ${playState.config.school.name}`;
 }
 
 // El teclado tiene que ir al juego: si el foco queda en un botón del portal
@@ -153,11 +162,11 @@ function loadClient() {
   if (!playState.config) return;
   const variant = activeVariant();
   renderZeusBridgeInfo();
-  const server = variant.id === 'v262' ? null : selectedServer();
+  const server = isPortalVariant(variant) ? selectedServer() : null;
   const shouldJoin = Boolean(server && playState.allowJoin && !playState.config.school.setupMode);
   const params = new URLSearchParams({ join: shouldJoin ? '1' : '0' });
   if (server) params.set('server', server.id);
-  if (variant.id !== 'v188') params.set('client', variant.id);
+  if (!isPortalVariant(variant)) params.set('client', variant.id);
 
   const loading = byId('game-loading');
   clearTimeout(playState.loadTimer);
@@ -168,11 +177,13 @@ function loadClient() {
     ? 'Cargando Eaglercraft 26.2 (zeus). Es un cliente grande (~57 MB): la primera vez puede tardar. Ojo: no entra en tus redes Paper 1.8.8.'
     : server
       ? `Abriendo el cliente para ${server.name}. ${shouldJoin ? 'La conexión se iniciará automáticamente.' : 'Podrás entrar desde el menú de multijugador.'}`
-      : `Cargando EaglercraftX ${playState.config.client.version}. La primera descarga puede tardar unos segundos.`;
+      : isPortalVariant(variant)
+        ? `Cargando EaglercraftX ${playState.config.client.version}. La primera descarga puede tardar unos segundos.`
+        : `Cargando ${variant.label}. Es un cliente grande: la primera vez puede tardar. Ojo: no entra en tus redes del centro (usa 1.8.8 o quenq-server).`;
 
   const frame = byId('game-frame');
-  frame.title = variant.id === 'v262' ? 'Cliente Eaglercraft 26.2 (zeus)' : `Cliente EaglercraftX ${playState.config.client.version}`;
-  frame.src = variant.id === 'v262' ? '/client/v262/' : `/client/?${params.toString()}`;
+  frame.title = variant.id === 'v262' ? 'Cliente Eaglercraft 26.2 (zeus)' : `Cliente ${variant.label}`;
+  frame.src = isPortalVariant(variant) ? `/client/?${params.toString()}` : (variant.path || `/client/${variant.id}/`);
   history.replaceState(null, '', `/play?${params.toString()}`);
   focusGameFrame();
   renderVariantSwitch();
@@ -190,8 +201,8 @@ function selectServer(id) {
   const server = playState.config.servers.find((item) => item.id === id && item.enabled);
   if (!server) return;
   playState.selectedId = id;
-  // Las redes del centro son Paper 1.8.8: con 26.2 (zeus) no se puede entrar.
-  if (playState.variant === 'v262') playState.variant = 'v188';
+  // Las redes del centro son Paper 1.8.8: con un cliente de menu propio no se puede entrar.
+  if (!isPortalVariant(activeVariant())) playState.variant = 'v188';
   loadClient();
   closeSidebar();
 }
@@ -262,7 +273,7 @@ document.querySelectorAll('.client-variant').forEach((button) => {
     const variant = clientVariants().find((item) => item.id === button.dataset.variant);
     if (!variant) return;
     if (!variant.available) {
-      showToast(`26.2 sin instalar en el servidor. En su PC: ${variant.installCommand || 'npm run client:update:v262'} y reinicia.`);
+      showToast(`${variant.label} sin instalar en el servidor. En su PC: ${variant.installCommand || 'npm run client:update:v262'} y reinicia.`);
       return;
     }
     if (playState.variant === variant.id) return;

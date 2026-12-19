@@ -126,6 +126,17 @@ Descarga el ZIP oficial con Node (sin Python) y verifica su SHA-256 fijado en el
 
 Después reinicia Node. Consulta [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) antes de distribuir el paquete fuera del entorno autorizado del centro.
 
+## Versiones del cliente
+
+El selector de versiones del portal trae todas las versiones posibles, ademas de las redes del centro:
+
+- **1.8.8 · IES Craft** y **quenq-server**: el EaglercraftX 1.8.8 de siempre, ya conectado a tus servidores al elegir red (quenq-server es esa misma version bajo ese nombre; viene en el paquete, sin descargar nada, y la APK lo muestra igual porque abre este portal).
+- **26.2 (zeus)**: con espanol por defecto, menu de arranque y F4 de perspectiva inyectados al servirlo (ver `buildZeusHtml` en `src/config.js`).
+- **1.5.2**, **1.12.2** y **1.12.2 WASM-GC** (PeytonPlayz585), **1.8.8 WASM-GC**: builds oficiales de eaglercraft.com/downloads, un HTML por ZIP con SHA-256 fijado.
+- **Gaius 1.21.11 / 26.2 / 26.3** (TypeThe0ry): cliente de un tercero (HTML directo, sin SHA fijado porque su servidor de descargas estaba caido al fijar las entradas: 451/404; el instalador imprime el SHA-256 descargado para guardarlo y exigirlo despues con `--sha256`).
+
+Las versiones extra no van preinstaladas en el ZIP (para no inflarlo): en Windows, la opcion **15** de `SERVIDORES-WINDOWS.bat` las descarga todas; en cualquier sistema, `npm run client:update:v152` (y `v188w`, `v1122`, `v1122w`, `g12111`, `g262`, `g263`). Cada una deja su HTML en `public/client/<version>/index.html` (fuera de git) y la pestana se activa tras reiniciar el portal. Todas salvo 1.8.8/quenq-server tienen menu propio: no entran en las redes Paper del centro (usan sus relays/servidores; la 26.2 zeus si entra en tu Paper 26.2 con el puente, como hasta ahora). Tras actualizar el paquete, cierra el portal anterior (Ctrl+C en su ventana) y abrelo de nuevo: los cambios se aplican al servir las paginas, no en una ventana ya abierta.
+
 ## Pruebas
 
 ```bash
