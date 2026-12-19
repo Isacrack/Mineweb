@@ -90,6 +90,7 @@ comprobar estado con *Test Ping*: guardar cambios ahí exige estar en ese mismo 
 |---|---|---|
 | 3000 | Portal (`/play`) | LAN (como hasta ahora) |
 | 8081 | Puente 26.2 (`ws://`) | LAN |
+| 8081 (túnel) | Puente 26.2 desde Internet | Solo con túnel TCP (Pinggy) o reenvío en el router: en el juego, `ws://<host-del-túnel>:<puerto>` |
 | 25565 | Paper 26.2 (TCP) | Solo `127.0.0.1` (habla con el puente) |
 
 ## Límites honestos
