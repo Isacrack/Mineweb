@@ -26,6 +26,8 @@ Puesta en marcha resumida (detalle y límites en [`../bridge262/README.md`](../b
 4. Portal con `npm start` como siempre; tras actualizar, Ctrl+F5 en `/play` (la CSP de la 26.2 ya autoriza `ws://<host-del-portal>:8081`).
 5. Jugadores: Multijugador del cliente zeus → añadir servidor `ws://IP-del-PC:8081` (en el mismo PC, `ws://localhost:8081`).
 
+Mods Lua para la 26.2 (p. ej. nombre visible y skin locales): [`../zeus-mods/`](../zeus-mods/README.md).
+
 Con `online-mode=false` los nombres no llevan contraseña: solo para una LAN de confianza, y no exponerlo a Internet.
 
 ### ¿Cómo consigo la dirección WSS para la 26.2?
