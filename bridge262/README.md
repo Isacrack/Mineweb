@@ -119,5 +119,9 @@ podría cambiar el destino del puente).
 Comprobado en el entorno de desarrollo: arranque del puente, conversación
 handshake/login contra un backend TCP falso (protocolo 776, UUID offline,
 Login Acknowledged) y rechazo 403 a guardar configuración desde fuera de loopback.
-**No** comprobado: partida real con el cliente zeus + Paper 26.2 (sin Java ni
-cliente real en ese entorno); queda pendiente la prueba en el PC del operador.
+Comprobado además en CI (workflow `smoke-262`): arranque real de Paper 26.2 con
+Java 25, ping de protocolo TCP (776) y login completo por este puente hasta el
+Login Success de Paper (`node scripts/smoke-test-262.js --i-accept-eula-test`;
+es una prueba efímera que acepta la EULA solo en ese entorno y apaga todo al
+terminar). Sigue pendiente la partida con el cliente zeus real en el navegador,
+que se prueba en el PC del operador.

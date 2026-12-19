@@ -1,0 +1,78 @@
+name: Smoke test servidor 26.2
+
+# Prueba de que el servidor 26.2 propio funciona de verdad: descarga Paper 26.2
+# (build estable, hash verificado), lo arranca con Java 25 y le hace un ping de
+# protocolo TCP y un login completo por el puente bridge262 (handshake WS de
+# Eaglercraft + Login Success de Paper). Ver scripts/smoke-test-262.js.
+#
+# OJO: la prueba acepta la EULA solo dentro de su workspace efímero de CI
+# (flag --i-accept-eula-test del script). El paquete distribuido NO incluye
+# eula.txt ni acepta la EULA por nadie: en el PC la acepta el operador.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "bridge262/**"
+      - "server262/**"
+      - "scripts/smoke-test-262.js"
+      - "scripts/download-paper262.js"
+      - ".github/workflows/smoke-262.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-262:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Instalar dependencias del repo (ws para el cliente de prueba)
+        run: npm ci --no-fund --no-audit
+
+      - name: Descargar Paper 26.2 (hash verificado)
+        run: node scripts/download-paper262.js
+
+      - name: Arrancar Paper 26.2 + puente y comprobar login
+        run: |
+          set -o pipefail
+          node scripts/smoke-test-262.js --i-accept-eula-test 2>&1 | tee smoke-output.txt
+
+      - name: Resumen y avisos en la ejecución
+        if: always()
+        run: |
+          {
+            echo '## Smoke test 26.2'
+            echo ''
+            cat smoke-output.txt 2>/dev/null || echo 'sin salida del smoke test'
+            echo ''
+            echo '## Últimas líneas del log de Paper'
+            echo ''
+            tail -30 server262/logs/latest.log 2>/dev/null || echo 'sin log de Paper'
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep '^RESULTADO' smoke-output.txt 2>/dev/null | while IFS= read -r line; do
+            echo "::notice title=Smoke 26.2::$line"
+          done || true
+
+      - name: Subir evidencia (salida y log de Paper)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-262-evidence
+          path: |
+            smoke-output.txt
+            server262/logs/latest.log
+          if-no-files-found: ignore

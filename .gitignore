@@ -26,6 +26,7 @@ server262/logs/
 server262/plugins/
 server262/libraries/
 server262/cache/
+server262/versions/
 # Certificados y cuentas si algun dia se activan WSS/online en el puente.
 bridge262/bridge-cert.pem
 bridge262/bridge-key.pem
