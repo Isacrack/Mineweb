@@ -3,7 +3,9 @@ import { readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { ROOT_DIR } from '../src/config.js';
 
-const SKIP_DIRS = new Set(['node_modules', '.git', 'network', 'public/client']);
+// 'android/app/src/main/assets': copia sincronizada de public/ para la APK;
+// revisarla duplicaría el conteo (27 aquí vs 23 en un ZIP recién descargado).
+const SKIP_DIRS = new Set(['node_modules', '.git', 'network', 'public/client', 'android/app/src/main/assets']);
 let failed = 0;
 let checked = 0;
 
