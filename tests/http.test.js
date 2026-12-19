@@ -73,10 +73,24 @@ test('GET /play sirve la página de juego', async () => {
 });
 
 test('GET /client/ sin cliente instalado devuelve 404 explicativo', async () => {
-  const res = await fetch(`${base}/client/`);
-  assert.equal(res.status, 404);
-  const body = await res.text();
-  assert.match(body, /README-CLIENT/);
+  // OJO: usa un clientDir vacío temporal. Si el test apuntara al public/client
+  // real, fallaría en cuanto el operador instala el cliente (descarga local).
+  const { mkdtempSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { createApp } = await import('../server.js');
+  const dir = mkdtempSync(join(tmpdir(), 'quenq-noclient-http-'));
+  const app2 = createApp({ clientDir: dir });
+  await new Promise((r) => app2.server.listen(0, '127.0.0.1', r));
+  try {
+    const res = await fetch(`http://127.0.0.1:${app2.server.address().port}/client/`);
+    assert.equal(res.status, 404);
+    const body = await res.text();
+    assert.match(body, /README-CLIENT/);
+  } finally {
+    await app2.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('traversal fuera de public/ se bloquea', async () => {

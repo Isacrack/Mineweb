@@ -173,6 +173,12 @@ export async function downloadClient({
     variant = variant ?? key;
   }
   if (!url) throw new Error('Falta la URL del cliente (--url, --preset wasm|js o CLIENT_URL)');
+  // Ruta local (con o sin esquema file:) → URL file: absoluta. Así vale el ZIP
+  // subido a la raíz del repo tal cual: --url ./1.8.8-b22437bf.zip
+  if (url && !/^https?:\/\//i.test(url)) {
+    const local = String(url).replace(/^file:\/\//i, '').replace(/^file:/i, '');
+    url = pathToFileURL(resolve(local)).href;
+  }
   const parsed = assertAllowedUrl(url);
 
   const bytes = await fetchBytes(url, fetchImpl);
