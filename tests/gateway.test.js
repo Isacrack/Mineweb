@@ -73,10 +73,10 @@ test('gateway reenvía binario solo al upstream allowlist y rechaza otros oríge
     await new Promise((resolve) => upstreamWss.close(resolve));
   });
 
-  assert.equal(await expectRejection(`ws://127.0.0.1:${portalPort}/gateway/lobby`, { origin: 'https://evil.example' }, 403), 403);
+  assert.equal(await expectRejection(`ws://127.0.0.1:${portalPort}/gateway/supervivencia`, { origin: 'https://evil.example' }, 403), 403);
   assert.equal(await expectRejection(`ws://127.0.0.1:${portalPort}/gateway/no-existe`, { origin }, 404), 404);
 
-  const client = new WebSocket(`ws://127.0.0.1:${portalPort}/gateway/lobby`, { origin, perMessageDeflate: false });
+  const client = new WebSocket(`ws://127.0.0.1:${portalPort}/gateway/supervivencia`, { origin, perMessageDeflate: false });
   await waitForOpen(client);
   const payload = Buffer.from([0, 1, 2, 3, 255]);
   const messagePromise = waitForMessage(client);

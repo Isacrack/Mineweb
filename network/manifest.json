@@ -92,23 +92,9 @@
   },
   "instances": [
     {
-      "id": "lobby",
-      "port": 8081,
-      "gamemode": 1,
-      "maxPlayers": 80,
-      "memoryMB": 1024
-    },
-    {
       "id": "supervivencia",
       "port": 8082,
       "gamemode": 0,
-      "maxPlayers": 40,
-      "memoryMB": 1024
-    },
-    {
-      "id": "creativa",
-      "port": 8083,
-      "gamemode": 1,
       "maxPlayers": 40,
       "memoryMB": 1024
     }

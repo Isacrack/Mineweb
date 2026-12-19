@@ -14,8 +14,8 @@ echo  1. Preparar Paper 1.12.2 (recomendado)
 echo  2. Preparar Paper 1.8.8 (EXPERIMENTAL)
 echo  3. Copiar plugins a Paper 1.12.2
 echo  4. Copiar plugins a Paper 1.8.8
-echo  5. Iniciar los tres backends 1.12.2
-echo  6. Iniciar los tres backends 1.8.8 (pruebas)
+echo  5. Iniciar Supervivencia 1.12.2
+echo  6. Iniciar Supervivencia 1.8.8 (pruebas)
 echo  7. Verificar hashes de instalaciones
 echo  8. Abrir carpetas para plugins
 echo  9. Iniciar solamente el portal web
@@ -23,7 +23,7 @@ echo  11. Activar EULA en mundos 1.12.2 (con confirmacion)
 echo  12. Activar EULA en mundos 1.8.8 (con confirmacion)
 echo  0. Salir
 echo.
-echo No ejecutes 1.12.2 y 1.8.8 a la vez: comparten los puertos 8081-8083.
+echo No ejecutes 1.12.2 y 1.8.8 a la vez: comparten el puerto 8082.
 echo La instalacion no arranca Java. La EULA solo se activa con confirmacion expresa.
 set "OP="
 set /p "OP=Elige una opcion: "
@@ -123,11 +123,7 @@ set "PROFILE=%~1"
 set "PENDING=0"
 echo.
 echo Comprobando la EULA de los mundos instalados en %PROFILE%...
-call :checkinstance "%PROFILE%" "lobby"
-if errorlevel 1 exit /b 1
 call :checkinstance "%PROFILE%" "supervivencia"
-if errorlevel 1 exit /b 1
-call :checkinstance "%PROFILE%" "creativa"
 if errorlevel 1 exit /b 1
 if "%PENDING%"=="0" (
   echo No hay mundos pendientes: no existen instalaciones o ya tienen eula=true.
@@ -143,11 +139,7 @@ if not "%EULA_RESPONSE%"=="SI ACEPTO LA EULA" (
   echo Operacion cancelada. Ningun eula.txt se ha modificado.
   exit /b 1
 )
-call :acceptinstance "%PROFILE%" "lobby"
-if errorlevel 1 exit /b 1
 call :acceptinstance "%PROFILE%" "supervivencia"
-if errorlevel 1 exit /b 1
-call :acceptinstance "%PROFILE%" "creativa"
 if errorlevel 1 exit /b 1
 exit /b 0
 
@@ -197,7 +189,7 @@ exit /b 0
 :startall
 set "PROFILE=%~1"
 set "FOUND=0"
-for %%N in (lobby supervivencia creativa) do (
+for %%N in (supervivencia) do (
   if exist "network\instances\%PROFILE%\%%N\start.bat" (
     start "IES Craft %PROFILE% %%N" /D "%CD%\network\instances\%PROFILE%\%%N" cmd /k start.bat
     set "FOUND=1"

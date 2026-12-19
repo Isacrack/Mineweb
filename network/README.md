@@ -1,6 +1,6 @@
 # Red Minecraft para el portal
 
-El ZIP incluye un instalador para tres backends privados —`lobby`, `supervivencia` y `creativa`— y carpetas separadas para plugins de servidor. **No incluye los JAR de Paper ni plugins adicionales de Modrinth**: el instalador descarga artefactos fijados en [`manifest.json`](manifest.json) y comprueba su tamaño y SHA-256.
+El ZIP incluye un instalador para un backend privado —`supervivencia`— y carpetas separadas para plugins de servidor. **No incluye los JAR de Paper ni plugins adicionales de Modrinth**: el instalador descarga artefactos fijados en [`manifest.json`](manifest.json) y comprueba su tamaño y SHA-256.
 
 ## Perfiles y compatibilidad
 
@@ -32,7 +32,7 @@ Para garantizar un plugin concreto hacen falta su **nombre y enlace**, además d
 
 ## Qué se ha comprobado
 
-En la preparación de esta entrega se descargaron los artefactos, se verificaron sus SHA-256 y se ejecutó el instalador completo en carpetas temporales para los dos perfiles. Las 17 pruebas automáticas pasan. El arranque de Paper 1.8.8 con OpenJDK 21 llegó hasta el aviso de EULA y se detuvo; **no se aceptó la EULA, no se cargó un mundo y no se probó el login WebSocket ni ningún plugin de terceros**. Los `.bat` deben probarse también en el Windows del centro.
+En la preparación de esta entrega se descargaron los artefactos, se verificaron sus SHA-256 y se ejecutó el instalador completo en carpetas temporales para los dos perfiles. Las 27 pruebas automáticas pasan. El arranque de Paper 1.8.8 con OpenJDK 21 llegó hasta el aviso de EULA y se detuvo; **no se aceptó la EULA, no se cargó un mundo y no se probó el login WebSocket ni ningún plugin de terceros**. Los `.bat` deben probarse también en el Windows del centro.
 
 Fuentes fijadas:
 
@@ -56,7 +56,7 @@ Son versiones antiguas. Antes de producción, revisa vulnerabilidades y versione
 7. Inicia los backends con la opción 5 o 6 del menú. En cada consola Java usa `whitelist add NOMBRE` para autorizar jugadores y `stop` para detener el mundo.
 8. Inicia el portal con `INICIAR-WINDOWS.bat`. Mantén `school.setupMode` en `true` en `config/servers.json` hasta que login, chunks, movimiento, inventario, chat y reconexión hayan pasado las pruebas.
 
-Los dos perfiles usan los puertos 8081–8083: **no los ejecutes simultáneamente**. El portal de Windows escucha en `127.0.0.1` por defecto. Para acceso desde otros dispositivos hacen falta HTTPS/WSS, cortafuegos y control de acceso; consulta `docs/DESPLIEGUE.md`.
+Los dos perfiles usan el puerto 8082: **no los ejecutes simultáneamente**. El portal de Windows escucha en `127.0.0.1` por defecto. Para acceso desde otros dispositivos hacen falta HTTPS/WSS, cortafuegos y control de acceso; consulta `docs/DESPLIEGUE.md`.
 
 La memoria inicial de cada backend es 512 MB y la máxima 1024 MB. Tres instancias pueden reservar hasta 3 GB más Node y el sistema operativo. Las capacidades 80/40/40 son valores configurables, no una promesa de rendimiento; reduce jugadores y `view-distance` si hace falta.
 
@@ -67,9 +67,7 @@ npm ci
 npm run check
 npm run server:setup -- --profile paper1122
 # Revisa seguridad, plugins y EULA en network/instances/paper1122/*/
-./network/instances/paper1122/lobby/start.sh
 ./network/instances/paper1122/supervivencia/start.sh
-./network/instances/paper1122/creativa/start.sh
 # En otra terminal:
 HOST=127.0.0.1 npm start
 ```
@@ -77,7 +75,7 @@ HOST=127.0.0.1 npm start
 Para una sola instancia:
 
 ```bash
-node scripts/server-setup.js --profile paper188 --instance lobby
+node scripts/server-setup.js --profile paper188 --instance supervivencia
 node scripts/server-setup.js --verify
 ```
 
@@ -93,8 +91,8 @@ Las carpetas de entrada están en `network/plugins/<perfil>/<mundo>/`. Solo admi
 4. Copia los nuevos JAR a la instancia sin descargar la base:
 
    ```bash
-   node scripts/server-setup.js --profile paper1122 --plugins-only --instance lobby
-   node scripts/server-setup.js --profile paper188 --plugins-only --instance lobby
+   node scripts/server-setup.js --profile paper1122 --plugins-only --instance supervivencia
+   node scripts/server-setup.js --profile paper188 --plugins-only --instance supervivencia
    ```
 
    En Windows también están las opciones 3 y 4 de `SERVIDORES-WINDOWS.bat`.
@@ -119,7 +117,7 @@ Después repite el instalador: volverá a verificar tamaño y SHA-256 antes de u
 - Los `server.properties` generados usan `127.0.0.1`, whitelist vacía, PvP desactivado, RCON/query desactivados y cuatro chunks de visión.
 - `online-mode=false` forma parte de la arquitectura Eaglercraft; **la whitelist no sustituye autenticación**. No lo cambies sin rediseñar y probar todo el acceso.
 - El perfil 1.12.2 incluye AuthMe con registro por IP, longitudes y hash endurecido respecto a la plantilla, pero sus valores deben revisarse. El perfil 1.8.8 **no instala AuthMe automáticamente** y es solo para pruebas aisladas.
-- No expongas Paper ni 8081–8083 a Internet. El gateway del portal solo reenvía a destinos allowlist; no es un proxy web abierto ni sirve para saltarse controles del instituto.
+- No expongas Paper ni el 8082 a Internet. El gateway del portal solo reenvía a destinos allowlist; no es un proxy web abierto ni sirve para saltarse controles del instituto.
 - Haz copias cifradas de mundos y bases de autenticación, minimiza datos de menores y prueba las restauraciones.
 
 ## Verificación y aceptación

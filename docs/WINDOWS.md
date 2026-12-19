@@ -19,7 +19,7 @@ npm start
 
 Si `npm ci` falla por la red o el proxy autorizado, revisa el error; como alternativa puede probarse `npm install`, seguido de `npm run check` y `npm start`. No basta con que `npm run check` funcione si `node_modules` está incompleto.
 
-El portal por sí solo no inicia Paper. Los mundos locales del navegador pueden probarse aunque los tres backends aparezcan «Sin conexión».
+El portal por sí solo no inicia Paper. Los mundos locales del navegador pueden probarse aunque el backend aparezca «Sin conexión».
 
 ## 2. Preparar los servidores
 
@@ -35,7 +35,7 @@ Haz doble clic en **`SERVIDORES-WINDOWS.bat`**:
 - **1**: descarga, verifica y prepara Paper 1.12.2, perfil recomendado.
 - **2**: prepara Paper 1.8.8, perfil experimental para plugins de esa API.
 - **3/4**: copian plugins nuevos a una instalación ya preparada.
-- **5/6**: abren los tres backends del perfil elegido.
+- **5/6**: abren el backend de Supervivencia del perfil elegido.
 - **7**: verifica los hashes de las bases instaladas.
 - **8**: abre las carpetas donde se colocan plugins.
 - **9**: inicia solo el portal.
@@ -44,16 +44,14 @@ Haz doble clic en **`SERVIDORES-WINDOWS.bat`**:
 
 La primera preparación necesita descargar archivos. Si el proxy del instituto lo bloquea, sigue la caché manual descrita en `network/README.md`; no se debe saltar el filtro.
 
-**No uses las opciones 5 y 6 a la vez**: ambos perfiles comparten 8081, 8082 y 8083.
+**No uses las opciones 5 y 6 a la vez**: ambos perfiles comparten el puerto 8082.
 
 ## 3. Revisión manual obligatoria
 
 El instalador crea:
 
 ```text
-network\instances\paper1122\lobby\
 network\instances\paper1122\supervivencia\
-network\instances\paper1122\creativa\
 ```
 
 o la equivalente `paper188`. En cada carpeta:
@@ -74,20 +72,20 @@ La whitelist se crea vacía. Con la consola de Paper abierta, autoriza cada nomb
 
 ## 4. Añadir un plugin de Modrinth
 
-Ejemplo para un plugin revisado compatible con Paper 1.8.8 en `lobby`:
+Ejemplo para un plugin revisado compatible con Paper 1.8.8 en `supervivencia`:
 
-1. Detén Paper con `stop` y haz una copia de `network\instances\paper188\lobby`.
+1. Detén Paper con `stop` y haz una copia de `network\instances\paper188\supervivencia`.
 2. Comprueba que el archivo es un **plugin Paper/Spigot/Bukkit 1.8.8 de servidor**, no un mod Forge/Fabric de cliente. Revisa Java, dependencias y licencia.
 3. Copia su JAR y los JAR de sus dependencias en:
 
    ```text
-   network\plugins\Paper-1.8.8\lobby\
+   network\plugins\Paper-1.8.8\supervivencia\
    ```
 
 4. En `SERVIDORES-WINDOWS.bat` usa la opción **4**, o ejecuta en CMD:
 
    ```bat
-   node scripts\server-setup.js --profile paper188 --plugins-only --instance lobby
+   node scripts\server-setup.js --profile paper188 --plugins-only --instance supervivencia
    ```
 
 5. Inicia solo ese backend desde su carpeta con `start.bat`. Revisa errores y prueba login, carga de chunks, movimiento, bloques, inventario, chat y reinicio.

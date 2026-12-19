@@ -59,13 +59,13 @@ El cliente ocupa unos 36 MB porque incluye sus recursos. La primera carga puede 
 
 La vista previa ejecuta el portal y el cliente. Se ha comprobado en Chromium el arranque hasta el menú principal y el selector de mundos, en escritorio y móvil, sin errores de consola ni peticiones externas en los recorridos probados. IndexedDB crea correctamente las bases de mundos y paquetes de recursos.
 
-Los tres `upstream` de ejemplo apuntan a `127.0.0.1:8081`, `8082` y `8083`. **Esos servidores Minecraft no se están ejecutando en la vista previa**; por eso el monitor los marca como «Sin conexión». El gateway sí está probado con un servidor WebSocket binario real.
+El único `upstream` de ejemplo apunta a `127.0.0.1:8082` (Supervivencia). **Esos servidores Minecraft no se están ejecutando en la vista previa**; por eso el monitor los marca como «Sin conexión». El gateway sí está probado con un servidor WebSocket binario real.
 
-El instalador de los dos perfiles se ha ejecutado en carpetas temporales con artefactos reales y SHA-256 verificados. Las **17 pruebas automáticas pasan**. No se ha aceptado la EULA ni se ha probado login WebSocket, carga de mundos o plugins de terceros. Paper 1.8.8 con Java 21 llegó únicamente hasta el aviso de EULA. Por tanto, el perfil nativo 1.8.8 sigue siendo experimental y los `.bat` deben validarse en el Windows del centro.
+El instalador de los dos perfiles se ha ejecutado en carpetas temporales con artefactos reales y SHA-256 verificados. Las **27 pruebas automáticas pasan**. No se ha aceptado la EULA ni se ha probado login WebSocket, carga de mundos o plugins de terceros. Paper 1.8.8 con Java 21 llegó únicamente hasta el aviso de EULA. Por tanto, el perfil nativo 1.8.8 sigue siendo experimental y los `.bat` deben validarse en el Windows del centro.
 
 ## Backends y plugins
 
-El ZIP no contiene `node_modules`, cachés, mundos generados ni JAR de Paper. El instalador descarga artefactos fijados en [`network/manifest.json`](network/manifest.json), verifica tamaño/SHA-256 y crea tres instancias privadas. No arranca Java durante la instalación ni activa la EULA sin confirmación expresa en CMD.
+El ZIP no contiene `node_modules`, cachés, mundos generados ni JAR de Paper. El instalador descarga artefactos fijados en [`network/manifest.json`](network/manifest.json), verifica tamaño/SHA-256 y crea la instancia privada de Supervivencia. No arranca Java durante la instalación ni activa la EULA sin confirmación expresa en CMD.
 
 ```bash
 # Perfil recomendado: Paper 1.12.2 + EaglerXServer/Via/AuthMe
@@ -75,13 +75,13 @@ npm run server:setup -- --profile paper1122
 npm run server:setup -- --profile paper188
 
 # Copiar plugins revisados a una instancia ya preparada
-node scripts/server-setup.js --profile paper188 --plugins-only --instance lobby
+node scripts/server-setup.js --profile paper188 --plugins-only --instance supervivencia
 
 # Verificar artefactos base instalados
 npm run server:verify
 ```
 
-Atajos: `npm run server:setup:1122` / `server:setup:188` preparan cada perfil, y `npm run server:plugins:1122` / `server:plugins:188` copian los JAR revisados a las instancias (en Windows, lo mismo con las opciones 1–6 de `SERVIDORES-WINDOWS.bat`). **La 26.2 no tiene server Paper con plugins**: EaglerXServer admite clientes 1.5.2/1.8/1.12.2, no la 26.2 (zeus); tus tres redes con plugins se usan con la pestaña **1.8.8**. Ver [`network/README.md`](network/README.md).
+Atajos: `npm run server:setup:1122` / `server:setup:188` preparan cada perfil, y `npm run server:plugins:1122` / `server:plugins:188` copian los JAR revisados a las instancias (en Windows, lo mismo con las opciones 1–6 de `SERVIDORES-WINDOWS.bat`). **La 26.2 no tiene server Paper con plugins**: EaglerXServer admite clientes 1.5.2/1.8/1.12.2, no la 26.2 (zeus); tu red Supervivencia con plugins se usa con la pestaña **1.8.8**. Ver [`network/README.md`](network/README.md).
 
 Coloca plugins de servidor y sus dependencias en `network/plugins/<perfil>/<mundo>/`. Consulta **[`network/README.md`](network/README.md)** y [`network/plugins/LEEME.txt`](network/plugins/LEEME.txt) antes de instalarlos.
 
@@ -141,7 +141,7 @@ Variables principales: `PORT`, `HOST`, `PUBLIC_BASE_URL`, `TRUST_PROXY`, `CONFIG
 
 ## Seguridad y uso educativo
 
-Este proyecto está pensado para una **red autorizada por el centro**, no para eludir filtros o controles. Publica el portal solo en la red interna, VPN o detrás del sistema de identidad del instituto. No expongas directamente Paper ni los puertos 8081–8083.
+Este proyecto está pensado para una **red autorizada por el centro**, no para eludir filtros o controles. Publica el portal solo en la red interna, VPN o detrás del sistema de identidad del instituto. No expongas directamente Paper ni el puerto 8082.
 
 Los backends generados usan loopback y whitelist vacía. `online-mode=false` forma parte de la arquitectura Eaglercraft y **no sustituye autenticación**. El perfil 1.12.2 incluye AuthMe con valores endurecidos respecto a la plantilla, pero deben revisarse; el 1.8.8 no instala AuthMe automáticamente y es solo para pruebas aisladas. Configura autenticación, whitelist, límites, actualizaciones, copias de seguridad y tratamiento de datos conforme a la política del centro.
 

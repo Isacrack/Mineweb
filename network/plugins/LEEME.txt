@@ -13,7 +13,7 @@ Instalación:
 2. Descarga el JAR desde la fuente oficial del autor. Verifica el hash o firma si publica uno.
 3. Copia el JAR y TODAS sus dependencias en la subcarpeta del mundo y perfil.
 4. En la raíz del proyecto ejecuta, por ejemplo:
-   node scripts/server-setup.js --profile paper188 --plugins-only --instance lobby
+   node scripts/server-setup.js --profile paper188 --plugins-only --instance supervivencia
    o usa SERVIDORES-WINDOWS.bat, opción 4.
 5. Arranca y revisa la consola. Prueba login, carga del mundo, bloques, inventario, chat, comandos y reinicio.
 6. La configuración generada estará en network/instances/<perfil>/<mundo>/plugins/.
