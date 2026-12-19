@@ -96,7 +96,7 @@
       "port": 8082,
       "gamemode": 0,
       "maxPlayers": 40,
-      "memoryMB": 1024
+      "memoryMB": 2048
     }
   ]
 }

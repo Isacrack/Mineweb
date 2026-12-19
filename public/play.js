@@ -104,6 +104,15 @@ function updateCurrentServer() {
   document.title = `${server && variant.id !== 'v262' ? server.name : 'Jugar'} — ${playState.config.school.name}`;
 }
 
+// El teclado tiene que ir al juego: si el foco queda en un botón del portal
+// (p. ej. el de la red elegida), WASD/Espacio no mueven al jugador.
+function focusGameFrame() {
+  const frame = byId('game-frame');
+  if (!frame) return;
+  if (document.activeElement && document.activeElement !== frame) document.activeElement.blur();
+  try { frame.focus({ preventScroll: true }); } catch { frame.focus(); }
+}
+
 function loadClient() {
   if (!playState.config) return;
   const variant = activeVariant();
@@ -128,6 +137,7 @@ function loadClient() {
   frame.title = variant.id === 'v262' ? 'Cliente Eaglercraft 26.2 (zeus)' : `Cliente EaglercraftX ${playState.config.client.version}`;
   frame.src = variant.id === 'v262' ? '/client/v262/' : `/client/?${params.toString()}`;
   history.replaceState(null, '', `/play?${params.toString()}`);
+  focusGameFrame();
   renderVariantSwitch();
   updateCurrentServer();
   renderServerList();
@@ -252,7 +262,9 @@ byId('play-menu-button').addEventListener('click', () => {
   byId('play-menu-button').setAttribute('aria-expanded', String(open));
 });
 byId('sidebar-scrim').addEventListener('click', closeSidebar);
+byId('game-stage').addEventListener('pointerdown', focusGameFrame);
 byId('game-frame').addEventListener('load', () => {
+  focusGameFrame();
   clearTimeout(playState.loadTimer);
   const loading = byId('game-loading');
   loading.classList.add('is-hidden');
