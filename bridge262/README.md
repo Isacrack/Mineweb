@@ -123,5 +123,5 @@ Comprobado además en CI (workflow `smoke-262`): arranque real de Paper 26.2 con
 Java 25, ping de protocolo TCP (776) y login completo por este puente hasta el
 Login Success de Paper (`node scripts/smoke-test-262.js --i-accept-eula-test`;
 es una prueba efímera que acepta la EULA solo en ese entorno y apaga todo al
-terminar). Sigue pendiente la partida con el cliente zeus real en el navegador,
+terminar). El smoke test incluye además el plugin NombreVisible compilado y comprueba que Paper lo habilita sin errores. Sigue pendiente la partida con el cliente zeus real en el navegador,
 que se prueba en el PC del operador.

@@ -1,0 +1,8 @@
+# NombreVisible - configuracion
+
+# Si es true, al entrar por primera vez (sin nombre guardado) el plugin
+# pregunta por el chat que nombre quieres mostrar a todos.
+pedir-al-entrar: true
+
+# Longitud maxima del nombre visible (caracteres, entre 3 y 24).
+longitud-maxima: 20

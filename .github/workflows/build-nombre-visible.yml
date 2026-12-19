@@ -1,0 +1,61 @@
+name: Compilar NombreVisible
+
+# Compila el plugin NombreVisible (plugins-src/nombre-visible) contra la API
+# de Paper y sube el jar como artefacto. El mismo paso va dentro del paquete
+# de Release (paquete-windows.yml mete el jar en server262/plugins/); este
+# workflow sirve para verificar la compilación en cada cambio del plugin.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "plugins-src/**"
+      - "scripts/build-nombre-visible.sh"
+      - ".github/workflows/build-nombre-visible.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Versiones de paper-api disponibles (diagnóstico)
+        continue-on-error: true
+        run: |
+          V=$(curl -fsSL https://repo.papermc.io/repository/maven-public/io/papermc/paper/paper-api/maven-metadata.xml | grep -oE '<version>1\.21[^<]+</version>' | tail -5 | tr '\n' ' ')
+          echo "::notice title=Paper API 1.21::$V"
+
+      - name: Compilar el plugin
+        run: |
+          set -o pipefail
+          bash scripts/build-nombre-visible.sh 2>&1 | tee build-output.txt
+
+      - name: Errores de compilación (avisos)
+        if: failure()
+        run: |
+          grep -E "ERROR|error:" build-output.txt 2>/dev/null | head -20 | while IFS= read -r l; do
+            echo "::error title=Maven::$l"
+          done || true
+
+      - name: Comprobar el jar
+        run: |
+          ls -lh plugins-src/nombre-visible/target/*.jar
+          echo '--- plugin.yml dentro del jar ---'
+          unzip -p plugins-src/nombre-visible/target/nombre-visible-1.0.0.jar plugin.yml
+
+      - name: Subir el jar compilado
+        uses: actions/upload-artifact@v4
+        with:
+          name: NombreVisible
+          path: plugins-src/nombre-visible/target/nombre-visible-1.0.0.jar

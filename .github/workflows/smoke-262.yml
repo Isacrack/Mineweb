@@ -19,6 +19,8 @@ on:
       - "server262/**"
       - "scripts/smoke-test-262.js"
       - "scripts/download-paper262.js"
+      - "plugins-src/**"
+      - "scripts/build-nombre-visible.sh"
       - ".github/workflows/smoke-262.yml"
 
 permissions:
@@ -46,10 +48,13 @@ jobs:
       - name: Descargar Paper 26.2 (hash verificado)
         run: node scripts/download-paper262.js
 
+      - name: Compilar e instalar el plugin NombreVisible
+        run: bash scripts/build-nombre-visible.sh server262/plugins/NombreVisible.jar
+
       - name: Arrancar Paper 26.2 + puente y comprobar login
         run: |
           set -o pipefail
-          node scripts/smoke-test-262.js --i-accept-eula-test 2>&1 | tee smoke-output.txt
+          SMOKE_PLUGIN_JAR=1 node scripts/smoke-test-262.js --i-accept-eula-test 2>&1 | tee smoke-output.txt
 
       - name: Resumen y avisos en la ejecución
         if: always()

@@ -28,6 +28,7 @@ const PLAYER = 'Smoke262';
 const MC_PORT = Number(process.env.SMOKE_MC_PORT || 25565);
 const WS_PORT = Number(process.env.SMOKE_WS_PORT || 8081);
 const BOOT_TIMEOUT_MS = Number(process.env.SMOKE_BOOT_TIMEOUT_MS || 300000);
+const PLUGIN_MODE = Boolean(process.env.SMOKE_PLUGIN_JAR);
 
 const results = [];
 function report(name, level, detail = '') {
@@ -161,6 +162,15 @@ async function main() {
     console.log('Aviso: eula.txt creado con eula=true únicamente para esta prueba.');
   }
 
+  if (PLUGIN_MODE) {
+    const pluginJar = path.join(SERVER_DIR, 'plugins', 'NombreVisible.jar');
+    if (!fs.existsSync(pluginJar)) {
+      report('plugin-jar', 'FAIL', 'SMOKE_PLUGIN_JAR activo pero falta server262/plugins/NombreVisible.jar');
+      process.exit(1);
+    }
+    report('plugin-jar', 'PASS', 'NombreVisible.jar presente en server262/plugins/');
+  }
+
   let paper = null; let bridge = null; const paperState = { log: '' };
   const cleanup = async () => {
     try { bridge?.kill('SIGTERM'); } catch { /* noop */ }
@@ -180,6 +190,10 @@ async function main() {
     paper.stderr.on('data', (d) => { paperState.log += d; process.stderr.write(d); });
     await waitForLine(() => paperState.log, /Done \(/, BOOT_TIMEOUT_MS, { isExited: paperExited });
     report('paper-boot', 'PASS', 'Paper 26.2 llegó a Done');
+    if (PLUGIN_MODE) {
+      const ok = /NombreVisible/.test(paperState.log) && /Enabling NombreVisible/.test(paperState.log);
+      report('plugin-cargado', ok ? 'PASS' : 'FAIL', ok ? 'Paper habilitó NombreVisible sin errores' : 'no se vio "Enabling NombreVisible" en el log');
+    }
 
     const status = await tcpStatusPing(MC_PORT);
     const proto = status?.version?.protocol;
@@ -223,6 +237,7 @@ async function main() {
   }
 
   const required = ['java-25', 'paper-boot', 'tcp-status-ping', 'bridge-up', 'ws-handshake', 'ws-login'];
+  if (PLUGIN_MODE) required.push('plugin-jar', 'plugin-cargado');
   const failed = required.filter((n) => results.some((r) => r.name === n && r.level === 'FAIL'))
     || required.filter((n) => !results.some((r) => r.name === n));
   const missing = required.filter((n) => !results.some((r) => r.name === n));
