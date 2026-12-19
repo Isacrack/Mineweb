@@ -1,0 +1,4 @@
+Plugins de servidor para lobby en el perfil EXPERIMENTAL Paper/Spigot 1.8.8.
+Coloca aquí los JAR y dependencias; después:
+node scripts/server-setup.js --profile paper188 --plugins-only --instance lobby
+No uses en producción sin probar el plugin concreto, Java, EaglerXServer y autenticación en una red aislada.

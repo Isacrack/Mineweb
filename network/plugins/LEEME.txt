@@ -1,0 +1,23 @@
+PLUGINS DE SERVIDOR - IES CRAFT
+
+Aquí se colocan plugins Bukkit/Spigot/Paper del LADO DEL SERVIDOR, no mods de cliente (Forge/Fabric), no resource packs y no shaders.
+
+Perfiles:
+- Paper-1.12.2: perfil recomendado para EaglercraftX 1.8.8 mediante EaglerXServer + ViaVersion. Busca plugins que declaren Paper/Spigot 1.12.2.
+- Paper-1.8.8: perfil EXPERIMENTAL para plugins que declaren específicamente Paper/Spigot 1.8.8. Requiere validar el plugin concreto, Java, EaglerXServer y autenticación antes de usarlo.
+
+Una etiqueta «1.8.8» en Modrinth es una declaración del autor, no una garantía. Comprueba loader (Paper/Spigot/Bukkit), versiones, dependencias, Java, licencia y que sea server-side. EaglerXServer traduce la conexión del navegador; no convierte mods de cliente en plugins.
+
+Instalación:
+1. Detén Paper con stop y haz una copia de la instancia.
+2. Descarga el JAR desde la fuente oficial del autor. Verifica el hash o firma si publica uno.
+3. Copia el JAR y TODAS sus dependencias en la subcarpeta del mundo y perfil.
+4. En la raíz del proyecto ejecuta, por ejemplo:
+   node scripts/server-setup.js --profile paper188 --plugins-only --instance lobby
+   o usa SERVIDORES-WINDOWS.bat, opción 4.
+5. Arranca y revisa la consola. Prueba login, carga del mundo, bloques, inventario, chat, comandos y reinicio.
+6. La configuración generada estará en network/instances/<perfil>/<mundo>/plugins/.
+
+También puedes copiar el JAR directamente en la carpeta plugins de una instancia generada, con Paper detenido. El instalador no sobrescribe componentes base ni versiones distintas de un plugin.
+
+No se incluye ningún plugin adicional de Modrinth sin que el administrador indique nombre/enlace, revise su licencia y lo pruebe. Los JAR base de EaglerXServer, ViaVersion y AuthMe están reservados; no los copies como plugins de usuario.

@@ -1,0 +1,71 @@
+{
+  "school": {
+    "name": "IES Craft",
+    "shortName": "IES",
+    "tagline": "Red educativa de Minecraft",
+    "course": "Curso 2026 / 2027",
+    "announcement": "Un espacio para crear, colaborar y aprender. Las normas del centro también se aplican aquí.",
+    "contactEmail": "",
+    "setupMode": true
+  },
+  "gateway": {
+    "allowedOrigins": [],
+    "allowNullOrigin": false,
+    "maxConnections": 200,
+    "maxConnectionsPerIp": 4,
+    "statusCacheMs": 5000
+  },
+  "client": {
+    "version": "1.8.8",
+    "language": "es_ES",
+    "worldsDB": "ies-craft-worlds",
+    "resourcePacksDB": "ies-craft-resource-packs",
+    "relays": [],
+    "allowVoice": false,
+    "additionalConnectSources": []
+  },
+  "servers": [
+    {
+      "id": "lobby",
+      "name": "Lobby central",
+      "category": "Punto de encuentro",
+      "shortDescription": "Entra, elige actividad y conecta con tu grupo.",
+      "description": "Servidor de bienvenida de la red del instituto. Desde aquí se puede acceder al resto de mundos autorizados y consultar las normas antes de jugar.",
+      "icon": "lobby",
+      "accent": "lime",
+      "enabled": true,
+      "publicPath": "/gateway/lobby",
+      "upstream": "ws://127.0.0.1:8081/",
+      "capacity": 80,
+      "rules": ["Usa el nombre indicado por tu docente", "No compartas datos personales", "Respeta a todos los participantes"]
+    },
+    {
+      "id": "supervivencia",
+      "name": "Supervivencia",
+      "category": "Mundo colaborativo",
+      "shortDescription": "Construid un proyecto común por equipos.",
+      "description": "Mundo de supervivencia pensado para actividades por equipos. La dinámica, los recursos y los objetivos los define el profesorado responsable.",
+      "icon": "survival",
+      "accent": "orange",
+      "enabled": true,
+      "publicPath": "/gateway/supervivencia",
+      "upstream": "ws://127.0.0.1:8082/",
+      "capacity": 40,
+      "rules": ["Trabaja con tu equipo asignado", "No destruyas construcciones ajenas", "Pide ayuda antes de usar comandos"]
+    },
+    {
+      "id": "creativa",
+      "name": "Creativa",
+      "category": "Laboratorio de ideas",
+      "shortDescription": "Diseña, experimenta y presenta tus ideas.",
+      "description": "Espacio en modo creativo para maquetas, representaciones históricas, diseños sostenibles y otros proyectos educativos supervisados.",
+      "icon": "creative",
+      "accent": "blue",
+      "enabled": true,
+      "publicPath": "/gateway/creativa",
+      "upstream": "ws://127.0.0.1:8083/",
+      "capacity": 40,
+      "rules": ["Usa la zona asignada a tu proyecto", "Guarda una captura del resultado", "Respeta el trabajo de otras clases"]
+    }
+  ]
+}

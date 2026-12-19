@@ -1,0 +1,49 @@
+IES CRAFT - INICIO RÁPIDO EN WINDOWS
+
+SOLO PORTAL / MUNDOS LOCALES
+1. Descomprime todo el ZIP.
+2. Instala Node.js 20 o superior.
+3. Haz doble clic en INICIAR-WINDOWS.bat.
+4. Abre http://localhost:3000 cuando el servidor esté disponible.
+5. Detén el portal con Ctrl+C en su ventana.
+
+Si aparece «Cannot find package 'express'», abre CMD en esta carpeta y ejecuta:
+  npm ci
+  npm run check
+  npm start
+Si npm ci falla, revisa la red/proxy autorizado; puedes probar npm install.
+
+BACKENDS MINECRAFT Y PLUGINS
+1. Instala Java 17 o superior.
+2. Ejecuta SERVIDORES-WINDOWS.bat.
+3. Opción 1: preparar Paper 1.12.2 recomendado.
+   Opción 2: preparar Paper 1.8.8 EXPERIMENTAL.
+4. Revisa SEGURIDAD.txt y server.properties en network/instances/<perfil>/<mundo>.
+5. Lee https://www.minecraft.net/en-us/eula.
+6. Opción 5 o 6 para iniciar los tres backends. No uses ambos perfiles a la vez.
+   CMD listará los mundos con eula=false y te lo preguntará. Escribe exactamente
+   SI ACEPTO LA EULA solo si la has leído y la aceptas como responsable autorizado.
+   Pulsa Enter o escribe otra cosa para cancelar: no se modifica ningún eula.txt.
+   Tras confirmar se guarda una copia como eula.txt.before-acceptance.
+   También puedes cambiar manualmente eula=false por eula=true en cada eula.txt.
+   Para solo activar la EULA sin iniciar servidores, usa la opción 11 (1.12.2)
+   o la 12 (1.8.8). Las dos piden la misma confirmación expresa.
+7. En cada consola Paper: whitelist add NOMBRE para autorizar y stop para apagar.
+
+PLUGINS DE SERVIDOR
+- Carpeta recomendada: network/plugins/Paper-1.12.2/<mundo>/
+- Carpeta nativa 1.8.8 experimental: network/plugins/Paper-1.8.8/<mundo>/
+- Copia el JAR y sus dependencias, luego usa la opción 3 o 4 del menú.
+- No son mods Forge/Fabric de cliente, resource packs ni shaders.
+- La etiqueta 1.8.8 de Modrinth NO garantiza compatibilidad. Deben revisarse
+  nombre/enlace, API Paper/Spigot, Java, dependencias, licencia y pruebas reales.
+
+Cada backend usa como máximo 1 GB por defecto; tres pueden necesitar 3 GB más
+Node, navegador y Windows. No expongas 8081-8083 a Internet. Para Chromebooks y
+otros equipos hacen falta HTTPS/WSS y control de acceso del centro.
+
+Si CMD dice que la EULA no es reconocible, actualiza SERVIDORES-WINDOWS.bat y
+scripts/eula-tool.js desde el último ZIP. La solución manual está en la guía.
+
+Guía completa: docs/WINDOWS.md
+Red, caché manual y compatibilidad: network/README.md

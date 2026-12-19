@@ -1,0 +1,122 @@
+# Red Minecraft para el portal
+
+El ZIP incluye un instalador para tres backends privados —`lobby`, `supervivencia` y `creativa`— y carpetas separadas para plugins de servidor. **No incluye los JAR de Paper ni plugins adicionales de Modrinth**: el instalador descarga artefactos fijados en [`manifest.json`](manifest.json) y comprueba su tamaño y SHA-256.
+
+## Perfiles y compatibilidad
+
+| Perfil | Base | Cuándo usarlo | Estado |
+|---|---|---|---|
+| `paper1122` | Paper 1.12.2 + EaglerXServer 1.1.1 + ViaVersion/ViaBackwards/ViaRewind + AuthMe | Perfil recomendado para el cliente EaglercraftX 1.8.8 y plugins que declaren **Paper/Spigot 1.12.2** | Instalación y hashes probados; multijugador real pendiente |
+| `paper188` | Paper 1.8.8 build 445 + EaglerXServer 1.1.1 | Plugins que declaren específicamente **Paper/Spigot 1.8.8** | **Experimental**; instalación y hashes probados, runtime y plugins pendientes |
+
+Una etiqueta «1.8.8» en Modrinth **no garantiza compatibilidad**. Un plugin escrito solo para la API 1.8.8 puede fallar en Paper 1.12.2, y uno para 1.12.2 no pertenece al perfil nativo 1.8.8. Comprueba siempre:
+
+- loader **Paper/Spigot/Bukkit**, no solo Forge/Fabric ni BungeeCord/Velocity;
+- versión exacta de la API y de Java;
+- dependencias como ProtocolLib, Vault, LuckPerms o una base de datos;
+- licencia, permisos, servicios externos y datos que almacena;
+- comportamiento solo en servidor. EaglerXServer traduce la conexión web, pero no convierte mods de cliente ni garantiza paquetes personalizados.
+
+Para garantizar un plugin concreto hacen falta su **nombre y enlace**, además de probarlo con el perfil elegido. No se ha incluido ningún plugin adicional sin esa revisión.
+
+## Qué se ha comprobado
+
+En la preparación de esta entrega se descargaron los artefactos, se verificaron sus SHA-256 y se ejecutó el instalador completo en carpetas temporales para los dos perfiles. Las 17 pruebas automáticas pasan. El arranque de Paper 1.8.8 con OpenJDK 21 llegó hasta el aviso de EULA y se detuvo; **no se aceptó la EULA, no se cargó un mundo y no se probó el login WebSocket ni ningún plugin de terceros**. Los `.bat` deben probarse también en el Windows del centro.
+
+Fuentes fijadas:
+
+- Plantilla recomendada: https://github.com/Eaglercraft-Templates/Eaglercraft-Server-Paper/tree/aa9feab237068076786f8b6268d537c83491ca3c
+- EaglerXServer: https://github.com/lax1dude/eaglerxserver/releases/tag/v1.1.1 y https://modrinth.com/plugin/eaglercraftxserver
+- Paper 1.8.8 build 445: https://fill.papermc.io/v3/projects/paper/versions/1.8.8/builds
+- Documentación de EaglerXServer: Java 17 o superior; la API nativa de Spigot se desarrolla sobre Paper 1.12.2.
+
+Son versiones antiguas. Antes de producción, revisa vulnerabilidades y versiones posteriores compatibles en una ventana de mantenimiento; no cambies un JAR sin actualizar también su hash revisado en el manifiesto.
+
+## Inicio en Windows
+
+1. Descomprime el ZIP y abre la carpeta raíz. Instala **Node.js 20+** y **Java 17+**. Para el perfil 1.8.8, Java 17 es el punto de partida prudente; que Java 21 llegue al aviso de EULA no demuestra que el mundo funcione.
+2. Ejecuta `INICIAR-WINDOWS.bat` una vez para instalar las dependencias del portal con `npm ci`. Puedes detenerlo con Ctrl+C después de comprobar que abre `http://localhost:3000`.
+3. Ejecuta `SERVIDORES-WINDOWS.bat`:
+   - opción **1** para preparar el perfil recomendado 1.12.2;
+   - opción **2** para preparar el experimental 1.8.8.
+4. Revisa `SEGURIDAD.txt`, `server.properties` y la configuración de plugins de cada instancia en `network/instances/<perfil>/<mundo>/`.
+5. Lee https://www.minecraft.net/en-us/eula. Al iniciar en Windows, CMD listará los mundos pendientes y pedirá **`SI ACEPTO LA EULA`**. Escríbela solo si tú, como responsable autorizado, la has leído y la aceptas. Enter o otra respuesta cancela **sin modificar ningún `eula.txt`**. Tras confirmar se guarda una copia `eula.txt.before-acceptance`. También puedes cambiar manualmente `eula=false` por `eula=true`. Ningún script la activa sin confirmación expresa. Las opciones **11** (1.12.2) y **12** (1.8.8) del menú permiten hacer esta activación sin iniciar los servidores.
+6. Añade plugins antes de arrancar si los has revisado; consulta la sección siguiente.
+7. Inicia los backends con la opción 5 o 6 del menú. En cada consola Java usa `whitelist add NOMBRE` para autorizar jugadores y `stop` para detener el mundo.
+8. Inicia el portal con `INICIAR-WINDOWS.bat`. Mantén `school.setupMode` en `true` en `config/servers.json` hasta que login, chunks, movimiento, inventario, chat y reconexión hayan pasado las pruebas.
+
+Los dos perfiles usan los puertos 8081–8083: **no los ejecutes simultáneamente**. El portal de Windows escucha en `127.0.0.1` por defecto. Para acceso desde otros dispositivos hacen falta HTTPS/WSS, cortafuegos y control de acceso; consulta `docs/DESPLIEGUE.md`.
+
+La memoria inicial de cada backend es 512 MB y la máxima 1024 MB. Tres instancias pueden reservar hasta 3 GB más Node y el sistema operativo. Las capacidades 80/40/40 son valores configurables, no una promesa de rendimiento; reduce jugadores y `view-distance` si hace falta.
+
+## Inicio manual en Linux/macOS
+
+```bash
+npm ci
+npm run check
+npm run server:setup -- --profile paper1122
+# Revisa seguridad, plugins y EULA en network/instances/paper1122/*/
+./network/instances/paper1122/lobby/start.sh
+./network/instances/paper1122/supervivencia/start.sh
+./network/instances/paper1122/creativa/start.sh
+# En otra terminal:
+HOST=127.0.0.1 npm start
+```
+
+Para una sola instancia:
+
+```bash
+node scripts/server-setup.js --profile paper188 --instance lobby
+node scripts/server-setup.js --verify
+```
+
+`IES_CRAFT_JAVA` puede contener la ruta al ejecutable Java; si no, se usa `JAVA_HOME/bin/java` y después `java` del PATH.
+
+## Instalar plugins de servidor
+
+Las carpetas de entrada están en `network/plugins/<perfil>/<mundo>/`. Solo admiten archivos `.jar` en el primer nivel; los documentos se ignoran y los enlaces simbólicos se rechazan.
+
+1. Detén Paper con `stop` y haz una copia de la instancia.
+2. Descarga el plugin y **todas sus dependencias** desde las fuentes oficiales. Revisa licencia y hash/firma publicados por el autor.
+3. Copia los JAR en la carpeta correspondiente. No uses mods Forge/Fabric de cliente, resource packs ni shaders.
+4. Copia los nuevos JAR a la instancia sin descargar la base:
+
+   ```bash
+   node scripts/server-setup.js --profile paper1122 --plugins-only --instance lobby
+   node scripts/server-setup.js --profile paper188 --plugins-only --instance lobby
+   ```
+
+   En Windows también están las opciones 3 y 4 de `SERVIDORES-WINDOWS.bat`.
+5. Arranca, revisa la consola y prueba login, mundo, bloques, inventario, chat, comandos y reinicio. La configuración generada queda en `network/instances/<perfil>/<mundo>/plugins/`.
+
+También puedes copiar el JAR directamente en el `plugins` de la instancia generada, con Paper detenido. El instalador no sobrescribe EaglerXServer, ViaVersion, AuthMe ni una versión distinta ya existente. Para desinstalar, detén Paper, haz copia y retira el JAR y su configuración de forma controlada.
+
+## Descargas mediante el proxy autorizado del centro
+
+El instalador usa HTTPS y no intenta eludir filtros. Si la red escolar bloquea una descarga, un administrador puede descargar manualmente la URL indicada en `network/manifest.json` y guardarla en `network/.cache/` con el valor exacto de `cacheName`:
+
+| Perfil | `cacheName` | Tamaño |
+|---|---|---:|
+| `paper1122` | `eaglercraft-server-paper-aa9feab237068076786f8b6268d537c83491ca3c.zip` | 77.282.554 bytes |
+| `paper188` | `paper-1.8.8-445.jar` | 19.520.829 bytes |
+| `paper188` | `EaglerXServer-1.1.1.jar` | 8.787.134 bytes |
+
+Después repite el instalador: volverá a verificar tamaño y SHA-256 antes de usar la caché. El primer arranque de Paper puede descargar componentes adicionales de Mojang; para ello también necesita una salida autorizada o un procedimiento de mantenimiento del centro.
+
+## Seguridad y red privada
+
+- Los `server.properties` generados usan `127.0.0.1`, whitelist vacía, PvP desactivado, RCON/query desactivados y cuatro chunks de visión.
+- `online-mode=false` forma parte de la arquitectura Eaglercraft; **la whitelist no sustituye autenticación**. No lo cambies sin rediseñar y probar todo el acceso.
+- El perfil 1.12.2 incluye AuthMe con registro por IP, longitudes y hash endurecido respecto a la plantilla, pero sus valores deben revisarse. El perfil 1.8.8 **no instala AuthMe automáticamente** y es solo para pruebas aisladas.
+- No expongas Paper ni 8081–8083 a Internet. El gateway del portal solo reenvía a destinos allowlist; no es un proxy web abierto ni sirve para saltarse controles del instituto.
+- Haz copias cifradas de mundos y bases de autenticación, minimiza datos de menores y prueba las restauraciones.
+
+## Verificación y aceptación
+
+```bash
+npm run check
+npm test
+node scripts/server-setup.js --verify
+```
+
+`--verify` comprueba los artefactos base; no certifica plugins añadidos ni su configuración mutable. `/api/status` solo comprueba TCP. Antes de desactivar `setupMode`, prueba desde un Chromebook autorizado cada mundo, un origen no autorizado (403), reinicio de backend, recuperación de copia y desconexión limpia.

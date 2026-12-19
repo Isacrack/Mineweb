@@ -1,0 +1,20 @@
+[Unit]
+Description=IES Craft campus virtual
+After=network.target
+
+[Service]
+Type=simple
+User=iescraft
+Group=iescraft
+WorkingDirectory=/opt/ies-craft
+EnvironmentFile=/opt/ies-craft/.env
+ExecStart=/usr/bin/node /opt/ies-craft/server.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

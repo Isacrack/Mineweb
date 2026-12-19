@@ -1,0 +1,177 @@
+import http from 'node:http';
+import path from 'node:path';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import express from 'express';
+import compression from 'compression';
+import { attachGateway } from './src/gateway.js';
+import { createStatusChecker } from './src/status.js';
+import {
+  buildClientOptions,
+  getClientConnectSources,
+  loadConfig,
+  serializeForInlineScript,
+  toPublicServer
+} from './src/config.js';
+
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const configPath = process.env.CONFIG_PATH || path.join(ROOT, 'config', 'servers.json');
+const clientPath = process.env.CLIENT_PATH || path.join(ROOT, 'public', 'client', 'index.html');
+const config = loadConfig(configPath);
+const CLIENT_PLACEHOLDER = '__IES_CRAFT_OPTS__';
+
+if (!fs.existsSync(clientPath)) {
+  console.error(`No se encuentra el cliente Eaglercraft en ${clientPath}. Consulta README.md.`);
+  process.exit(1);
+}
+const clientTemplate = fs.readFileSync(clientPath, 'utf8');
+if (!clientTemplate.includes(CLIENT_PLACEHOLDER)) {
+  console.error(`El cliente no contiene el marcador ${CLIENT_PLACEHOLDER}.`);
+  process.exit(1);
+}
+
+const app = express();
+app.disable('x-powered-by');
+const trustProxy = Number(process.env.TRUST_PROXY || 0);
+if (Number.isInteger(trustProxy) && trustProxy > 0) app.set('trust proxy', trustProxy);
+app.use(compression({ threshold: 1024 * 1024 }));
+app.use((req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': `camera=(), microphone=${config.client.allowVoice === true ? '(self)' : '()'}, geolocation=(), payment=()`,
+    'Cross-Origin-Opener-Policy': 'same-origin'
+  });
+  if (process.env.ENABLE_FRAME_PROTECTION === 'true') res.set('X-Frame-Options', 'SAMEORIGIN');
+  next();
+});
+
+function setPortalCSP(res) {
+  res.set('Content-Security-Policy', [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data:",
+    "font-src 'self' data:",
+    "connect-src 'self'",
+    "frame-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'"
+  ].join('; '));
+}
+
+function setClientCSP(req, res) {
+  const connectSources = getClientConnectSources(req, config).join(' ');
+  res.set('Content-Security-Policy', [
+    "default-src 'self' data: blob:",
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:",
+    "style-src 'self' 'unsafe-inline' data: blob:",
+    "img-src 'self' data: blob:",
+    "media-src 'self' data: blob:",
+    "font-src 'self' data: blob:",
+    `connect-src 'self' data: blob: ${connectSources}`,
+    "worker-src 'self' data: blob:",
+    "child-src 'self' data: blob:",
+    "frame-src 'self' data: blob:",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'"
+  ].join('; '));
+}
+
+let gateway;
+const getStatuses = createStatusChecker(config);
+
+app.get('/api/health', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({
+    ok: true,
+    service: 'ies-craft',
+    time: new Date().toISOString(),
+    activeConnections: gateway?.activeConnections() || 0
+  });
+});
+
+app.get('/api/config', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({
+    school: config.school,
+    client: {
+      version: config.client.version,
+      language: config.client.language,
+      allowVoice: config.client.allowVoice === true
+    },
+    servers: config.servers.map((server) => toPublicServer(req, server))
+  });
+});
+
+app.get('/api/status', async (req, res, next) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.json({ servers: await getStatuses(), checkedAt: new Date().toISOString() });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get(['/client', '/client/', '/client/index.html'], (req, res, next) => {
+  try {
+    const requestedServer = typeof req.query.server === 'string' ? req.query.server : null;
+    const mayJoin = req.query.join !== '0' && req.query.join !== 'false';
+    const selected = requestedServer && config.servers.some((server) => server.id === requestedServer && server.enabled)
+      ? requestedServer
+      : null;
+    const options = buildClientOptions(req, config, mayJoin ? selected : null);
+    const html = clientTemplate.replace(CLIENT_PLACEHOLDER, serializeForInlineScript(options));
+    setClientCSP(req, res);
+    res.set('Cache-Control', 'no-store');
+    res.type('html').send(html);
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get('/', (req, res) => {
+  setPortalCSP(res);
+  res.sendFile(path.join(ROOT, 'public', 'index.html'));
+});
+app.get(['/play', '/play/'], (req, res) => {
+  setPortalCSP(res);
+  res.sendFile(path.join(ROOT, 'public', 'play.html'));
+});
+app.use(express.static(path.join(ROOT, 'public'), {
+  index: false,
+  maxAge: process.env.NODE_ENV === 'production' ? '1h' : 0,
+  setHeaders(res, filePath) {
+    if (filePath.includes(`${path.sep}client${path.sep}`)) res.set('Cache-Control', 'no-store');
+    if (/\.(?:css|js|png|svg)$/.test(filePath)) setPortalCSP(res);
+  }
+}));
+
+app.use('/api', (req, res) => res.status(404).json({ ok: false, error: 'Ruta no encontrada.' }));
+app.use((req, res) => res.status(404).type('text/plain').send('Página no encontrada.'));
+app.use((error, req, res, next) => {
+  console.error(error);
+  if (res.headersSent) return next(error);
+  res.status(500).type('text/plain').send('No se pudo completar la petición. Revisa la configuración del servidor.');
+});
+
+const httpServer = http.createServer(app);
+gateway = attachGateway(httpServer, config);
+
+const port = Number(process.env.PORT || 3000);
+const host = process.env.HOST || '0.0.0.0';
+httpServer.listen(port, host, () => {
+  console.log(`IES Craft disponible en http://${host}:${port}`);
+  console.log(`${config.servers.length} redes cargadas · modo configuración: ${config.school.setupMode ? 'sí' : 'no'}`);
+});
+
+function shutdown(signal) {
+  console.log(`\n${signal}: cerrando IES Craft…`);
+  gateway.close();
+  httpServer.close(() => process.exit(0));
+  setTimeout(() => process.exit(1), 5000).unref();
+}
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));

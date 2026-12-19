@@ -1,0 +1,215 @@
+import fs from 'node:fs';
+
+export class ConfigError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = 'ConfigError';
+  }
+}
+
+function assert(condition, message) {
+  if (!condition) throw new ConfigError(message);
+}
+
+function asString(value, label, max = 200) {
+  assert(typeof value === 'string' && value.trim().length > 0, `${label} debe ser un texto no vacío.`);
+  assert(value.length <= max, `${label} supera los ${max} caracteres.`);
+  return value.trim();
+}
+
+function parseUrl(value, label, protocols) {
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new ConfigError(`${label} no es una URL válida.`);
+  }
+  assert(protocols.includes(url.protocol), `${label} debe usar ${protocols.join(' o ')}.`);
+  assert(Boolean(url.hostname), `${label} debe incluir un host.`);
+  assert(!url.username && !url.password, `${label} no debe incluir credenciales.`);
+  return url;
+}
+
+function normalizeOrigin(value, label, protocols = ['http:', 'https:']) {
+  const url = parseUrl(value, label, protocols);
+  assert(url.pathname === '/' && !url.search && !url.hash, `${label} debe ser solo un origen, sin ruta ni consulta.`);
+  return url.origin;
+}
+
+export function validateConfig(config) {
+  assert(config && typeof config === 'object', 'La configuración debe ser un objeto JSON.');
+  assert(config.school && typeof config.school === 'object', 'Falta el bloque school.');
+  asString(config.school.name, 'school.name', 80);
+  asString(config.school.shortName, 'school.shortName', 16);
+  asString(config.school.tagline, 'school.tagline', 120);
+  assert(typeof config.school.setupMode === 'boolean', 'school.setupMode debe ser true o false.');
+
+  assert(config.gateway && typeof config.gateway === 'object', 'Falta el bloque gateway.');
+  assert(Number.isInteger(config.gateway.maxConnections) && config.gateway.maxConnections > 0, 'gateway.maxConnections debe ser un entero positivo.');
+  assert(Number.isInteger(config.gateway.maxConnectionsPerIp) && config.gateway.maxConnectionsPerIp > 0, 'gateway.maxConnectionsPerIp debe ser un entero positivo.');
+  assert(config.gateway.maxConnectionsPerIp <= config.gateway.maxConnections, 'El límite por IP no puede superar el límite global.');
+  assert(typeof config.gateway.allowNullOrigin === 'boolean', 'gateway.allowNullOrigin debe ser true o false.');
+  assert(Array.isArray(config.gateway.allowedOrigins), 'gateway.allowedOrigins debe ser una lista.');
+  config.gateway.allowedOrigins = config.gateway.allowedOrigins.map((origin, index) =>
+    normalizeOrigin(origin, `gateway.allowedOrigins[${index}]`)
+  );
+
+  assert(config.client && typeof config.client === 'object', 'Falta el bloque client.');
+  asString(config.client.version, 'client.version', 30);
+  asString(config.client.language, 'client.language', 20);
+  asString(config.client.worldsDB, 'client.worldsDB', 80);
+  asString(config.client.resourcePacksDB, 'client.resourcePacksDB', 80);
+  assert(typeof config.client.allowVoice === 'boolean', 'client.allowVoice debe ser true o false.');
+  assert(Array.isArray(config.client.relays), 'client.relays debe ser una lista.');
+  config.client.relays = config.client.relays.map((relay, index) => {
+    asString(relay.addr, `client.relays[${index}].addr`, 500);
+    parseUrl(relay.addr, `client.relays[${index}].addr`, ['ws:', 'wss:']);
+    return {
+      addr: relay.addr,
+      comment: typeof relay.comment === 'string' ? relay.comment.slice(0, 120) : 'Relay autorizado',
+      primary: relay.primary === true
+    };
+  });
+  assert(Array.isArray(config.client.additionalConnectSources), 'client.additionalConnectSources debe ser una lista.');
+  config.client.additionalConnectSources = config.client.additionalConnectSources.map((source, index) =>
+    normalizeOrigin(source, `client.additionalConnectSources[${index}]`, ['http:', 'https:', 'ws:', 'wss:'])
+  );
+
+  assert(Array.isArray(config.servers) && config.servers.length > 0, 'Debe existir al menos un servidor.');
+  assert(config.servers.length <= 50, 'No se pueden configurar más de 50 servidores.');
+  const ids = new Set();
+  for (const [index, server] of config.servers.entries()) {
+    const label = `servers[${index}]`;
+    asString(server.id, `${label}.id`, 40);
+    assert(/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(server.id), `${label}.id solo admite minúsculas, números y guiones.`);
+    assert(!ids.has(server.id), `El id ${server.id} está duplicado.`);
+    ids.add(server.id);
+    asString(server.name, `${label}.name`, 80);
+    asString(server.category, `${label}.category`, 80);
+    asString(server.shortDescription, `${label}.shortDescription`, 180);
+    asString(server.description, `${label}.description`, 800);
+    assert(['lobby', 'survival', 'creative', 'server', 'game'].includes(server.icon), `${label}.icon no es válido.`);
+    assert(['lime', 'orange', 'blue'].includes(server.accent), `${label}.accent no es válido.`);
+    assert(typeof server.enabled === 'boolean', `${label}.enabled debe ser true o false.`);
+    assert(server.publicPath === `/gateway/${server.id}`, `${label}.publicPath debe ser /gateway/${server.id}.`);
+    parseUrl(server.upstream, `${label}.upstream`, ['ws:', 'wss:']);
+    assert(Number.isInteger(server.capacity) && server.capacity > 0 && server.capacity <= 5000, `${label}.capacity debe estar entre 1 y 5000.`);
+    assert(Array.isArray(server.rules) && server.rules.every((rule) => typeof rule === 'string'), `${label}.rules debe ser una lista de textos.`);
+  }
+  return config;
+}
+
+export function loadConfig(filePath) {
+  let config;
+  try {
+    config = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  } catch (error) {
+    throw new ConfigError(`No se pudo leer ${filePath}: ${error.message}`);
+  }
+  return validateConfig(config);
+}
+
+function firstHeader(value) {
+  return typeof value === 'string' ? value.split(',')[0].trim() : '';
+}
+
+export function getRequestOrigin(req) {
+  const configured = process.env.PUBLIC_BASE_URL;
+  if (configured) {
+    const url = parseUrl(configured, 'PUBLIC_BASE_URL', ['http:', 'https:']);
+    return new URL(url.origin);
+  }
+
+  const host = firstHeader(req.headers['x-forwarded-host']) || firstHeader(req.headers.host);
+  assert(/^[a-zA-Z0-9.-]+(?::\d{1,5})?$|^\[[0-9a-fA-F:]+\](?::\d{1,5})?$/.test(host), 'El host de la petición no es válido.');
+  const forwardedProtocol = firstHeader(req.headers['x-forwarded-proto']);
+  const protocol = forwardedProtocol === 'https' || req.protocol === 'https' ? 'https:' : 'http:';
+  return new URL(`${protocol}//${host}`);
+}
+
+export function toWebSocketUrl(url) {
+  const result = new URL(url);
+  if (result.protocol === 'https:') result.protocol = 'wss:';
+  else if (result.protocol === 'http:') result.protocol = 'ws:';
+  assert(result.protocol === 'ws:' || result.protocol === 'wss:', 'La URL pública debe ser HTTP(S) o WS(S).');
+  return result.toString();
+}
+
+export function getPublicAddress(req, server) {
+  return toWebSocketUrl(new URL(server.publicPath, getRequestOrigin(req)));
+}
+
+export function toPublicServer(req, server) {
+  return {
+    id: server.id,
+    name: server.name,
+    category: server.category,
+    shortDescription: server.shortDescription,
+    description: server.description,
+    icon: server.icon,
+    accent: server.accent,
+    enabled: server.enabled,
+    capacity: server.capacity,
+    rules: server.rules,
+    publicPath: server.publicPath,
+    publicAddress: getPublicAddress(req, server)
+  };
+}
+
+export function buildClientOptions(req, config, joinServerId = null) {
+  const origin = getRequestOrigin(req);
+  const enabledServers = config.servers.filter((server) => server.enabled);
+  const servers = enabledServers.map((server) => ({
+    name: server.name,
+    addr: toWebSocketUrl(new URL(server.publicPath, origin))
+  }));
+  const selected = joinServerId ? enabledServers.find((server) => server.id === joinServerId) : null;
+
+  const options = {
+    container: 'game_frame',
+    worldsDB: config.client.worldsDB,
+    resourcePacksDB: config.client.resourcePacksDB,
+    lang: config.client.language,
+    servers,
+    relays: config.client.relays,
+    launchSkipCountdown: true,
+    allowUpdateSvc: false,
+    allowUpdateDL: false,
+    allowVoiceClient: config.client.allowVoice === true,
+    allowFNAWSkins: false,
+    enableServerCookies: false,
+    allowServerRedirects: false,
+    enableDownloadOfflineButton: false,
+    checkRelaysForUpdates: false,
+    allowBootMenu: false,
+    forceProfanityFilter: true,
+    enableMinceraft: false,
+    html5CursorSupport: true,
+    localStorageNamespace: '_iesCraft',
+    crashOnUncaughtExceptions: true
+  };
+  if (selected) options.joinServer = toWebSocketUrl(new URL(selected.publicPath, origin));
+  return options;
+}
+
+export function getClientConnectSources(req, config) {
+  const origin = getRequestOrigin(req);
+  const socketOrigin = new URL(origin);
+  socketOrigin.protocol = origin.protocol === 'https:' ? 'wss:' : 'ws:';
+  const sources = [socketOrigin.origin];
+  for (const relay of config.client.relays) {
+    const url = parseUrl(relay.addr, 'client relay', ['ws:', 'wss:']);
+    sources.push(url.origin);
+  }
+  sources.push(...config.client.additionalConnectSources);
+  return [...new Set(sources)];
+}
+
+export function serializeForInlineScript(value) {
+  return JSON.stringify(value)
+    .replaceAll('&', '\\u0026')
+    .replaceAll('<', '\\u003c')
+    .replaceAll('>', '\\u003e')
+    .replaceAll('\u2028', '\\u2028')
+    .replaceAll('\u2029', '\\u2029');
+}
