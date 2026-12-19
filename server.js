@@ -39,7 +39,7 @@ function existingIndex(dir) {
  * Variantes del cliente original instaladas:
  * - wasm:   public/client/wasm/index.html (EaglercraftX 1.8.8 WASM-GC, como Quenq)
  * - js:     public/client/js/index.html   (EaglercraftX 1.8.8 JS)
- * - v262:   public/client/v262/index.html (Eaglercraft 26.2 zeus, en solitario)
+ * - v262:   public/client/v262/index.html (IES Craft, el que funciona)
  * - legacy: public/client/index.html      (HTML suelto aportado a mano)
  */
 export function getClientVariants(clientDir = CLIENT_DIR) {
@@ -127,7 +127,7 @@ function sendJson(res, status, body, headOnly = false) {
 
 function sendFile(res, filePath, { client = false, headOnly = false } = {}) {
   // Streaming y no readFileSync: los HTML del cliente pesan decenas de MB
-  // (1.8.8 JS ≈ 37 MB; 26.2 zeus mucho más) y no deben cargar en memoria.
+  // (1.8.8 JS ≈ 37 MB; IES Craft similar) y no deben cargar en memoria.
   const { size } = statSync(filePath);
   res.statusCode = 200;
   res.setHeader('Content-Type', MIME[extname(filePath).toLowerCase()] ?? 'application/octet-stream');

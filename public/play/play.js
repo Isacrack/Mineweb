@@ -13,7 +13,7 @@ const params = new URLSearchParams(window.location.search);
 const MODE_HINTS = {
   wasm: 'la versión rápida, para PCs modernos con Chrome. Si se queda en blanco, prueba la JS.',
   js: 'la versión compatible: funciona en casi todo (móvil incluido), aunque puede ir más lenta.',
-  v262: 'el Eaglercraft 26.2 (zeus): se juega en solitario en el navegador; no entra en los mundos Paper de este portal (Lobby/Supervivencia/Creativa son para el cliente 1.8.8).',
+  v262: 'IES Craft: el cliente del instituto que sí funciona (base 1.8.8, con sus servidores preconfigurados). Entra en los mundos como las pestañas WASM-GC/JS.',
 };
 
 const MODE_LABELS = { wasm: 'WASM-GC', js: 'JS', v262: '26.2' };

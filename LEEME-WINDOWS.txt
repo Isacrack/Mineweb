@@ -46,7 +46,7 @@ PASOS EN ORDEN (en este PC)
 1. Portal (la pagina web y el juego en el navegador):
    Doble clic en INICIAR-WINDOWS.bat (la primera vez instala las
    dependencias con npm ci). Te preguntara que version de Minecraft
-   quieres jugar: 1 = 1.8.8 (multijugador), 2 = 26.2 (en solitario),
+   quieres jugar: 1 = 1.8.8 (multijugador), 2 = 26.2 IES Craft (el que funciona),
    3 = ninguna ahora. Segun elijas prepara ese cliente si falta y lo
    deja como pestana por defecto en /play. La ventana CMD imprime tu IP local:
        Pagina: http://192.168.1.42:3000/    Jugar: http://192.168.1.42:3000/play
@@ -62,9 +62,9 @@ PASOS EN ORDEN (en este PC)
    - Opcional, el rapido WASM-GC desde el CDN oficial:
        npm run download:client:wasm
        npm run download:client:js
-   - Opcional, la pestana 26.2 (zeus, en solitario; no entra en los mundos):
+   - Opcional, la pestana 26.2 (IES Craft, el que funciona):
        npm run download:client:v262
-     (Su ZIP pesa ~57 MB: no lo subas al repo, GitHub web limita a 25 MB.)
+     (Usa ies-craft.zip de esta carpeta y verifica su SHA-256.)
    Descarga el EaglercraftX oficial (el de Quenq) a public/client/wasm/
    y public/client/js/ e imprime su SHA-256. Reinicia el portal (paso 1).
    Sin este paso, /play muestra la demo 2D. Detalle y alternativa manual:
