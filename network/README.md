@@ -20,6 +20,23 @@ Hoy **no existe** en este proyecto, y no es un problema de este instalador: Eagl
 
 Si aparece un EaglerXServer (u otro puente) compatible con la 26.2, se añadiría como perfil nuevo en [`manifest.json`](manifest.json) con sus hashes verificados; no se inventa uno sin artefacto real y comprobable.
 
+### ¿Cómo consigo la dirección WSS para la 26.2?
+
+No la genera tu PC ni este proyecto: **la publica el servidor 26.2 al que quieras entrar** (su comunidad o administrador). La única dirección `ws(s)://…/gateway/…` que sirve este portal es la de **Supervivencia**, y solo funciona con el cliente **1.8.8**, no con la 26.2.
+
+Para entrar a un servidor 26.2 desde la pestaña 26.2:
+
+1. Abre **Multijugador** dentro del cliente 26.2.
+2. Elige uno de los servidores que ya trae su menú, o pulsa «Añadir servidor» y pega la dirección `wss://…` exacta que te haya dado ese servidor.
+
+Si te dan una dirección y el cliente no conecta a través del portal, puede estar bloqueada por la red del centro o por la política de conexiones (`connect-src`) del portal. El responsable puede autorizar ese origen concreto en [`../config/servers.json`](../config/servers.json) —solo el origen, sin ruta— y reiniciar Node:
+
+```json
+"additionalConnectSources": ["wss://servidor-26-2.ejemplo.net"]
+```
+
+Sin esa autorización, la 26.2 sigue funcionando en modo individual («Un jugador») dentro del navegador.
+
 Una etiqueta «1.8.8» en Modrinth **no garantiza compatibilidad**. Un plugin escrito solo para la API 1.8.8 puede fallar en Paper 1.12.2, y uno para 1.12.2 no pertenece al perfil nativo 1.8.8. Comprueba siempre:
 
 - loader **Paper/Spigot/Bukkit**, no solo Forge/Fabric ni BungeeCord/Velocity;
