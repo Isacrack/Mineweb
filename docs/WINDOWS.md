@@ -98,7 +98,7 @@ El backend usa `-Xms512M -Xmx2048M` de forma predeterminada, más Node, navegado
 
 | Mensaje | Qué revisar |
 |---|---|
-| `'node' no se reconoce` | Instala Node.js 20+, cierra y reabre CMD. |
+| `'node' no se reconoce` | Instala Node.js 20+ y reabre CMD, o descomprime el zip portable como carpeta `node` junto a los `.bat` (ver **Node en zip** arriba) y vuelve a abrirlos. |
 | `Cannot find package 'express'` | Ejecuta `npm ci`; después `npm run check` y `npm start`. |
 | `npm ci` falla | Revisa conectividad, proxy autorizado, DNS y el mensaje completo; prueba `npm install` si corresponde. |
 | `'java' no se reconoce` | Instala Java 17+, reinicia CMD o configura `JAVA_HOME`. |
