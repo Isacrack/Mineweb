@@ -66,7 +66,21 @@ jobs:
           node --check bridge262/bridge.js
           test -f public/client/v262/index.html
           test -f server262/server.jar
+          # Todas las versiones extra del selector, preinstaladas en el ZIP:
+          # las oficiales con SHA-256 fijado (falla el paquete si no cuadran)
+          # y las Gaius si su upstream responde ahora (suele estar caido).
+          node scripts/download-client.js --variant v152
+          node scripts/download-client.js --variant v188w
+          node scripts/download-client.js --variant v1122
+          node scripts/download-client.js --variant v1122w
+          for v in g262 g263 g12111; do node scripts/download-client.js --variant $v || echo "AVISO: Gaius $v no disponible ahora; su pestana queda sin instalar en este paquete"; done
+          for v in g262 g263 g12111; do f="public/client/$v/index.html"; if test -f "$f"; then sz=$(stat -c%s "$f"); if [ "$sz" -lt 1000000 ]; then echo "AVISO: $f demasiado pequeno ($sz bytes); se retira"; rm -f "$f"; fi; fi; done
+          test -f public/client/v152/index.html
+          test -f public/client/v188w/index.html
+          test -f public/client/v1122/index.html
+          test -f public/client/v1122w/index.html
           ls -lh public/client/v262/index.html server262/server.jar
+          ls -lh public/client/v152/index.html public/client/v188w/index.html public/client/v1122/index.html public/client/v1122w/index.html
 
       - name: Crear el ZIP y las notas de la Release
         run: |
@@ -86,6 +100,7 @@ jobs:
             echo ''
             echo 'Tambien trae el servidor Supervivencia (Paper 1.12.2) ya instalado en `network\instances\paper1122\supervivencia`, con sus plugins (EaglerXServer, Via, AuthMe, EssentialsX, SkinsRestorer, Multiverse-Core, Vault, LuckPerms y WorldEdit) y hashes verificados: no hay que descargarlo en CMD. Los mundos extra se crean con Multiverse (/mv create NOMBRE normal). Falta solo Java 17 o superior en el PC y, la primera vez, leer y aceptar la EULA al arrancar (opcion 5 de `SERVIDORES-WINDOWS.bat` o el `start.bat` de esa carpeta); la EULA viene en false a proposito. La whitelist viene DESACTIVADA: en la consola del servidor, `whitelist add NOMBRE` y despues `whitelist on` para activarla (`whitelist off` la quita); `op NOMBRE` da la administracion. Para salir, `stop`.'
             echo ''
+            echo "Todas las versiones del selector vienen preinstaladas en el paquete (public\\client\\<version>\\index.html): 1.8.8, quenq-server, 26.2 zeus, 1.5.2, 1.12.2 JS y WASM-GC, 1.8.8 WASM-GC y, si su servidor respondio al compilar el paquete, Gaius 1.21.11/26.2/26.3. Las pestanas salen activas sin descargar nada en el PC."
             echo "SHA-256 del ZIP: $SHA"
           } > /tmp/release-body.md
 
