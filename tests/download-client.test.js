@@ -50,6 +50,20 @@ test('downloadClient rechaza hash incorrecto y no deja archivo', async () => {
   }
 });
 
+test('downloadClient acepta una RUTA LOCAL (zip en disco, p. ej. el subido a la raíz del repo)', async () => {
+  const { writeFileSync } = await import('node:fs');
+  const zip = buildZip([{ name: 'eaglercraft1-8.html', data: Buffer.from('<html>local</html>') }]);
+  const dir = mkdtempSync(join(tmpdir(), 'quenq-client-local-'));
+  const zipPath = join(dir, '1.8.8-b22437bf.zip');
+  writeFileSync(zipPath, zip);
+  const outDir = join(dir, 'out');
+  // Sin esquema: ruta absoluta tal cual (equivalente a --url ./1.8.8-b22437bf.zip tras resolve()).
+  const result = await downloadClient({ url: zipPath, outDir, variant: 'js', logger: silent });
+  assert.equal(result.variant, 'js');
+  assert.equal(result.entry, 'eaglercraft1-8.html');
+  assert.equal(readFileSync(join(outDir, 'js', 'index.html'), 'utf8'), '<html>local</html>');
+});
+
 test('downloadClient rechaza http público', async () => {
   await assert.rejects(
     downloadClient({ url: 'http://example.com/cliente.html', dest: join(tmpdir(), 'nope.html'), logger: silent }),

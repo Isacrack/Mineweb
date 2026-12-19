@@ -61,7 +61,7 @@ Si te sale la **demo 2D** en vez de Minecraft, es que falta el paso 1 (o estás 
 
 ### 1. Cliente ORIGINAL de EaglercraftX en el navegador (el de Quenq)
 
-Este repo no versiona el cliente (tamaño y licencias): se descarga **una sola vez** en tu PC/servidor desde el CDN oficial de [eaglercraft.com/downloads](https://eaglercraft.com/downloads) — el mismo origen que usa Quenq:
+Este repo no versiona el cliente (tamaño y licencias). Si la raíz del proyecto trae **`1.8.8-b22437bf.zip`** (el ZIP oficial JS, subido por el operador), instálalo sin descargar nada con `npm run download:client:local` (verifica su SHA‑256 `b22437bf…` y lo deja en `public/client/js/`). Si no, se descarga **una sola vez** en tu PC/servidor desde el CDN oficial de [eaglercraft.com/downloads](https://eaglercraft.com/downloads) — el mismo origen que usa Quenq:
 
 ```bash
 npm run download:client:wasm   # EaglercraftX 1.8.8 WASM-GC (pestaña por defecto, alto rendimiento)

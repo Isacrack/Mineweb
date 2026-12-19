@@ -14,6 +14,7 @@
     "download:client": "node scripts/download-client.js",
     "download:client:wasm": "node scripts/download-client.js --preset wasm",
     "download:client:js": "node scripts/download-client.js --preset js",
+    "download:client:local": "node scripts/download-client.js --url ./1.8.8-b22437bf.zip --variant js --sha256 b22437bf55e714ee05035afe052d867b65451fa8b5e84385364e37d7bffb6cf5",
     "setup:backends": "node scripts/server-setup.js prepare paper1122",
     "setup:backends:188": "node scripts/server-setup.js prepare paper188",
     "verify:backends": "node scripts/server-setup.js verify paper1122",

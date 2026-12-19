@@ -40,7 +40,11 @@ PASOS EN ORDEN (en este PC)
    (Solo este PC: ejecuta antes `set HOST=127.0.0.1` en la misma ventana.)
 
 2. Cliente original (el juego de verdad, una sola vez):
-   Abre una terminal en la carpeta del proyecto y ejecuta:
+   Abre una terminal en la carpeta del proyecto.
+   - Lo mas facil: si el ZIP 1.8.8-b22437bf.zip esta en la carpeta (viene en
+     el repo), ejecuta  npm run download:client:local   — instala el cliente
+     JS (el compatible, ideal para movil) sin descargar nada de internet.
+   - Opcional, el rapido WASM-GC desde el CDN oficial:
        npm run download:client:wasm
        npm run download:client:js
    Descarga el EaglercraftX oficial (el de Quenq) a public/client/wasm/

@@ -5,7 +5,15 @@ Este repositorio NO incluye el cliente (licencias y tamaño del HTML).
 Se descarga una sola vez en el PC/servidor, desde el CDN oficial, y
 queda fuera de git en esta misma carpeta. En /play se detecta solo.
 
-DESCARGA AUTOMÁTICA (recomendado, CDN oficial de eaglercraft.com):
+OPCIÓN MÁS FÁCIL: EL ZIP QUE YA VIENE EN ESTE REPO
+Si en la raíz del proyecto está 1.8.8-b22437bf.zip (el ZIP oficial de la
+variante JS, subido por el operador), no hace falta descargar nada:
+  npm run download:client:local
+Equivale a: npm run download:client -- --url ./1.8.8-b22437bf.zip --variant js
+El script verifica su SHA-256 (b22437bf55e714ee05035afe052d867b65451fa8b5e84385364e37d7bffb6cf5)
+y deja el juego en public/client/js/index.html (pestaña JS de /play).
+
+DESCARGA AUTOMÁTICA (CDN oficial de eaglercraft.com):
 
   npm run download:client:wasm   # EaglercraftX 1.8.8 WASM-GC (alto rendimiento, como Quenq)
   npm run download:client:js     # EaglercraftX 1.8.8 JS (compatibilidad, equipos antiguos)
