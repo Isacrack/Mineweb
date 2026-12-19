@@ -72,7 +72,7 @@ o la equivalente `paper188`. En cada carpeta:
    Escribe **`SI ACEPTO LA EULA`** solo si eres responsable autorizado, la has leído y la aceptas. Pulsa Enter o escribe otra cosa para cancelar: **no se modificará ningún archivo y el servidor no se iniciará**.
 5. Después de confirmar se guarda el original como `eula.txt.before-acceptance`. Como alternativa, puedes abrir `eula.txt` y cambiar manualmente `eula=false` por `eula=true`. Mientras siga en `false` y canceles la pregunta, Java no se ejecutará. Para activar solamente la EULA sin arrancar, usa la opción **11** (1.12.2) o **12** (1.8.8); tienen la misma pregunta y cancelación segura.
 
-La whitelist se crea vacía. Con la consola de Paper abierta, autoriza cada nombre con `whitelist add NOMBRE`. Para apagar el mundo correctamente escribe **`stop`** y espera a que termine; no cierres la ventana a la fuerza.
+La whitelist viene **desactivada** por defecto. Con la consola de Paper abierta, autoriza cada nombre con `whitelist add NOMBRE` y actívala cuando quieras con `whitelist on` (`whitelist off` la desactiva de nuevo). Para apagar el mundo correctamente escribe **`stop`** y espera a que termine; no cierres la ventana a la fuerza.
 
 ## 4. Añadir un plugin de Modrinth
 

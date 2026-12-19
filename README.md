@@ -72,7 +72,7 @@ El instalador de los dos perfiles se ha ejecutado en carpetas temporales con art
 El ZIP no contiene `node_modules`, cachés, mundos generados ni JAR de Paper. El instalador descarga artefactos fijados en [`network/manifest.json`](network/manifest.json), verifica tamaño/SHA-256 y crea la instancia privada de Supervivencia. No arranca Java durante la instalación ni activa la EULA sin confirmación expresa en CMD.
 
 ```bash
-# Perfil recomendado: Paper 1.12.2 + EaglerXServer/Via/AuthMe/EssentialsX/SkinsRestorer
+# Perfil recomendado: Paper 1.12.2 + EaglerXServer/Via/AuthMe/EssentialsX/SkinsRestorer/Multiverse/Vault/LuckPerms/WorldEdit
 npm run server:setup -- --profile paper1122
 
 # Perfil nativo experimental: Paper 1.8.8 + EaglerXServer
@@ -147,7 +147,7 @@ Variables principales: `PORT`, `HOST`, `PUBLIC_BASE_URL`, `TRUST_PROXY`, `CONFIG
 
 Este proyecto está pensado para una **red autorizada por el centro**, no para eludir filtros o controles. Publica el portal solo en la red interna, VPN o detrás del sistema de identidad del instituto. No expongas directamente Paper ni el puerto 8082. La única excepción documentada es temporal y doméstica: un túnel SSH gratuito (Pinggy) que abre solo el portal sin tocar el router; ver la sección del túnel en [`network/README.md`](network/README.md). No lo uses en la red del centro.
 
-Los backends generados usan loopback y whitelist vacía. `online-mode=false` forma parte de la arquitectura Eaglercraft y **no sustituye autenticación**. El perfil 1.12.2 incluye AuthMe con valores endurecidos respecto a la plantilla, pero deben revisarse; el 1.8.8 no instala AuthMe automáticamente y es solo para pruebas aisladas. Configura autenticación, whitelist, límites, actualizaciones, copias de seguridad y tratamiento de datos conforme a la política del centro.
+Los backends generados usan loopback y la whitelist **desactivada por defecto**: se activa en la consola de Paper con `whitelist on`, tras autorizar cada nombre con `whitelist add NOMBRE`. `online-mode=false` forma parte de la arquitectura Eaglercraft y **no sustituye autenticación**. El perfil 1.12.2 incluye AuthMe con valores endurecidos respecto a la plantilla, pero deben revisarse; el 1.8.8 no instala AuthMe automáticamente y es solo para pruebas aisladas. Configura autenticación, whitelist, límites, actualizaciones, copias de seguridad y tratamiento de datos conforme a la política del centro.
 
 ---
 

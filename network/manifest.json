@@ -91,6 +91,34 @@
      "dest": "plugins/SkinsRestorer.jar",
      "size": 8016648,
      "sha256": "a85b4a370f988741c9a38f4d0498262edacbf3220314790ac1c127461996359c"
+    },
+    {
+     "url": "https://dev.bukkit.org/projects/multiverse-core/files/2428161/download",
+     "cacheName": "Multiverse-Core-2.5.0.jar",
+     "dest": "plugins/Multiverse-Core.jar",
+     "size": 1727475,
+     "sha256": "f43b8aa54870d157463fe46902a284f4e386200a58773d21f9a4734fde336b35"
+    },
+    {
+     "url": "https://github.com/MilkBowl/Vault/releases/download/1.7.3/Vault.jar",
+     "cacheName": "Vault-1.7.3.jar",
+     "dest": "plugins/Vault.jar",
+     "size": 272259,
+     "sha256": "a6b5ed97f43a5cf5bbaf00a7c8cd23c5afc9bd003f849875af8b36e6cf77d01d"
+    },
+    {
+     "url": "https://cdn.modrinth.com/data/Vebnzrzj/versions/cfNN7sys/LuckPerms-Bukkit-5.4.145.jar",
+     "cacheName": "LuckPerms-Bukkit-5.4.145.jar",
+     "dest": "plugins/LuckPerms.jar",
+     "size": 1464521,
+     "sha256": "99fa6656fb3cd968acb800a1d1d9494e34c80deef68145521f1f61364117c1e5"
+    },
+    {
+     "url": "https://cdn.modrinth.com/data/1u6JkXh5/versions/JezAXbj7/worldedit-bukkit-6.1.9.jar",
+     "cacheName": "worldedit-bukkit-6.1.9.jar",
+     "dest": "plugins/WorldEdit.jar",
+     "size": 1737057,
+     "sha256": "5a7b88f6f75b4a0b6efd47ae03e9c26a2036ecd122b03a45ca635dde386d6186"
     }
    ]
     },

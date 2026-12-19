@@ -38,12 +38,19 @@ Paper, ViaVersion y AuthMe pertenecen a sus respectivos proyectos:
 
 No se afirma que sus licencias permitan toda redistribución. El instalador de descarga bajo demanda no sustituye la revisión de licencias del responsable del centro.
 
-## EssentialsX 2.22.0 y SkinsRestorer 15.12.6 (perfil Paper 1.12.2)
+## EssentialsX 2.22.0, SkinsRestorer 15.12.6 y plugins de administración 1.12.2
 
 - EssentialsX: https://github.com/EssentialsX/Essentials/releases/tag/2.22.0 — se descargan EssentialsX, EssentialsXChat y EssentialsXSpawn.
 - SkinsRestorer: https://github.com/SkinsRestorer/SkinsRestorer/releases/tag/15.12.6 — se descarga `SkinsRestorer.jar` (plugin Bukkit; los artefactos Fabric/NeoForge de esa release no se usan).
 
-El ZIP no incorpora estos JAR. El instalador los descarga bajo demanda desde las URL fijadas en `network/manifest.json` y verifica tamaño y SHA-256 publicados por las releases. EssentialsX declara Vault como `softdepend`, por lo que Vault no forma parte de la descarga por defecto. Revisa las licencias GPL de ambos proyectos y sus condiciones antes de redistribuirlos o usarlos en producción.
+El ZIP no incorpora estos JAR en git. El instalador los descarga bajo demanda desde las URL fijadas en `network/manifest.json` y verifica tamaño y SHA-256 en cada descarga. Para EssentialsX y SkinsRestorer el hash viene publicado por sus releases de GitHub. Para los siguientes, el SHA-256 se calculó sobre el archivo oficial al fijarlo en el manifiesto (descargado desde la URL fijada y verificado su `plugin.yml`); desde entonces el instalador lo exige igual:
+
+- Multiverse-Core 2.5.0-b727: https://dev.bukkit.org/projects/multiverse-core/files/2428161/download — el archivo que el propio mantenedor enlaza para Minecraft 1.12.x (los Multiverse modernos exigen 1.13+). Licencia BSD-3-Clause.
+- Vault 1.7.3-b131: https://github.com/MilkBowl/Vault/releases/download/1.7.3/Vault.jar — puente de permisos/economía (EssentialsX lo declara `softdepend`). Licencia LGPL-3.0 del repositorio.
+- LuckPerms Bukkit 5.4.145: https://modrinth.com/plugin/luckperms/version/v5.4.145-bukkit — declara soporte para 1.12.2. Licencia MIT.
+- WorldEdit Bukkit 6.1.9: https://modrinth.com/plugin/worldedit — última línea para 1.12.2 (7.2.x exige 1.13.2+); WorldGuard no tiene build para 1.12.2 y no se incluye. Licencia GPL-3.0.
+
+Revisa las licencias de todos los proyectos y sus condiciones antes de redistribuirlos o usarlos en producción.
 
 ## Paper 1.8.8
 

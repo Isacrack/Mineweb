@@ -63,7 +63,7 @@ jobs:
             echo ''
             echo 'Para detener el portal: Ctrl+C en su ventana.'
             echo ''
-            echo 'Tambien trae el servidor Supervivencia (Paper 1.12.2) ya instalado en `network\instances\paper1122\supervivencia`, con sus plugins y hashes verificados: no hay que descargarlo en CMD. Falta solo Java 17 o superior en el PC y, la primera vez, leer y aceptar la EULA al arrancar (opcion 5 de `SERVIDORES-WINDOWS.bat` o el `start.bat` de esa carpeta); la EULA viene en false a proposito. Jugadores: `whitelist add NOMBRE` en la consola del servidor; para salir, `stop`.'
+            echo 'Tambien trae el servidor Supervivencia (Paper 1.12.2) ya instalado en `network\instances\paper1122\supervivencia`, con sus plugins (EaglerXServer, Via, AuthMe, EssentialsX, SkinsRestorer, Multiverse-Core, Vault, LuckPerms y WorldEdit) y hashes verificados: no hay que descargarlo en CMD. Los mundos extra se crean con Multiverse (/mv create NOMBRE normal). Falta solo Java 17 o superior en el PC y, la primera vez, leer y aceptar la EULA al arrancar (opcion 5 de `SERVIDORES-WINDOWS.bat` o el `start.bat` de esa carpeta); la EULA viene en false a proposito. La whitelist viene DESACTIVADA: en la consola del servidor, `whitelist add NOMBRE` y despues `whitelist on` para activarla (`whitelist off` la quita); `op NOMBRE` da la administracion. Para salir, `stop`.'
             echo ''
             echo "SHA-256 del ZIP: $SHA"
           } > /tmp/release-body.md

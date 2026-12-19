@@ -201,7 +201,7 @@ export function serverProperties(instance) {
     'view-distance=4',
     'difficulty=1',
     'pvp=false',
-    'white-list=true',
+    'white-list=false',
     'online-mode=false',
     'enable-command-block=false',
     'enable-rcon=false',
@@ -425,7 +425,7 @@ export async function preparePayload(profile, cacheDir, payloadDir) {
 }
 
 export function instanceReadme(profileId, profile, instance) {
-  return `IES Craft - ${instance.id}\n\nPerfil: ${profile.label}\nAPI para plugins: ${profile.pluginApi}\nPuerto privado: 127.0.0.1:${instance.port}\n\n1. Revisa server.properties, plugins y la política de autenticación del centro.\n2. Revisa https://www.minecraft.net/en-us/eula. En Windows, start.bat preguntará en CMD; escribe SI ACEPTO LA EULA solo si la aceptas. Si cancelas, no cambiará nada. También puedes editar eula.txt manualmente.\n3. Añade jugadores autorizados con: whitelist add NOMBRE\n4. En Windows ejecuta start.bat; en Linux/macOS, ./start.sh.\n5. Para detener Paper, escribe stop en su consola.\n\n${profile.experimental ? 'EXPERIMENTAL: no uses este perfil en producción ni lo expongas. Debes probar el plugin concreto, Java, EaglerXServer y la autenticación.' : 'Los plugins deben declarar compatibilidad con Paper/Spigot 1.12.2; una etiqueta 1.8.8 por sí sola no garantiza compatibilidad.'}\n`;
+  return `IES Craft - ${instance.id}\n\nPerfil: ${profile.label}\nAPI para plugins: ${profile.pluginApi}\nPuerto privado: 127.0.0.1:${instance.port}\n\n1. Revisa server.properties, plugins y la política de autenticación del centro.\n2. Revisa https://www.minecraft.net/en-us/eula. En Windows, start.bat preguntará en CMD; escribe SI ACEPTO LA EULA solo si la aceptas. Si cancelas, no cambiará nada. También puedes editar eula.txt manualmente.\n3. La whitelist viene DESACTIVADA por defecto. Cuando quieras activarla, en la consola de Paper: primero whitelist add NOMBRE por cada jugador autorizado y después whitelist on. Para desactivarla de nuevo: whitelist off.\n4. En Windows ejecuta start.bat; en Linux/macOS, ./start.sh.\n5. Para detener Paper, escribe stop en su consola.\n\n${profile.experimental ? 'EXPERIMENTAL: no uses este perfil en producción ni lo expongas. Debes probar el plugin concreto, Java, EaglerXServer y la autenticación.' : 'Los plugins deben declarar compatibilidad con Paper/Spigot 1.12.2; una etiqueta 1.8.8 por sí sola no garantiza compatibilidad.'}\n`;
 }
 
 export async function verifyInstallation(instanceDir, profile) {
