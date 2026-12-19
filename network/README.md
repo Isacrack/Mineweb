@@ -73,7 +73,7 @@ Son versiones antiguas. Antes de producción, revisa vulnerabilidades y versione
 7. Inicia los backends con la opción 5 o 6 del menú. En cada consola Java usa `whitelist add NOMBRE` para autorizar jugadores y `stop` para detener el mundo.
 8. Inicia el portal con `INICIAR-WINDOWS.bat`. Mantén `school.setupMode` en `true` en `config/servers.json` hasta que login, chunks, movimiento, inventario, chat y reconexión hayan pasado las pruebas.
 
-Los dos perfiles usan el puerto 8082: **no los ejecutes simultáneamente**. El portal de Windows escucha en `127.0.0.1` por defecto. Para acceso desde otros dispositivos hacen falta HTTPS/WSS, cortafuegos y control de acceso; consulta `docs/DESPLIEGUE.md`.
+Los dos perfiles usan el puerto 8082: **no los ejecutes simultáneamente**. El lanzador de Windows arranca el portal en `0.0.0.0` (accesible desde tu LAN; Windows Firewall puede pedir permiso para Node la primera vez). Para limitarlo a este PC, arranca con `HOST=127.0.0.1`. Para acceso desde otros dispositivos hacen falta HTTPS/WSS, cortafuegos y control de acceso; consulta `docs/DESPLIEGUE.md`.
 
 La memoria inicial del backend es 512 MB y la máxima 2048 MB, más Node y el sistema operativo. La capacidad de 40 plazas es un valor configurable, no una promesa de rendimiento; reduce jugadores y `view-distance` si hace falta.
 
