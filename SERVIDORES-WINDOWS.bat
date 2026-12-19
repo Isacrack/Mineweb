@@ -173,7 +173,10 @@ if errorlevel 1 (
   goto menu
 )
 :havepaper262
-echo Cliente 26.2 y Paper 26.2 instalados. Arranca el servidor con la opcion 13 y el puente con la 14.
+echo Cliente 26.2 y Paper 26.2 instalados (dentro de esta carpeta del proyecto, no en Windows):
+echo   - Cliente zeus: public\client\v262\index.html
+echo   - Paper 26.2:   server262\server.jar
+echo Arranca el servidor con la opcion 13 y el puente con la 14.
 pause
 goto menu
 
