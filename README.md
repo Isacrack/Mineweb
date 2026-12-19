@@ -1,5 +1,26 @@
 # Quenq Server — Minecraft en el navegador
 
+> ## 📌 Versión actual: **v1.6.0** (19 de diciembre de 2026)
+>
+> **Lo que añade esta versión**
+> - La pestaña **26.2** sirve **IES Craft** (el cliente que sí funciona, desde `ies-craft.zip` del repo): `npm run download:client:v262` lo instala verificando su SHA-256. Fuera el intento anterior con el zeus oficial.
+> - El extractor de clientes admite `--entry` para sacar un HTML concreto de un ZIP con varios ficheros (como el ZIP de proyecto de IES Craft).
+> - Los clientes grandes (decenas de MB) se sirven en streaming, sin cargar el fichero entero en memoria.
+>
+> **Cambios por versión** (historial completo en [Releases](https://github.com/Isacrack/Quenq-server/releases)):
+>
+> | Versión | Fecha | Qué añade |
+> |---|---|---|
+> | **v1.6.0** | 19/12/2026 | IES Craft en la pestaña 26.2 (fuera el zeus), `--entry` en el extractor, streaming de clientes grandes |
+> | v1.5.0 | 19/12/2026 | `INICIAR-WINDOWS.bat` pregunta la versión (1.8.8 o 26.2) y la deja por defecto en `/play` (`preferredMode`) |
+> | v1.4.0 | 19/12/2026 | Explicaciones claras en `/play` (qué es /play, WASM vs JS) y «En tu PC, paso a paso» + glosario en esta guía |
+> | v1.3.0 | 19/12/2026 | Móvil: detección de WASM-GC con bajada automática a JS y aviso claro en modo «servidor en el móvil» |
+> | v1.2.0 | 18/12/2026 | Cliente **original** de EaglercraftX 1.8.8 integrado en `/play` (presets WASM-GC/JS del CDN oficial) |
+> | v1.1.0 | 18/12/2026 | Hostear desde el móvil: servidor integrado en la APK + Termux de un comando |
+> | v1.0.0 | 18/12/2026 | Primera APK en Releases (sin Android Studio) + PWA y controles táctiles |
+>
+> Antes de v1.0.0: portal, gateway WebSocket, los 3 mundos (Lobby/Supervivencia/Creativa), EULA automática e IP de red local en la consola.
+
 Portal web en español para jugar a **Minecraft (EaglercraftX 1.8.8) en el navegador**, inspirado funcionalmente en la página de Quenq (lanzador con cuenta atrás, modos **WASM-GC / JS**, pantalla completa, compartir y selector de servidor), pero con código propio y servidores **autorizados por tu centro**.
 
 > **Aviso**: proyecto educativo sin afiliación con Mojang, Microsoft ni [quenq.com](https://quenq.com). Minecraft es marca de Mojang/Microsoft; EaglercraftX, Paper y demás componentes pertenecen a sus autores. Este repo **no incrusta quenq.com** (su CSP `frame-ancestors` lo impide, a propósito) ni incluye el cliente de Minecraft: lo aporta el operador (ver abajo).
