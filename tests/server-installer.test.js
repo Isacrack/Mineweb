@@ -70,11 +70,11 @@ test('el manifiesto admite descargas URL dentro de un perfil con archivo', () =>
   assert.throws(() => validateManifest(noCache), SetupError);
 });
 
-test('las propiedades mantienen backends privados, whitelist y límites conservadores', () => {
+test('las propiedades mantienen backends privados, whitelist desactivada y límites conservadores', () => {
   const properties = serverProperties(manifest.instances[0]);
   assert.match(properties, /server-ip=127\.0\.0\.1/);
   assert.match(properties, /server-port=8082/);
-  assert.match(properties, /white-list=true/);
+  assert.match(properties, /white-list=false/);
   assert.match(properties, /view-distance=4/);
   assert.match(properties, /enable-rcon=false/);
 });

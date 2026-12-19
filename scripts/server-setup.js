@@ -195,11 +195,11 @@ eula=false
 
 const SECURITY_TEXT = `REVISIÓN DE SEGURIDAD OBLIGATORIA
 
-- Este backend escucha en 127.0.0.1 y tiene la whitelist vacía. No lo expongas a Internet.
+- Este backend escucha en 127.0.0.1 y la whitelist viene DESACTIVADA por defecto. No lo expongas a Internet sin activarla y revisar la autenticación.
 - online-mode=false forma parte de la arquitectura Eaglercraft; no lo cambies sin revisar todo el sistema de autenticación.
 - La whitelist por sí sola NO sustituye autenticación, SSO ni controles del centro.
 - Revisa AuthMe y sus límites si están instalados. En el perfil 1.8.8 no se instala AuthMe automáticamente.
-- Añade solo jugadores autorizados: whitelist add NOMBRE
+- Whitelist: viene desactivada. Autoriza con whitelist add NOMBRE y actívala con whitelist on solo cuando quieras cerrarlo a esos jugadores.
 - Prueba cada plugin en una copia aislada. Revisa licencia, dependencias, permisos, servicios externos y datos personales.
 - Haz copias de mundos y bases de datos antes de actualizar. No uses el puerto 8082 en dos perfiles a la vez.
 `;
@@ -279,7 +279,7 @@ async function install(manifest, options) {
   }
 
   console.log('\nSiguiente paso: revisa SEGURIDAD.txt, server.properties y https://www.minecraft.net/en-us/eula.');
-  console.log('La EULA sigue en false y la whitelist vacía. El instalador no ha arrancado Java.');
+  console.log('La EULA sigue en false y la whitelist desactivada: actívala con whitelist on cuando autorices jugadores. El instalador no ha arrancado Java.');
   console.log('En Windows, start.bat/SERVIDORES-WINDOWS.bat preguntarán en CMD; Enter cancela sin cambios.');
   console.log('Para detener Paper escribe stop en su consola.');
 }
