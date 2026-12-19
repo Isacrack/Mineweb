@@ -1,6 +1,6 @@
 import http from 'node:http';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { join, resolve, extname } from 'node:path';
+import { join, resolve, extname, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadConfig, getPublicConfig, ROOT_DIR } from './src/config.js';
 import { getStatus } from './src/status.js';
@@ -133,9 +133,18 @@ function sendFile(res, filePath, { client = false, headOnly = false } = {}) {
 }
 
 function resolveInside(baseDir, requestPath) {
-  const target = resolve(join(baseDir, '.' + decodeURIComponent(requestPath)));
+  let decoded;
+  try {
+    decoded = decodeURIComponent(requestPath);
+  } catch {
+    return null; // %-codificación inválida: nada que servir
+  }
+  const target = resolve(join(baseDir, '.' + decoded));
   const base = resolve(baseDir);
-  if (target !== base && !target.startsWith(base + '/')) return null;
+  // OJO Windows: las rutas resueltas usan '\', no '/'. Comparar con sep,
+  // si no TODO lo estático (/index.html, manifest, css…) devolvía 404 en Windows.
+  const prefix = base.endsWith(sep) ? base : base + sep;
+  if (target !== base && !target.startsWith(prefix)) return null;
   return target;
 }
 

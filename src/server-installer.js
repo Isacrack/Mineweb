@@ -3,7 +3,7 @@ import {
   existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync,
   readdirSync, lstatSync, renameSync, rmSync, createReadStream, chmodSync,
 } from 'node:fs';
-import { join, dirname, resolve, relative } from 'node:path';
+import { join, dirname, resolve, relative, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ensureAcceptedEula, ensureUnacceptedEula } from './eula.js';
 
@@ -348,17 +348,19 @@ export async function copyPlugins(profileName, sourceDir, {
     const pluginsDir = join(getInstanceDir(rootDir, profileName, targetId), 'plugins');
     mkdirSync(pluginsDir, { recursive: true });
     for (const jar of jars) {
-      const dest = join(pluginsDir, jar.split('/').pop());
+      // basename() y no split('/'): en Windows la ruta del JAR usa '\' y el
+      // split no encontraba separador, pegando la ruta absoluta al destino.
+      const dest = join(pluginsDir, basename(jar));
       assertInside(pluginsDir, dest);
       if (!existsSync(dest)) {
         copyFileSync(jar, dest);
-        summary.copied.push(`${targetId}/${dest.split('/').pop()}`);
+        summary.copied.push(`${targetId}/${basename(dest)}`);
         continue;
       }
       const same = (await sha256File(jar)) === (await sha256File(dest));
       const key = targetId === 'all' ? 'x' : null;
-      if (same) summary.skippedIdentical.push(`${targetId}/${dest.split('/').pop()}`);
-      else summary.skippedDifferentVersion.push(`${targetId}/${dest.split('/').pop()}`);
+      if (same) summary.skippedIdentical.push(`${targetId}/${basename(dest)}`);
+      else summary.skippedDifferentVersion.push(`${targetId}/${basename(dest)}`);
       void key;
     }
   }
