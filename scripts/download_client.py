@@ -8,8 +8,7 @@ Variantes:
   v188  EaglercraftX 1.8.8 JS (la de las redes del centro). Hash fijado: si no
         coincide, no se instala nada. Se prepara con __IES_CRAFT_OPTS__.
   v262  Eaglercraft 26.2 (zeus), ~57 MB. Se sirve tal cual (menú propio): NO
-        entra en los Paper 1.8.8. Su hash se imprime; fija EAGLER_262_SHA256
-        en el entorno para exigirlo en descargas posteriores.
+        entra en los Paper 1.8.8. Hash fijado (fc4acefb…, el del nombre oficial).
 
 También acepta --zip RUTA para instalar desde un ZIP ya descargado (útil si
 el centro bloquea el CDN), p. ej.:
@@ -39,8 +38,9 @@ VARIANTS = {
     "v262": {
         "label": "Eaglercraft 26.2 (zeus)",
         "url": "https://cdn.eaglercraft.net/objects/dl/26.2/eaglercraft-26.2-fc4acefb.zip",
-        "sha256": None,
-        "env_sha256": "EAGLER_262_SHA256",
+        # Verificado en la descarga oficial (el nombre fc4acefb es su prefijo).
+        "sha256": "fc4acefba9a8290ca8783ed9373f433709394e4e6c74e1f19d28346fc25a8ddf",
+        "env_sha256": None,
         "output": ROOT / "public" / "client" / "v262" / "index.html",
         "prepare": False,
     },
@@ -56,6 +56,36 @@ def fetch_payload(variant: dict, zip_path: str | None) -> bytes:
     })
     with urllib.request.urlopen(request, timeout=180) as response:
         return response.read()
+
+
+def select_client_html(archive: zipfile.ZipFile) -> bytes:
+    """El ZIP de la 26.2 trae varios HTML: se elige el cliente (opciones
+    EaglercraftX, título y tamaño), no el auxiliar readme/servidor."""
+    import re
+    names = [name for name in archive.namelist()
+             if name.lower().endswith(".html") and not name.endswith("/")]
+    if not names:
+        raise SystemExit("El ZIP no contiene ningún HTML.")
+    if len(names) == 1:
+        return archive.read(names[0])
+    best = None
+    for name in names:
+        data = archive.read(name)
+        text = data.decode("utf-8", "ignore").lower()
+        score = 0
+        if "eaglercraftxopts" in text:
+            score += 40
+        if "launch options" in text:
+            score += 20
+        if "<title>eaglercraft" in text:
+            score += 10
+        if re.search(r"readme|how.to|instructions|server|installer", name.lower()):
+            score -= 30
+        key = (score, len(data))
+        if best is None or key > best[0]:
+            best = (key, name, data)
+    print(f"El ZIP trae {len(names)} HTML; se instala como cliente: {best[1]}")
+    return best[2]
 
 
 def main() -> None:
@@ -80,10 +110,7 @@ def main() -> None:
         print("Guárdalo: EAGLER_262_SHA256=<hash> para exigirlo la próxima vez.")
 
     with zipfile.ZipFile(io.BytesIO(payload)) as archive:
-        names = [name for name in archive.namelist() if name.lower().endswith(".html")]
-        if len(names) != 1:
-            raise SystemExit(f"Se esperaba un HTML y se encontraron {len(names)}.")
-        html = archive.read(names[0])
+        html = select_client_html(archive)
 
     output = variant["output"]
     output.parent.mkdir(parents=True, exist_ok=True)

@@ -5,8 +5,8 @@
 //
 // v188: EaglercraftX 1.8.8 JS con los gateways del centro (hash fijado; se
 //       prepara con scripts/prepare_client.py, que busca python3/python/py).
-// v262: Eaglercraft 26.2 (zeus, ~57 MB), tal cual, sin Python. Su SHA-256 se
-//       imprime; exige el tuyo con --sha256 o la variable EAGLER_262_SHA256.
+// v262: Eaglercraft 26.2 (zeus, ~57 MB), tal cual, sin Python. SHA-256 fijado
+//       (fc4acefb…, verificado contra la descarga oficial); --sha256 lo exige otro.
 // --zip instala desde un ZIP ya descargado (si el centro bloquea el CDN).
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -29,8 +29,9 @@ export const VARIANTS = {
   v262: {
     label: 'Eaglercraft 26.2 (zeus)',
     url: 'https://cdn.eaglercraft.net/objects/dl/26.2/eaglercraft-26.2-fc4acefb.zip',
-    pinnedSha256: null,
-    envSha256: 'EAGLER_262_SHA256',
+    // Verificado en la descarga oficial (el nombre fc4acefb es su prefijo).
+    pinnedSha256: 'fc4acefba9a8290ca8783ed9373f433709394e4e6c74e1f19d28346fc25a8ddf',
+    envSha256: null,
     output: path.join(ROOT, 'public', 'client', 'v262', 'index.html'),
     prepare: false
   }
@@ -48,13 +49,39 @@ export function expectedSha256(variant, { cliSha256 = null, env = process.env } 
   return null;
 }
 
-export function extractSingleHtml(zipBuffer) {
+// El ZIP oficial de la 26.2 trae más de un HTML (cliente + algún auxiliar).
+// Se elige el que parece el cliente: opciones de lanzamiento EaglercraftX,
+// título Eaglercraft y tamaño; se penalizan readme/servidor/instalador.
+export function selectClientHtml(zipBuffer) {
   const zip = new AdmZip(zipBuffer);
-  const htmlEntries = zip.getEntries().filter((entry) => entry.entryName.toLowerCase().endsWith('.html'));
-  if (htmlEntries.length !== 1) {
-    throw new Error(`Se esperaba un HTML y se encontraron ${htmlEntries.length}.`);
+  const entries = zip.getEntries()
+    .filter((entry) => !entry.isDirectory && entry.entryName.toLowerCase().endsWith('.html'));
+  if (entries.length === 0) throw new Error('El ZIP no contiene ningún HTML.');
+  if (entries.length === 1) {
+    return { name: entries[0].entryName, data: entries[0].getData(), count: 1 };
   }
-  return htmlEntries[0].getData();
+  const scored = entries.map((entry) => {
+    const data = entry.getData();
+    const text = data.toString('utf8').toLowerCase();
+    const name = entry.entryName.toLowerCase();
+    let score = 0;
+    if (text.includes('eaglercraftxopts')) score += 40;
+    if (text.includes('launch options')) score += 20;
+    if (text.includes('<title>eaglercraft')) score += 10;
+    if (/(readme|how.to|instructions|server|installer)/.test(name)) score -= 30;
+    return { name: entry.entryName, data, score, count: entries.length };
+  });
+  scored.sort((a, b) => (b.score - a.score) || (b.data.length - a.data.length));
+  return scored[0];
+}
+
+export function extractClientHtml(zipBuffer) {
+  return selectClientHtml(zipBuffer).data;
+}
+
+// Compatibilidad: ahora elige el cliente aunque el ZIP traiga varios HTML.
+export function extractSingleHtml(zipBuffer) {
+  return extractClientHtml(zipBuffer);
 }
 
 function parseArgs(argv) {
@@ -118,7 +145,11 @@ export async function main(argv = process.argv.slice(2)) {
     console.log('Guárdalo: EAGLER_262_SHA256=<hash> o --sha256 <hash> para exigirlo la próxima vez.');
   }
 
-  const html = extractSingleHtml(payload);
+  const selected = selectClientHtml(payload);
+  const html = selected.data;
+  if (selected.count > 1) {
+    console.log(`El ZIP trae ${selected.count} HTML; se instala como cliente: ${selected.name}`);
+  }
   const output = variant.output;
   fs.mkdirSync(path.dirname(output), { recursive: true });
   if (variant.prepare) {

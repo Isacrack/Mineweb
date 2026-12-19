@@ -4,7 +4,9 @@ import AdmZip from 'adm-zip';
 import {
   VARIANTS,
   expectedSha256,
+  extractClientHtml,
   extractSingleHtml,
+  selectClientHtml,
   sha256Hex
 } from '../scripts/download-client.js';
 
@@ -26,18 +28,25 @@ test('extractSingleHtml devuelve el único HTML del ZIP (con subcarpetas)', () =
   assert.equal(extractSingleHtml(payload).toString('utf8'), '<html>zeus</html>');
 });
 
-test('extractSingleHtml rechaza ZIP sin HTML o con varios HTML', () => {
-  assert.throws(() => extractSingleHtml(zipWith({ 'a.txt': 'x' })), /Se esperaba un HTML/);
-  assert.throws(
-    () => extractSingleHtml(zipWith({ 'a.html': 'x', 'b.html': 'y' })),
-    /Se esperaba un HTML/
-  );
+test('sin HTML se rechaza; con varios se elige el cliente, no el auxiliar', () => {
+  assert.throws(() => extractClientHtml(zipWith({ 'a.txt': 'x' })), /no contiene ningún HTML/);
+
+  // El ZIP real de la 26.2 trae 2 HTML: cliente + auxiliar (readme/servidor).
+  const payload = zipWith({
+    'README.html': '<title>Cómo montar el servidor</title><p>Descarga el instalador del servidor…</p>',
+    'eaglercraft-26.2.html': '<script>// launch options\nwindow.eaglercraftXOpts = {};</script>'
+  });
+  const selected = selectClientHtml(payload);
+  assert.equal(selected.name, 'eaglercraft-26.2.html');
+  assert.equal(selected.count, 2);
+  assert.ok(extractSingleHtml(payload).toString('utf8').includes('eaglercraftXOpts'));
 });
 
-test('la 1.8.8 tiene hash fijado y la 26.2 acepta hash por CLI o entorno', () => {
+test('ambas variantes tienen hash fijado; --sha256 explícito manda', () => {
   assert.equal(expectedSha256(VARIANTS.v188), VARIANTS.v188.pinnedSha256);
-  assert.equal(expectedSha256(VARIANTS.v262), null);
-  assert.equal(expectedSha256(VARIANTS.v262, { env: { EAGLER_262_SHA256: ' ABC123 ' } }), 'abc123');
+  assert.equal(VARIANTS.v262.pinnedSha256.length, 64);
+  assert.ok(VARIANTS.v262.pinnedSha256.startsWith('fc4acefb'));
+  assert.equal(expectedSha256(VARIANTS.v262), VARIANTS.v262.pinnedSha256);
   assert.equal(expectedSha256(VARIANTS.v262, { cliSha256: 'DEF456' }), 'def456');
   assert.equal(expectedSha256(VARIANTS.v188, { cliSha256: 'DEF456' }), 'def456');
 });
