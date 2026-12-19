@@ -11,9 +11,7 @@ Nginx del centro
         ▼
 Portal Node.js :3000  ─── sirve web, cliente y API
         │
-        ├── /gateway/lobby         → ws://127.0.0.1:8081
-        ├── /gateway/supervivencia → ws://127.0.0.1:8082
-        └── /gateway/creativa      → ws://127.0.0.1:8083
+        └── /gateway/supervivencia → ws://127.0.0.1:8082
                                       │
                                       ▼
                          Paper + EaglerXServer (privado)
@@ -23,7 +21,7 @@ Node **no traduce el protocolo Minecraft**: reenvía WebSocket a destinos fijos.
 
 ## 1. Preparar el servidor
 
-Usa una máquina Linux administrada por el centro, con Node.js 20+, Nginx, certificado TLS y recursos suficientes para los backends. Como punto de partida para pruebas, reserva 4 GB de RAM para tres instancias pequeñas; para un grupo grande, dimensiona y mide antes de ampliar.
+Usa una máquina Linux administrada por el centro, con Node.js 20+, Nginx, certificado TLS y recursos suficientes para los backends. Como punto de partida para pruebas, reserva 4 GB de RAM para una instancia pequeña; para un grupo grande, dimensiona y mide antes de ampliar.
 
 ```bash
 sudo mkdir -p /opt/ies-craft
@@ -95,7 +93,7 @@ Cuando todo funcione:
 ## 5. Cortafuegos y acceso
 
 - Expón únicamente `443/tcp` si el servicio es público.
-- No expongas `3000`, `8081`, `8082`, `8083` ni el puerto de Paper a Internet.
+- No expongas `3000` ni el `8082` de Paper a Internet.
 - Si solo se usa dentro del centro, limita el acceso a las VLAN y horarios autorizados.
 - No uses `ALLOW_NULL_ORIGIN=true` en producción.
 - `ENABLE_FRAME_PROTECTION=true` añade `X-Frame-Options: SAMEORIGIN`; actívalo solo si el portal no debe ser incrustado por otra plataforma.

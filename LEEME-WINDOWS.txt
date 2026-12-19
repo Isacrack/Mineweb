@@ -31,7 +31,7 @@ BACKENDS MINECRAFT Y PLUGINS
    Opción 2: preparar Paper 1.8.8 EXPERIMENTAL.
 4. Revisa SEGURIDAD.txt y server.properties en network/instances/<perfil>/<mundo>.
 5. Lee https://www.minecraft.net/en-us/eula.
-6. Opción 5 o 6 para iniciar los tres backends. No uses ambos perfiles a la vez.
+6. Opción 5 o 6 para iniciar Supervivencia. No uses ambos perfiles a la vez.
    CMD listará los mundos con eula=false y te lo preguntará. Escribe exactamente
    SI ACEPTO LA EULA solo si la has leído y la aceptas como responsable autorizado.
    Pulsa Enter o escribe otra cosa para cancelar: no se modifica ningún eula.txt.
@@ -52,8 +52,8 @@ PLUGINS DE SERVIDOR
 - La etiqueta 1.8.8 de Modrinth NO garantiza compatibilidad. Deben revisarse
   nombre/enlace, API Paper/Spigot, Java, dependencias, licencia y pruebas reales.
 
-Cada backend usa como máximo 1 GB por defecto; tres pueden necesitar 3 GB más
-Node, navegador y Windows. No expongas 8081-8083 a Internet. Para Chromebooks y
+El backend usa como máximo 1 GB por defecto, más
+Node, navegador y Windows. No expongas el puerto 8082 a Internet. Para Chromebooks y
 otros equipos hacen falta HTTPS/WSS y control de acceso del centro.
 
 Si CMD dice que la EULA no es reconocible, actualiza SERVIDORES-WINDOWS.bat y

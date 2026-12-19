@@ -21,16 +21,18 @@ const request = (host = 'play.ies.example', protocol = 'https') => ({
   headers: { host, 'x-forwarded-proto': protocol, 'x-forwarded-host': host }
 });
 
-test('la configuración de ejemplo es válida', () => {
-  assert.equal(validateConfig(copy()).servers.length, 3);
+test('la configuración de ejemplo es válida y solo trae Supervivencia', () => {
+  const config = validateConfig(copy());
+  assert.equal(config.servers.length, 1);
+  assert.equal(config.servers[0].id, 'supervivencia');
 });
 
 test('la dirección pública usa WSS y no filtra el upstream interno', () => {
   const config = copy();
   const server = config.servers[0];
-  assert.equal(getPublicAddress(request(), server), 'wss://play.ies.example/gateway/lobby');
+  assert.equal(getPublicAddress(request(), server), 'wss://play.ies.example/gateway/supervivencia');
   const publicServer = toPublicServer(request(), server);
-  assert.equal(publicServer.publicAddress, 'wss://play.ies.example/gateway/lobby');
+  assert.equal(publicServer.publicAddress, 'wss://play.ies.example/gateway/supervivencia');
   assert.equal('upstream' in publicServer, false);
   assert.equal(JSON.stringify(publicServer).includes('127.0.0.1'), false);
 });
@@ -44,7 +46,7 @@ test('el cliente aplica privacidad y conexión automática seleccionada', () => 
   assert.equal(options.allowServerRedirects, false);
   assert.equal(options.forceProfanityFilter, true);
   assert.equal(options.joinServer, 'wss://play.ies.example/gateway/supervivencia');
-  assert.equal(options.servers.length, 3);
+  assert.equal(options.servers.length, 1);
   assert.equal(buildClientOptions(request(), copy()).joinServer, undefined);
 });
 
@@ -64,12 +66,11 @@ test('serialización impide cerrar el script por datos maliciosos', () => {
 
 test('rechaza destinos HTTP, ids duplicados y rutas públicas incoherentes', () => {
   const badProtocol = copy();
-  badProtocol.servers[0].upstream = 'http://127.0.0.1:8081/';
+  badProtocol.servers[0].upstream = 'http://127.0.0.1:8082/';
   assert.throws(() => validateConfig(badProtocol), ConfigError);
 
   const duplicate = copy();
-  duplicate.servers[1].id = duplicate.servers[0].id;
-  duplicate.servers[1].publicPath = duplicate.servers[0].publicPath;
+  duplicate.servers.push(structuredClone(duplicate.servers[0]));
   assert.throws(() => validateConfig(duplicate), /duplicado/);
 
   const badPath = copy();

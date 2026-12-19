@@ -24,7 +24,7 @@ function help() {
 
 Uso:
   node scripts/server-setup.js --profile paper1122
-  node scripts/server-setup.js --profile paper188 --instance lobby
+  node scripts/server-setup.js --profile paper188 --instance supervivencia
   node scripts/server-setup.js --profile paper188 --plugins-only
   node scripts/server-setup.js --verify
   node scripts/server-setup.js --check
@@ -35,7 +35,7 @@ Perfiles:
 
 Opciones:
   --profile ID     Perfil para instalar o copiar plugins (default: paper1122)
-  --instance ID    Solo lobby, supervivencia o creativa
+  --instance ID    Solo supervivencia
   --output RUTA    Directorio de instancias (default: network/instances)
   --cache RUTA     Caché de descargas (default: network/.cache)
   --plugins-only   Copia JAR nuevos sin descargar ni sobrescribir la base
@@ -102,7 +102,7 @@ function selectProfile(manifest, id) {
       throw new SetupError(
         'La 26.2 (zeus) no tiene server Paper con plugins: EaglerXServer admite '
         + 'clientes 1.5.2/1.8/1.12.2 y la 26.2 usa otro protocolo. '
-        + 'Para tus tres redes usa paper1122 o paper188 con el cliente 1.8.8.'
+        + 'Para Supervivencia usa paper1122 o paper188 con el cliente 1.8.8.'
       );
     }
     throw new SetupError(`Perfil desconocido: ${id}. Usa paper1122 o paper188.`);
@@ -201,7 +201,7 @@ const SECURITY_TEXT = `REVISIÓN DE SEGURIDAD OBLIGATORIA
 - Revisa AuthMe y sus límites si están instalados. En el perfil 1.8.8 no se instala AuthMe automáticamente.
 - Añade solo jugadores autorizados: whitelist add NOMBRE
 - Prueba cada plugin en una copia aislada. Revisa licencia, dependencias, permisos, servicios externos y datos personales.
-- Haz copias de mundos y bases de datos antes de actualizar. No uses los puertos 8081-8083 en dos perfiles a la vez.
+- Haz copias de mundos y bases de datos antes de actualizar. No uses el puerto 8082 en dos perfiles a la vez.
 `;
 
 async function writeNew(file, content, mode) {

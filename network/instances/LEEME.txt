@@ -1,7 +1,7 @@
 Las instalaciones se generan aquí con scripts/server-setup.js o SERVIDORES-WINDOWS.bat.
 
 Estructura:
-  paper1122/lobby, supervivencia, creativa
-  paper188/lobby, supervivencia, creativa
+  paper1122/supervivencia
+  paper188/supervivencia
 
 No ejecutes ambos perfiles a la vez: usan los mismos puertos. Este directorio y network/.cache no se incluyen con datos generados en el ZIP distribuible.
