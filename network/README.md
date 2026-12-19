@@ -37,6 +37,16 @@ Si te dan una dirección y el cliente no conecta a través del portal, puede est
 
 Sin esa autorización, la 26.2 sigue funcionando en modo individual («Un jugador») dentro del navegador.
 
+### LAN en la 26.2: mundos compartidos, no el Paper de Supervivencia
+
+La 26.2 no entra en el Paper de este proyecto, pero su cliente sí puede compartir un mundo con otros dispositivos de tu red mediante su función de **mundo compartido** (señalización por un relay conocido y tráfico WebRTC entre navegadores):
+
+1. Anfitrión, en la pestaña **26.2**: «Un jugador» → abre o crea un mundo → pausa → **Invite / Start Shared World**. Si está en tu misma WiFi, déjalo no oculto para que salga en la lista LAN, o comparte el código directamente.
+2. Invitado, también en **26.2**: **Multijugador → Direct Connect → Join Shared World** y escribe el código.
+3. Los dos deben tener el **mismo relay** en «Network Settings» del cliente; si no coinciden, no se encuentran.
+
+Para que esto funcione a través del portal, la ruta del cliente 26.2 (`/client/v262/`) autoriza en su CSP los relays conocidos de mundos compartidos (`relay.lax1dude.net`, `relay.deev.is`, `relay.shhnowisnottheti.me`, `relay.eaglercraft.net`, `relay.rohita.workers.dev`, `relay.webmc.xyz`, `relay.webmc.fun`); la ruta 1.8.8 no los incluye y sigue limitada al gateway/destinos configurados. Ten en cuenta que el relay es un servicio externo: hace falta salida a Internet hacia ese relay aunque los jugadores estén en la misma red, y ese mundo compartido es independiente de Supervivencia (mundo, jugadores e inventario no son los de Paper).
+
 Una etiqueta «1.8.8» en Modrinth **no garantiza compatibilidad**. Un plugin escrito solo para la API 1.8.8 puede fallar en Paper 1.12.2, y uno para 1.12.2 no pertenece al perfil nativo 1.8.8. Comprueba siempre:
 
 - loader **Paper/Spigot/Bukkit**, no solo Forge/Fabric ni BungeeCord/Velocity;
