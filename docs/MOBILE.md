@@ -57,6 +57,22 @@ Jugar:  http://192.168.1.42:3000/play
 - Los archivos servidos son la copia de `public/` sincronizada en `assets/web` al compilar (en CI lo hace el workflow; en local, `sh scripts/sync-android-assets.sh`, ignorado por git).
 - Alcance: portal + demo + estado «sin conexión» de los backends. El multijugador real con cliente EaglercraftX y los tres mundos Paper necesita el portal del PC/VPS (gateway en `/ws/...`); el modo del teléfono no sustituye eso, pero permite «montar el servidor» y jugar la demo en clase sin ningún PC.
 
+### ¿Por qué en el móvil solo sale la demo 2D? Qué hace falta para Eaglercraft multijugador
+
+Si en el móvil `/play` abre la **demo 2D** en vez del juego de Eaglercraft, casi siempre es una de estas dos cosas:
+
+- El portal que estás mirando está servido **desde el propio teléfono** (modo «Servidor en este móvil» de la APK o Termux). Ahí nunca hay cliente original: la APK no lo incluye (no cabe en git ni en la APK) y ese modo es **solo portal + demo a propósito**. `/play` lo avisa con un banner propio.
+- El cliente original **no está instalado en el PC/VPS** que sirve el portal (falta el paso 1 de «Activar el multijugador real» del README).
+
+Para jugar a **Eaglercraft multijugador desde el móvil** hacen falta las cuatro piezas, todas en el PC/VPS (el móvil solo pone el navegador/WebView):
+
+1. **Cliente original instalado en el servidor**: en el PC/VPS, `npm run download:client:wasm` y, para móviles/WebViews antiguos, también `npm run download:client:js`. Queda en `public/client/wasm|js/` y el portal lo sirve en `/client/`. Reinicia el portal.
+2. **Backend arrancado**: Paper + EaglerXServer corriendo en ese PC (`npm run setup:backends` + scripts de arranque, con Java). Sin backend, el cliente abre pero Multijugador no conecta. Cada mundo es un proceso Paper (Lobby/Supervivencia/Creativa).
+3. **Abrir en el móvil la dirección del PC**, no la del teléfono: `http://IP-del-PC:3000/play` (en la APK: menú «Cambiar servidor»). Si el portal va por HTTPS, la dirección del servidor dentro del juego debe ser `wss://…` (el navegador bloquea `ws://` desde HTTPS).
+4. **Dentro del juego**: Multijugador → Añadir servidor → pega la dirección que muestra la página `/play` (p. ej. `ws://192.168.x.x:3000/ws/lobby`).
+
+Notas de móvil: la build **WASM-GC** necesita un Chromium/WebView reciente y bastante RAM; `/play` detecta si tu WebView soporta WASM-GC y, si no, baja solo a la variante **JS** (más lenta, pero arranca en casi todo). Mantén actualizado «Android System WebView»/Chrome para mejores resultados. La demo 2D sigue ahí para móviles flojos o sin red.
+
 ## 3. «Hacer el server desde ahí»: Termux en el teléfono
 
 Si quieres que el **portal** lo sirva el propio móvil:
