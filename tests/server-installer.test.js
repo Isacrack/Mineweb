@@ -131,7 +131,8 @@ test('los arrancadores exigen confirmación EULA y leen UTF-8/UTF-16 sin activar
   assert.ok(launcher.includes('if "%OP%"=="12" goto eula188'));
   assert.ok(launcher.includes('if "%OP%"=="13" goto start262'));
   assert.ok(launcher.includes('if "%OP%"=="14" goto bridge262'));
-  assert.ok(launcher.includes('if "%OP%"=="15" goto prep262'));
+  assert.ok(launcher.includes('if "%OP%"=="10" goto prep262'));
+  assert.ok(launcher.includes('10. Preparar servidor 26.2'));
   assert.ok(launcher.includes(':start262'));
   assert.ok(launcher.includes(':bridge262'));
   assert.ok(launcher.includes(':prep262'));
