@@ -39,6 +39,8 @@ LAN de confianza.
 
 ## Puesta en marcha (PC servidor, Windows)
 
+En Windows puedes hacerlo desde el menú de `SERVIDORES-WINDOWS.bat`: opción **15** (descargar lo que falte), **13** (Paper 26.2) y **14** (puente). Los pasos siguientes son el equivalente manual.
+
 1. **Descarga el jar de Paper 26.2** en `server262/server.jar` (en el ZIP completo de Releases ya viene descargado: salta este paso; desde git, desde la raíz del repo):
 
    ```cmd

@@ -25,6 +25,9 @@ echo  8. Abrir carpetas para plugins
 echo  9. Iniciar solamente el portal web
 echo  11. Activar EULA en mundos 1.12.2 (con confirmacion)
 echo  12. Activar EULA en mundos 1.8.8 (con confirmacion)
+echo  13. Iniciar servidor 26.2 (Paper 26.2, Java 25)
+echo  14. Iniciar puente 26.2 (dejar abierto en su ventana)
+echo  15. Comprobar/descargar lo que falte de la 26.2 (cliente y Paper)
 echo  0. Salir
 echo.
 echo No ejecutes 1.12.2 y 1.8.8 a la vez: comparten el puerto 8082.
@@ -42,6 +45,9 @@ if "%OP%"=="8" goto pluginfolders
 if "%OP%"=="9" goto portal
 if "%OP%"=="11" goto eula1122
 if "%OP%"=="12" goto eula188
+if "%OP%"=="13" goto start262
+if "%OP%"=="14" goto bridge262
+if "%OP%"=="15" goto prep262
 if "%OP%"=="0" exit /b 0
 goto invalid
 
@@ -121,6 +127,56 @@ goto menu
 :portal
 call INICIAR-WINDOWS.bat
 goto menu
+
+:start262
+if not exist "server262\server.jar" (
+  echo Falta server262\server.jar. Elige primero la opcion 15 para descargarlo.
+  pause
+  goto menu
+)
+if not defined IES_CRAFT_JAVA (
+  for /d %%D in ("C:\Program Files\Eclipse Adoptium\jdk-25*-hotspot") do if exist "%%D\bin\java.exe" set "IES_CRAFT_JAVA=%%D\bin\java.exe"
+)
+echo Iniciando Paper 26.2 en su propia ventana. Necesita Java 25: si tu java no lo es, define IES_CRAFT_JAVA en esta ventana antes de ejecutar este menu.
+echo En el juego, pestana 26.2, se anade como ws://IP-del-PC:8081 cuando el puente este abierto (opcion 14).
+start "IES Craft - Paper 26.2" /D "%CD%\server262" cmd /k start.bat
+pause
+goto menu
+
+:bridge262
+if not exist "bridge262\bridge.js" (
+  echo Falta bridge262\bridge.js en esta carpeta.
+  pause
+  goto menu
+)
+echo Iniciando el puente 26.2 en su propia ventana. Dejalo abierto mientras se juegue.
+start "IES Craft - Puente 26.2" /D "%CD%\bridge262" cmd /k start-bridge.bat
+pause
+goto menu
+
+:prep262
+if exist "public\client\v262\index.html" goto haveclient262
+echo Descargando el cliente 26.2, zeus, unos 57 MB...
+call node scripts\download-client.js --variant v262
+if errorlevel 1 (
+  echo No se pudo descargar el cliente 26.2. Revisa tu conexion o el error de arriba y prueba de nuevo.
+  pause
+  goto menu
+)
+:haveclient262
+if exist "server262\server.jar" goto havepaper262
+echo Descargando Paper 26.2, build estable con hash verificado...
+call node scripts\download-paper262.js
+if errorlevel 1 (
+  echo No se pudo descargar Paper 26.2. Revisa tu conexion y prueba de nuevo.
+  pause
+  goto menu
+)
+:havepaper262
+echo Cliente 26.2 y Paper 26.2 instalados. Arranca el servidor con la opcion 13 y el puente con la 14.
+pause
+goto menu
+
 
 :askprofile
 set "PROFILE=%~1"
