@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateConfig, getPublicConfig, isOriginAllowed, loadConfig } from '../src/config.js';
+import { validateConfig, getPublicConfig, isOriginAllowed, loadConfig, normalizePreferredMode } from '../src/config.js';
 
 function baseConfig() {
   return {
@@ -50,6 +50,27 @@ test('getPublicConfig no filtra upstream internos', () => {
   assert.ok(!serialized.includes('8081'));
   assert.equal(pub.servers[0].publicPath, '/ws/lobby');
   assert.equal(pub.clientInstalled, true);
+});
+
+test('preferredMode: normaliza wasm/js/v262 y lee QUENQ_DEFAULT_MODE (menú del .bat)', () => {
+  assert.equal(normalizePreferredMode('wasm'), 'wasm');
+  assert.equal(normalizePreferredMode(' V262 '), 'v262');
+  assert.equal(normalizePreferredMode('1.8.8'), null);
+  assert.equal(normalizePreferredMode(undefined), null);
+  const config = validateConfig(baseConfig());
+  const prev = process.env.QUENQ_DEFAULT_MODE;
+  try {
+    delete process.env.QUENQ_DEFAULT_MODE;
+    assert.equal(getPublicConfig(config).preferredMode, null);
+    process.env.QUENQ_DEFAULT_MODE = 'v262';
+    assert.equal(getPublicConfig(config).preferredMode, 'v262');
+    assert.equal(getPublicConfig(config, { preferredMode: 'js' }).preferredMode, 'js', 'el parámetro explícito manda');
+    process.env.QUENQ_DEFAULT_MODE = 'basura';
+    assert.equal(getPublicConfig(config).preferredMode, null);
+  } finally {
+    if (prev === undefined) delete process.env.QUENQ_DEFAULT_MODE;
+    else process.env.QUENQ_DEFAULT_MODE = prev;
+  }
 });
 
 test('isOriginAllowed: mismo host sí, otro origen no, patrón *.dominio sí', () => {

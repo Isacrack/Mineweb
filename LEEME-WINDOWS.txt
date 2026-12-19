@@ -45,7 +45,10 @@ PASOS EN ORDEN (en este PC)
 ---------------------------
 1. Portal (la pagina web y el juego en el navegador):
    Doble clic en INICIAR-WINDOWS.bat (la primera vez instala las
-   dependencias con npm ci). La ventana CMD imprime tu IP local:
+   dependencias con npm ci). Te preguntara que version de Minecraft
+   quieres jugar: 1 = 1.8.8 (multijugador), 2 = 26.2 (en solitario),
+   3 = ninguna ahora. Segun elijas prepara ese cliente si falta y lo
+   deja como pestana por defecto en /play. La ventana CMD imprime tu IP local:
        Pagina: http://192.168.1.42:3000/    Jugar: http://192.168.1.42:3000/play
    En otros PC/moviles de tu red abre esa direccion /play.
    Si Windows pregunta por el firewall, permite Node.js en redes privadas.

@@ -8,6 +8,7 @@ Portal web en español para jugar a **Minecraft (EaglercraftX 1.8.8) en el naveg
 
 - **Portal** responsive (Node ≥ 20, una sola dependencia: `ws`) con identidad editable, tarjetas de servidores con estado TCP real, normas de clase y ayuda.
 - **Lanzador** en `/play` estilo QuenQ: cuenta atrás de 5, pestañas WASM-GC/JS/26.2 (preferencia guardada), selector de servidor, pantalla completa y compartir con enlace.
+- **Se puede jugar también en 26.2**: además del 1.8.8 (WASM-GC y JS, los de los mundos multijugador), `/play` tiene la pestaña **26.2 (zeus)** para jugar en solitario en el navegador. En Windows, `INICIAR-WINDOWS.bat` **pregunta qué versión de Minecraft quieres** al arrancar (1.8.8 o 26.2), prepara ese cliente si falta y lo deja como pestaña por defecto.
 - **Demo integrada jugable** (voxel 2D en canvas: moverse, saltar, romper/colocar bloques, controles táctiles y guardado en el navegador). Es sincera: no es Minecraft ni multijugador; existe para que `/play` funcione antes de instalar el cliente y los backends.
 - **Gateway WebSocket** (`src/gateway.js`) con allowlist (`/ws/lobby`, `/ws/supervivencia`, `/ws/creativa`), validación de `Origin`, límites globales y por IP, y reenvío binario. El navegador **nunca** recibe las direcciones internas de los backends.
 - **Instalador de backends** (`scripts/server-setup.js`) para dos perfiles, que descarga artefactos a una caché verificando **SHA-256** cuando el manifiesto fija hash, crea instancias en `network/instances/` y **nunca arranca Java** (la EULA se acepta automáticamente, ver abajo):
@@ -41,11 +42,11 @@ En el **PC que hace de servidor** (el tuyo), en este orden. Cada paso es un coma
 
 > ⚠️ **La carpeta correcta:** al descomprimir el ZIP de GitHub queda una carpeta dentro de otra, ambas llamadas `Quenq-server-main`. Trabaja en la de **dentro** (la que contiene `package.json`). Si `npm ci` se queja de que falta `package-lock.json` o `npm` dice «Could not read package.json», estás en la exterior: entra con `cd Quenq-server-main` y comprueba con `dir package.json`. (Doble clic en `INICIAR-WINDOWS.bat` no tiene este problema: el .bat entra solo.)
 
-1. **Instala el juego en el navegador** (una sola vez, ~13 MB): abre una terminal en la carpeta del proyecto y ejecuta `npm run download:client:wasm` y también `npm run download:client:js`. Deja el juego en `public/client/wasm/` y `public/client/js/`.
+1. **Instala el juego en el navegador** (una sola vez, ~13 MB): abre una terminal en la carpeta del proyecto y ejecuta `npm run download:client:wasm` y también `npm run download:client:js`. Deja el juego en `public/client/wasm/` y `public/client/js/`. *(Opcional: `npm run download:client:v262` instala también el cliente 26.2 zeus para su pestaña en solitario.)* En Windows, `INICIAR-WINDOWS.bat` hace este paso solo según la versión que elijas en su menú inicial.
 2. **Prepara los mundos** (una sola vez): `npm run setup:backends` — descarga Paper y el plugin EaglerXServer con su verificación de hashes y crea los 3 mundos (Lobby, Supervivencia, Creativa). No arranca nada todavía.
 3. **Arranca los mundos** (cada vez que quieras jugar con amigos): los scripts `start.bat`/`start.sh` de cada carpeta `network/instances/paper1122/<mundo>/` (o el menú de `SERVIDORES-WINDOWS.bat`). Necesitas **Java** instalado en el PC. Déjalos corriendo.
-4. **Arranca el portal**: `npm start` (o doble clic en `INICIAR-WINDOWS.bat`). La ventana imprime la dirección para jugar.
-5. **A jugar**: en cualquier navegador de la red (PC o móvil), abre `http://IP-del-PC:3000/play`, elige la pestaña **WASM-GC** o **JS**, y dentro del juego ve a **Multijugador → Añadir servidor** y pega la dirección que muestra la página (p. ej. `ws://192.168.x.x:3000/ws/lobby`).
+4. **Arranca el portal**: `npm start` (o doble clic en `INICIAR-WINDOWS.bat`, que primero te pregunta qué versión de Minecraft quieres —1.8.8 o 26.2—, prepara ese cliente si falta y lo deja por defecto en `/play`). La ventana imprime la dirección para jugar.
+5. **A jugar**: en cualquier navegador de la red (PC o móvil), abre `http://IP-del-PC:3000/play`, elige la pestaña **WASM-GC**, **JS** (1.8.8, multijugador) o **26.2** (zeus, en solitario), y dentro del juego ve a **Multijugador → Añadir servidor** y pega la dirección que muestra la página (p. ej. `ws://192.168.x.x:3000/ws/lobby`).
 
 Si te sale la **demo 2D** en vez de Minecraft, es que falta el paso 1 (o estás mirando el portal servido desde un teléfono: ahí solo hay demo, ver [`docs/MOBILE.md`](docs/MOBILE.md)). Si el juego abre pero Multijugador no conecta, falta el paso 3 (mundos apagados) o la dirección del paso 5 está mal copiada.
 
@@ -69,6 +70,7 @@ Este repo no versiona el cliente (tamaño y licencias). Si la raíz del proyecto
 ```bash
 npm run download:client:wasm   # EaglercraftX 1.8.8 WASM-GC (pestaña por defecto, alto rendimiento)
 npm run download:client:js     # EaglercraftX 1.8.8 JS (compatibilidad, equipos antiguos)
+npm run download:client:v262   # Eaglercraft 26.2 (zeus, en solitario; ~57 MB)
 # equivalente: npm run download:client -- --preset wasm
 # o tu propio HTML/ZIP: npm run download:client -- --url https://TU-ORIGEN/cliente.zip --sha256 <HASH>
 ```
