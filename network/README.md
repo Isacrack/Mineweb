@@ -187,6 +187,14 @@ Pinggy, en su plan gratis (sin cuenta ni tarjeta), usa el SSH que Windows 10/11 
    En Windows usa `127.0.0.1` en vez de `localhost` (fallo conocido del cliente SSH de Windows, según Pinggy). La primera vez pregunta por la huella del servidor: escribe `yes` solo si coincide con la oficial de Pinggy, `SHA256:nFd5rfJMGuZXvfeRzJ/BtT3TfksAxTWMajcrHRcI7AM`. Cuando pida contraseña, pulsa Enter o escribe cualquier texto; no hay contraseña real.
 3. Pinggy imprime una URL pública `https://….pinggy…`. Pásasela solo a quien quieras que entre; ahí abre el portal y, para jugar, entra en `/play`. Mantén abiertas las dos ventanas (portal y túnel): si cierras cualquiera, la dirección deja de funcionar. Para cerrar el túnel, Ctrl+C en su ventana.
 
+### Y el servidor 26.2: ¿qué IP pongo en el juego?
+
+El túnel de arriba solo lleva el portal (puerto **3000**). El servidor 26.2 propio escucha el puerto **8081** (el puente) y la dirección a poner en Multijugador depende de dónde esté quien entra:
+
+- **En el mismo PC:** `ws://localhost:8081` (y el portal abierto en `http://localhost:3000`).
+- **En tu misma WiFi/red:** la IP local del PC, `ws://192.168.x.x:8081`. La ves al arrancar el portal (la dirección `http://192.168…:3000` que imprime) o con `ipconfig` en CMD (campo «Dirección IPv4» del adaptador Wi-Fi). Abre el portal con esa misma IP (`http://192.168…:3000/play`) y, si Windows pregunta por el firewall para Node, permite redes privadas.
+- **Desde fuera de tu casa:** hace falta un **segundo túnel solo para el 8081** (el del portal no lleva el juego) o reenviar el puerto 8081 en el router hacia el PC, si tu conexión no tiene CGNAT. Con Pinggy: otro CMD con `ssh -p 443 -R0:127.0.0.1:8081 free@a.pinggy.io`; Pinggy imprime una dirección `tcp://…:puerto` y en el juego se pone `ws://` + ese host y puerto. La CSP de la página 26.2 ya autoriza cualquier dirección `ws/wss` para el puente, así que da igual que la del portal y la del juego no coincidan.
+
 Límites y seguridad del plan gratis:
 
 - Cada túnel dura 60 minutos y cada arranque da una URL nueva: si se corta, repite el paso 2 y comparte el enlace nuevo.

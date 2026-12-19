@@ -218,7 +218,11 @@ export function getZeusBridgeConnectSources(req) {
     const { hostname } = new URL(getRequestOrigin(req));
     const bare = hostname.replace(/^\[(.*)\]$/, '$1');
     const host = bare.includes(':') ? `[${bare}]` : bare;
-    return [`ws://${host}:${ZEUS_BRIDGE_WS_PORT}`, `wss://${host}:${ZEUS_BRIDGE_WSS_PORT}`];
+    // Además, cualquier host/puerto ws/wss: quien abre el portal por un túnel
+    // (Pinggy) usa para el juego la dirección del segundo túnel (otro host y
+    // puerto aleatorio), y quien entra por la IP pública no coincide con el
+    // host del portal. Estos comodines solo se añaden a la CSP de /client/v262/.
+    return [`ws://${host}:${ZEUS_BRIDGE_WS_PORT}`, `wss://${host}:${ZEUS_BRIDGE_WSS_PORT}`, 'ws://*:*', 'wss://*:*'];
   } catch {
     return [];
   }
