@@ -52,10 +52,12 @@ Instalar:
    primero: en **Mods** → selecciónalo → **Delete**. La 1.0.1 usa un id nuevo
    (`tnt_texturas`) para no arrastrar un registro roto.
 2. En la pestaña **26.2** de `/play`, menú principal del juego → **Mods** →
-   **Import mod** → elige `zeus-mods/tnt_texturas.zip` (con la 1.0.2 ya
-   instalada, reimportar el mismo id actualiza el mod; la versión actual es
-   la 1.0.2). (Alternativa: pega el contenido de `tnt_texturas.ZEUS1.txt` en
-   el cuadro de **Import pasted text**.)
+   **Import mod** → elige `zeus-mods/tnt_texturas.zip` (con una versión
+   anterior ya instalada, reimportar el mismo id actualiza el mod; la
+   versión actual es la 1.0.3). (Alternativa: pega el contenido de
+   `tnt_texturas.ZEUS1.txt` en el cuadro de **Import pasted text**.) Al
+   actualizar hay bloques nuevos, así que el paso 3 (recarga) es obligatorio
+   también aquí.
 3. Actívalo y **recarga la página** (Ctrl+F5). Esto es obligatorio: los
    bloques se registran cuando el juego arranca; sin recargar, el bloque
    nuevo no existe todavía. Hay que recargar también al activarlo/desactivarlo.
@@ -73,7 +75,7 @@ Si no aparece, comprueba en orden:
   (El botón **Reload** del menú de mods no basta: los bloques solo se
   registran al arrancar el juego, o sea con recarga de página.)
 - En **Mods** → «TNT con texturas» → **Log**: al cargar, el mod imprime
-  `TNT con texturas cargado: bloque tnt_texturas:tnt (...)`. Si ves
+  `TNT con texturas cargado: 10 tipos de TNT (...)`. Si ves
   `Failed to load` o un error, ese texto exacto es el diagnóstico.
 - Si el Log dice `… is new since the game started: reload the page to add
   it`, el registro ha ido bien pero el bloque se ha registrado con el juego
@@ -92,13 +94,25 @@ solo archivo, sin zip ni PNGs, textura de vainilla para todas las caras):
    no es tuyo en solitario, o falta la recarga de página). En ambos casos,
    pasa el contenido del **Log** de los dos mods y se corrige sobre eso.
 
-Comportamiento:
+Comportamiento (clic derecho sin agacharte; agachado + clic derecho no
+activa, para colocar bloques contra él):
 
-- **Clic derecho sin agacharte**: lo enciende (retira el bloque e invoca un TNT
-  primado real con mecha de 80 ticks, como el de vainilla).
-- **Agachado + clic derecho**: no enciende, para colocar bloques contra él.
-- **Receta**: la clásica del TNT de vainilla (5 de pólvora y 4 de arena en
-  damero). Romperlo normal lo devuelve como bloque, como el TNT de siempre.
+| Tipo | Id (`/give @s tnt_texturas:…`) | Al activarlo | Receta (5 pólvora + 4 de…) |
+| --- | --- | --- | --- |
+| TNT (texturas propias) | `tnt` | Explota con mecha de 80 ticks, como el de vainilla | arena |
+| TNT rapida | `tnt_rapida` | Mecha cortísima (15 ticks) | grava |
+| TNT lenta | `tnt_lenta` | Mecha larguísima (240 ticks) | arcilla |
+| TNT nuclear | `tnt_nuclear` | 27 TNT primados en cubo 3×3×3. ¡Lejos! | resto de netherita |
+| TNT incendiaria | `tnt_incendiaria` | Prende fuego alrededor y explota (mecha 40) | carga de fuego |
+| TNT de hielo | `tnt_hielo` | No explota: congela el agua cercana en hielo | hielo compacto |
+| TNT empapada | `tnt_empapada` | No explota: salpica y apaga el fuego cercano | esponja húmeda |
+| TNT flash | `tnt_flash` | No explota: ceguera para ti y brillo para lo cercano | polvo de glowstone |
+| TNT saltarina | `tnt_saltarina` | La TNT primada sale lanzada hacia arriba | bolas de slime |
+| TNT de fiesta | `tnt_fiesta` | No explota: corazones, llamas, salpicadura y sonido de fuegos artificiales | azúcar |
+
+Todas las recetas son el damero clásico `GSG/SGS/GSG` con `G` = pólvora y
+`S` = el material de la tabla. Romper cualquier bloque lo devuelve como
+bloque, como el TNT de siempre.
 
 Límites: los bloques de mods solo funcionan en **tus mundos** (un jugador o LAN
 abierta por ti); en un servidor ajeno el servidor no conoce el bloque y el mod
