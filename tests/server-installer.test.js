@@ -138,6 +138,8 @@ test('los arrancadores exigen confirmación EULA y leen UTF-8/UTF-16 sin activar
   assert.ok(launcher.includes(':prep262'));
   assert.ok(launcher.includes('server262\\server.jar'));
   assert.ok(launcher.includes('public\\client\\v262\\index.html'));
+  const start262 = await fsp.readFile(path.join(ROOT, 'server262', 'start.bat'), 'utf8');
+  assert.ok(start262.includes('^(version 26.2^) guardado como server.jar'));
   assert.ok(launcher.includes('ws://IP-del-PC:8081'));
   const block11 = launcher.split(':eula1122')[1]?.split(':eula188')[0] || '';
   const block12 = launcher.split(':eula188')[1]?.split(':verify')[0] || '';
