@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Descarga el cliente oficial enlazado por eaglercraft.com/downloads y verifica su hash.
+"""Alternativa en Python del instalador de clientes (el comando npm usa scripts/download-client.js).
+
+Descarga el cliente oficial enlazado por eaglercraft.com/downloads y verifica su hash.
+En Windows el comando NO es `python3` (no existe): usa `python` o `py -3`.
 
 Variantes:
   v188  EaglercraftX 1.8.8 JS (la de las redes del centro). Hash fijado: si no

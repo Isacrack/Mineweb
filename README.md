@@ -39,7 +39,7 @@ Si `npm ci` falla por la red, revisa el proxy autorizado; como alternativa puede
 
 ## Inicio manual
 
-Requisitos del portal: **Node.js 20 o superior**. Python 3 solo se usa para volver a descargar el cliente. Java 17+ y conexión de descarga autorizada son necesarios para preparar los backends.
+Requisitos del portal: **Node.js 20 o superior**. Los instaladores de cliente usan Node (`adm-zip`); solo regenerar la 1.8.8 necesita Python 3 para `prepare_client.py` (busca `python3`/`python`/`py`; en Windows `python3` no existe). Java 17+ y conexión de descarga autorizada son necesarios para preparar los backends.
 
 ```bash
 npm ci
@@ -116,7 +116,7 @@ Para la pestaña **26.2 (zeus)**, que no forma parte del repo (ocupa ~57 MB), in
 npm run client:update:v262
 ```
 
-Descarga el ZIP oficial, imprime su SHA-256 (guárdalo en `EAGLER_262_SHA256` para exigirlo en próximas descargas; si tu red bloquea el CDN, usa `python3 scripts/download_client.py --variant v262 --zip <ruta-del-zip>`), lo deja en `public/client/v262/index.html` y, tras reiniciar, la pestaña 26.2 se activa. Recuerda: la 26.2 tiene menú propio y **no** entra en los Paper 1.8.8 (Lobby/Supervivencia/Creativa van con la 1.8.8).
+Descarga el ZIP oficial con Node (sin Python), imprime su SHA-256 (guárdalo en `EAGLER_262_SHA256` para exigirlo en próximas descargas; si tu red bloquea el CDN, descarga el ZIP a mano y usa `npm run client:update:v262 -- --zip <ruta-del-zip>`), lo deja en `public/client/v262/index.html` y, tras reiniciar, la pestaña 26.2 se activa. Recuerda: la 26.2 tiene menú propio y **no** entra en los Paper 1.8.8 (Lobby/Supervivencia/Creativa van con la 1.8.8).
 
 Después reinicia Node. Consulta [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) antes de distribuir el paquete fuera del entorno autorizado del centro.
 
