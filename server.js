@@ -49,24 +49,65 @@ function zeusHtml() {
   }
   return clientV262Html;
 }
+function ownClientEntry(id, label, version, description, stateLabel) {
+  return {
+    id,
+    label,
+    version,
+    description,
+    stateLabel,
+    available: fs.existsSync(path.join(ROOT, 'public', 'client', id, 'index.html')),
+    path: `/client/${id}/`,
+    installCommand: `npm run client:update:${id}`,
+    kind: 'own'
+  };
+}
+
 const clientVariants = [
   {
     id: 'v188',
     label: '1.8.8 · IES Craft',
     version: config.client.version,
     description: 'El de tus redes: entra en Lobby, Supervivencia y Creativa.',
+    stateLabel: 'Tus redes del centro',
     available: true,
-    path: '/client/'
+    path: '/client/',
+    kind: 'portal'
   },
+  {
+    // La version «quenq-server»: el mismo cliente 1.8.8 de siempre, con todo
+    // ya conectado a tu servidor cuando eliges red (como la pestana 1.8.8),
+    // bajo ese nombre. No necesita archivo propio: reutiliza el cliente de
+    // public/client/index.html, asi que viene en el paquete tal cual y la
+    // APK lo ve igual (la APK abre este mismo portal).
+    id: 'quenq',
+    label: 'quenq-server',
+    version: config.client.version,
+    description: 'El clasico 1.8.8 de Quenq-server: entra solo en tu servidor del centro.',
+    stateLabel: 'entra solo en tu PC',
+    available: true,
+    path: '/client/',
+    installCommand: 'npm run client:update:v188',
+    kind: 'portal'
+  },
+  ownClientEntry('v152', '1.5.2', '1.5.2', 'El Eaglercraft original de lax1dude: menu propio, sin las redes del centro.', 'menú propio'),
+  ownClientEntry('v1122', '1.12.2', '1.12.2 (JS)', 'Eaglercraft 1.12.2 de PeytonPlayz585 (JS): menu propio; el build JS es lento.', 'menú propio'),
+  ownClientEntry('v1122w', '1.12.2 WASM-GC', '1.12.2-wasm', 'El 1.12.2 de PeytonPlayz585 en WebAssembly: rinde mejor donde esta soportado.', 'menú propio'),
+  ownClientEntry('v188w', '1.8.8 WASM-GC', '1.8.8-wasm', 'EaglercraftX 1.8.8 en WebAssembly: menu propio (no usa el gateway del centro).', 'menú propio'),
   {
     id: 'v262',
     label: '26.2',
     version: '26.2',
     description: 'Eaglercraft 26.2 (zeus): menú propio; no entra en los Paper 1.8.8.',
+    stateLabel: 'zeus · menú propio',
     available: fs.existsSync(clientV262Path),
     path: '/client/v262/',
-    installCommand: 'npm run client:update:v262'
-  }
+    installCommand: 'npm run client:update:v262',
+    kind: 'own'
+  },
+  ownClientEntry('g12111', 'Gaius 1.21.11', '1.21.11 (Gaius)', 'Cliente Gaius (TypeThe0ry) para servidores 1.21.11: menu propio, sin editor de perfil.', 'menú propio'),
+  ownClientEntry('g262', 'Gaius 26.2', '26.2 (Gaius)', 'Cliente Gaius para 26.2: alternativa al zeus; multijugador con relay/plugin Gaius.', 'menú propio'),
+  ownClientEntry('g263', 'Gaius 26.3', '26.3 (Gaius)', 'Cliente Gaius para Minecraft 26.3: menu propio con Edit Profile.', 'menú propio')
 ];
 
 // LAN al instante; la IP pública se rellena en segundo plano tras arrancar.
@@ -209,6 +250,32 @@ app.get(['/client/v262', '/client/v262/', '/client/v262/index.html'], (req, res,
     next(error);
   }
 });
+
+// Resto de clientes por version: un HTML autocontenido por carpeta en
+// public/client/<id>/index.html (se instalan con client:update:<id>).
+// CSP abierta como la del zeus (ws/wss a cualquier destino: relays y
+// servidores publicos de cada cliente).
+const staticClientIds = ['v152', 'v1122', 'v1122w', 'v188w', 'g12111', 'g262', 'g263'];
+for (const id of staticClientIds) {
+  app.get([`/client/${id}`, `/client/${id}/`, `/client/${id}/index.html`], (req, res, next) => {
+    const file = path.join(ROOT, 'public', 'client', id, 'index.html');
+    if (!fs.existsSync(file)) {
+      res.status(404).type('text/plain').send(
+        `Cliente ${id} no instalado en el servidor.\n`
+        + `En el PC del servidor ejecuta: npm run client:update:${id}\n`
+        + 'y reinicia con npm start. Mientras tanto, usa la versión 1.8.8, la quenq-server o la 26.2.'
+      );
+      return;
+    }
+    try {
+      setClientCSP(req, res, [...ZEUS_LAN_RELAY_ORIGINS, ...getZeusBridgeConnectSources(req)]);
+      res.set('Cache-Control', 'no-store');
+      res.sendFile(file);
+    } catch (error) {
+      next(error);
+    }
+  });
+}
 
 app.get('/', (req, res) => {
   setPortalCSP(res);

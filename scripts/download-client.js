@@ -1,12 +1,17 @@
 #!/usr/bin/env node
 // Descarga/instala un cliente oficial de eaglercraft.com/downloads con Node.
 //
-//   node scripts/download-client.js [--variant v188|v262] [--zip RUTA] [--sha256 HASH]
+//   node scripts/download-client.js [--variant v188|v262|v152|v188w|v1122|v1122w|g12111|g262|g263] [--zip RUTA] [--sha256 HASH]
 //
 // v188: EaglercraftX 1.8.8 JS con los gateways del centro (hash fijado; se
 //       prepara con scripts/prepare_client.py, que busca python3/python/py).
 // v262: Eaglercraft 26.2 (zeus, ~57 MB), tal cual, sin Python. SHA-256 fijado
 //       (fc4acefb…, verificado contra la descarga oficial); --sha256 lo exige otro.
+// v152/v188w/v1122/v1122w: builds oficiales de eaglercraft.com/downloads (un
+//       HTML por ZIP, SHA-256 fijado y verificado contra el CDN oficial).
+// g12111/g262/g263: cliente Gaius (TypeThe0ry), HTML directo sin ZIP; su
+//       upstream estaba caido al fijarlos (451/404), sin hash fijado: el
+//       script imprime el SHA-256 descargado para guardarlo con --sha256.
 // --zip instala desde un ZIP ya descargado (si el centro bloquea el CDN).
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -33,6 +38,65 @@ export const VARIANTS = {
     pinnedSha256: 'fc4acefba9a8290ca8783ed9373f433709394e4e6c74e1f19d28346fc25a8ddf',
     envSha256: null,
     output: path.join(ROOT, 'public', 'client', 'v262', 'index.html'),
+    prepare: false
+  },
+  v152: {
+    label: 'Eaglercraft 1.5.2 (original)',
+    url: 'https://cdn.eaglercraft.net/objects/dl/1.5.2/Eaglercraft_1.5.2-sp2.01_Offline.zip',
+    pinnedSha256: '85d77967522db1a6cb9a23911ce0d90c9674f4c7ee539e88ba06cc6fd1ed30bd',
+    envSha256: null,
+    output: path.join(ROOT, 'public', 'client', 'v152', 'index.html'),
+    prepare: false
+  },
+  v188w: {
+    label: 'EaglercraftX 1.8.8 (WASM-GC)',
+    url: 'https://cdn.eaglercraft.net/objects/dl/1.8.8-wasm/1.8.8-wasm-4f737b4a.zip',
+    pinnedSha256: '4f737b4a68a75b746423600b72730d14111483ab19495b3ffe13b571276dffbd',
+    envSha256: null,
+    output: path.join(ROOT, 'public', 'client', 'v188w', 'index.html'),
+    prepare: false
+  },
+  v1122: {
+    label: 'Eaglercraft 1.12.2 (JS, PeytonPlayz585)',
+    url: 'https://cdn.eaglercraft.net/objects/dl/1.12.2/1.12.2-8c509c77.zip',
+    pinnedSha256: '8c509c775eee5899fac308681cde523d2f2ab16d59d981ed975977ca433022cc',
+    envSha256: null,
+    output: path.join(ROOT, 'public', 'client', 'v1122', 'index.html'),
+    prepare: false
+  },
+  v1122w: {
+    label: 'Eaglercraft 1.12.2 (WASM-GC, PeytonPlayz585)',
+    url: 'https://cdn.eaglercraft.net/objects/dl/1.12.2-wasm/1.12.2-wasm-69d4729c.zip',
+    pinnedSha256: '69d4729cfd19fdf02ae2fd266472709e898a6fdbc16884bea8222d27ed81fb8b',
+    envSha256: null,
+    output: path.join(ROOT, 'public', 'client', 'v1122w', 'index.html'),
+    prepare: false
+  },
+  g12111: {
+    label: 'Gaius 1.21.11 (TypeThe0ry)',
+    url: 'https://typethe0ry.github.io/Gaius/Gaius-1.21.11.html',
+    pinnedSha256: null,
+    envSha256: 'GAIUS_12111_SHA256',
+    directHtml: true,
+    output: path.join(ROOT, 'public', 'client', 'g12111', 'index.html'),
+    prepare: false
+  },
+  g262: {
+    label: 'Gaius 26.2 (TypeThe0ry)',
+    url: 'https://github.com/TypeThe0ry/Gaius/releases/download/v0.3.0/Gaius-26.2.html',
+    pinnedSha256: null,
+    envSha256: 'GAIUS_262_SHA256',
+    directHtml: true,
+    output: path.join(ROOT, 'public', 'client', 'g262', 'index.html'),
+    prepare: false
+  },
+  g263: {
+    label: 'Gaius 26.3 (TypeThe0ry)',
+    url: 'https://github.com/TypeThe0ry/Gaius/releases/download/v0.3.0/Gaius-26.3.html',
+    pinnedSha256: null,
+    envSha256: 'GAIUS_263_SHA256',
+    directHtml: true,
+    output: path.join(ROOT, 'public', 'client', 'g263', 'index.html'),
     prepare: false
   }
 };
@@ -94,7 +158,7 @@ function parseArgs(argv) {
     else if (arg === '--help' || arg === '-h') args.help = true;
     else throw new Error(`Argumento no reconocido: ${arg}`);
   }
-  if (!VARIANTS[args.variant]) throw new Error(`Variante no válida: ${args.variant} (usa v188 o v262).`);
+  if (!VARIANTS[args.variant]) throw new Error(`Variante no válida: ${args.variant} (usa ${Object.keys(VARIANTS).join(', ')}).`);
   return args;
 }
 
@@ -130,7 +194,7 @@ function runPrepare(sourcePath, outputPath) {
 export async function main(argv = process.argv.slice(2)) {
   const args = parseArgs(argv);
   if (args.help) {
-    console.log('Uso: node scripts/download-client.js [--variant v188|v262] [--zip RUTA] [--sha256 HASH]');
+    console.log('Uso: node scripts/download-client.js [--variant v188|v262|v152|v188w|v1122|v1122w|g12111|g262|g263] [--zip RUTA] [--sha256 HASH]');
     return;
   }
   const variant = VARIANTS[args.variant];
@@ -141,11 +205,13 @@ export async function main(argv = process.argv.slice(2)) {
     throw new Error(`Hash inesperado: ${digest} (esperado ${expected}). No se instala el archivo.`);
   }
   if (!variant.pinnedSha256 && !args.sha256) {
-    console.log(`SHA-256 del ZIP: ${digest}`);
-    console.log('Guárdalo: EAGLER_262_SHA256=<hash> o --sha256 <hash> para exigirlo la próxima vez.');
+    console.log(`SHA-256 de la descarga: ${digest}`);
+    console.log('Guárdalo y pídelo con --sha256 <hash> la próxima vez si quieres exigirlo.');
   }
 
-  const selected = selectClientHtml(payload);
+  const selected = variant.directHtml
+    ? { name: path.basename(variant.output), count: 1, data: payload }
+    : selectClientHtml(payload);
   const html = selected.data;
   if (selected.count > 1) {
     console.log(`El ZIP trae ${selected.count} HTML; se instala como cliente: ${selected.name}`);

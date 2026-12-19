@@ -28,6 +28,7 @@ echo  11. Activar EULA en mundos 1.12.2 (con confirmacion)
 echo  12. Activar EULA en mundos 1.8.8 (con confirmacion)
 echo  13. Iniciar servidor 26.2 (Paper 26.2, Java 25)
 echo  14. Iniciar puente 26.2 (dejar abierto en su ventana)
+echo  15. Descargar todas las versiones extra del cliente (1.5.2, 1.12.2, WASM-GC, Gaius)
 echo  0. Salir
 echo.
 echo No ejecutes 1.12.2 y 1.8.8 a la vez: comparten el puerto 8082.
@@ -48,6 +49,7 @@ if "%OP%"=="11" goto eula1122
 if "%OP%"=="12" goto eula188
 if "%OP%"=="13" goto start262
 if "%OP%"=="14" goto bridge262
+if "%OP%"=="15" goto clientesextra
 if "%OP%"=="0" exit /b 0
 goto invalid
 
@@ -180,6 +182,31 @@ echo Arranca el servidor con la opcion 13 y el puente con la 14.
 pause
 goto menu
 
+
+:clientesextra
+echo Descargando las versiones extra del cliente, una por una...
+echo La 1.8.8, la quenq-server y la 26.2 ya vienen con el paquete; estas son las demas.
+call node scripts\download-client.js --variant v152
+if errorlevel 1 goto clientesextraerror
+call node scripts\download-client.js --variant v1122
+if errorlevel 1 goto clientesextraerror
+call node scripts\download-client.js --variant v1122w
+if errorlevel 1 goto clientesextraerror
+call node scripts\download-client.js --variant v188w
+if errorlevel 1 goto clientesextraerror
+call node scripts\download-client.js --variant g262
+if errorlevel 1 goto clientesextraerror
+call node scripts\download-client.js --variant g263
+if errorlevel 1 goto clientesextraerror
+call node scripts\download-client.js --variant g12111
+if errorlevel 1 goto clientesextraerror
+echo Versiones extra instaladas. Reinicia el portal para que salgan en el selector de versiones.
+pause
+goto menu
+:clientesextraerror
+echo Alguna version no se pudo descargar. Revisa tu conexion o el error de arriba y prueba de nuevo.
+pause
+goto menu
 
 :askprofile
 set "PROFILE=%~1"
