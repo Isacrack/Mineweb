@@ -97,7 +97,16 @@ function selectInstances(manifest, id) {
 
 function selectProfile(manifest, id) {
   const profile = manifest.profiles[id];
-  if (!profile) throw new SetupError(`Perfil desconocido: ${id}. Usa paper1122 o paper188.`);
+  if (!profile) {
+    if (id === 'v262' || id === '26.2') {
+      throw new SetupError(
+        'La 26.2 (zeus) no tiene server Paper con plugins: EaglerXServer admite '
+        + 'clientes 1.5.2/1.8/1.12.2 y la 26.2 usa otro protocolo. '
+        + 'Para tus tres redes usa paper1122 o paper188 con el cliente 1.8.8.'
+      );
+    }
+    throw new SetupError(`Perfil desconocido: ${id}. Usa paper1122 o paper188.`);
+  }
   return profile;
 }
 

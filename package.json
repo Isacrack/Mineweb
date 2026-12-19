@@ -16,6 +16,10 @@
     "server:setup": "node scripts/server-setup.js",
     "server:plugins": "node scripts/server-setup.js --plugins-only",
     "server:verify": "node scripts/server-setup.js --verify",
+    "server:setup:1122": "node scripts/server-setup.js --profile paper1122",
+    "server:setup:188": "node scripts/server-setup.js --profile paper188",
+    "server:plugins:1122": "node scripts/server-setup.js --plugins-only --profile paper1122",
+    "server:plugins:188": "node scripts/server-setup.js --plugins-only --profile paper188",
     "test": "node --test tests/*.test.js"
   },
   "dependencies": {

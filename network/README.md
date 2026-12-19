@@ -9,6 +9,17 @@ El ZIP incluye un instalador para tres backends privados —`lobby`, `superviven
 | `paper1122` | Paper 1.12.2 + EaglerXServer 1.1.1 + ViaVersion/ViaBackwards/ViaRewind + AuthMe | Perfil recomendado para el cliente EaglercraftX 1.8.8 y plugins que declaren **Paper/Spigot 1.12.2** | Instalación y hashes probados; multijugador real pendiente |
 | `paper188` | Paper 1.8.8 build 445 + EaglerXServer 1.1.1 | Plugins que declaren específicamente **Paper/Spigot 1.8.8** | **Experimental**; instalación y hashes probados, runtime y plugins pendientes |
 
+### ¿Y un servidor con plugins para la 26.2?
+
+Hoy **no existe** en este proyecto, y no es un problema de este instalador: EaglerXServer admite clientes **1.5.2, 1.8 y 1.12.2**; el cliente 26.2 (zeus) usa otro protocolo y no entra en un Paper, tenga plugins o no. Por eso la pestaña 26.2 de `/play` es menú propio/singleplayer (y, si la red del centro lo permite, servidores públicos 26.2 ajenos, sin tus plugins ni tus mundos).
+
+| Cliente en `/play` | Servidor con plugins | Plugins |
+|---|---|---|
+| **1.8.8** | `paper1122` (recomendado) o `paper188` | Paper/Spigot según perfil (ver tabla superior) |
+| **26.2 (zeus)** | — | Sin perfil Paper compatible a día de hoy |
+
+Si aparece un EaglerXServer (u otro puente) compatible con la 26.2, se añadiría como perfil nuevo en [`manifest.json`](manifest.json) con sus hashes verificados; no se inventa uno sin artefacto real y comprobable.
+
 Una etiqueta «1.8.8» en Modrinth **no garantiza compatibilidad**. Un plugin escrito solo para la API 1.8.8 puede fallar en Paper 1.12.2, y uno para 1.12.2 no pertenece al perfil nativo 1.8.8. Comprueba siempre:
 
 - loader **Paper/Spigot/Bukkit**, no solo Forge/Fabric ni BungeeCord/Velocity;

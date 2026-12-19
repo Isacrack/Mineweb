@@ -40,6 +40,9 @@ BACKENDS MINECRAFT Y PLUGINS
    Para solo activar la EULA sin iniciar servidores, usa la opción 11 (1.12.2)
    o la 12 (1.8.8). Las dos piden la misma confirmación expresa.
 7. En cada consola Paper: whitelist add NOMBRE para autorizar y stop para apagar.
+8. Esas redes se usan con la pestana 1.8.8 de /play. La 26.2 (zeus) NO tiene
+   server Paper con plugins (EaglerXServer admite 1.5.2/1.8/1.12.2, no 26.2):
+   queda para menu propio y modo individual.
 
 PLUGINS DE SERVIDOR
 - Carpeta recomendada: network/plugins/Paper-1.12.2/<mundo>/
