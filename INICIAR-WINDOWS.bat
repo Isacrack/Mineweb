@@ -2,6 +2,10 @@
 chcp 65001 >nul
 setlocal
 cd /d "%~dp0"
+rem Node en zip (portable): usa la carpeta de Node junto a este .bat si existe.
+if exist "%~dp0node\node.exe" set "PATH=%~dp0node;%PATH%"
+if exist "%~dp0nodejs\node.exe" set "PATH=%~dp0nodejs;%PATH%"
+for /d %%D in ("%~dp0node-v*-win-x64") do if exist "%%D\node.exe" set "PATH=%%D;%PATH%"
 title IES Craft - Portal
 
 where node >nul 2>nul

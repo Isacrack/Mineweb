@@ -1,4 +1,8 @@
 node_modules/
+# Node.js portable en zip junto a los .bat de Windows (no va en git).
+/node/
+/nodejs/
+/node-v*-win-x64/
 .env
 *.log
 .DS_Store
