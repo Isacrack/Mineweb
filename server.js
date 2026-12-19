@@ -11,6 +11,7 @@ import {
   buildClientOptions,
   getClientConnectSources,
   getZeusBridgeConnectSources,
+  getZeusBridgeAddress,
   loadConfig,
   serializeForInlineScript,
   toPublicServer
@@ -146,6 +147,7 @@ app.get('/api/config', (req, res) => {
     },
     clients: clientVariants,
     network: networkInfo,
+    zeusBridgeAddress: getZeusBridgeAddress(req),
     servers: config.servers.map((server) => toPublicServer(req, server))
   });
 });

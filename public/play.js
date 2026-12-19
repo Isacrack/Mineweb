@@ -44,6 +44,41 @@ function renderNetworkInfo() {
   box.hidden = false;
 }
 
+function zeusBridgeAddress() {
+  const fromServer = playState.config?.zeusBridgeAddress;
+  if (typeof fromServer === 'string' && fromServer) return fromServer;
+  const host = !location.hostname || location.hostname === '::1' ? 'localhost' : location.hostname;
+  return `ws://${host}:8081`;
+}
+
+function renderZeusBridgeInfo() {
+  const box = byId('zeus-server-box');
+  if (!box) return;
+  byId('zeus-bridge-address').textContent = zeusBridgeAddress();
+  box.hidden = activeVariant().id !== 'v262';
+}
+
+async function copyText(text, message) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(text);
+    else {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      textarea.remove();
+    }
+    showToast(message);
+  } catch {
+    showToast(text);
+  }
+}
+
+function copyZeusAddress() {
+  return copyText(zeusBridgeAddress(), 'Dirección 26.2 copiada.');
+}
+
 const byId = (id) => document.getElementById(id);
 const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
@@ -117,6 +152,7 @@ function focusGameFrame() {
 function loadClient() {
   if (!playState.config) return;
   const variant = activeVariant();
+  renderZeusBridgeInfo();
   const server = variant.id === 'v262' ? null : selectedServer();
   const shouldJoin = Boolean(server && playState.allowJoin && !playState.config.school.setupMode);
   const params = new URLSearchParams({ join: shouldJoin ? '1' : '0' });
@@ -242,6 +278,7 @@ byId('singleplayer-button').addEventListener('click', () => {
   closeSidebar();
 });
 byId('copy-current').addEventListener('click', copyCurrentAddress);
+byId('copy-zeus-address').addEventListener('click', copyZeusAddress);
 byId('retry-button').addEventListener('click', () => playState.config ? loadClient() : init());
 byId('help-button').addEventListener('click', () => byId('help-dialog').showModal());
 byId('fullscreen-button').addEventListener('click', async () => {
