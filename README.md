@@ -143,6 +143,14 @@ Las pruebas cubren configuración, privacidad del cliente, serialización segura
 
 Variables principales: `PORT`, `HOST`, `PUBLIC_BASE_URL`, `TRUST_PROXY`, `CONFIG_PATH`, `CLIENT_PATH`, `CLIENT_V262_PATH`, `DISABLE_PUBLIC_IP_LOOKUP` y `ALLOW_NULL_ORIGIN`. Usa `.env.example` como referencia.
 
+## Android (APK)
+
+En la misma Release que el ZIP de Windows viene `IES-Craft.apk`, la app para móvil (proyecto Capacitor en `android/` + página local en `android-app/`; la compila el workflow `apk-android.yml`).
+
+Instalación: descarga el APK en el móvil, permite instalar desde orígenes desconocidos y ábrelo. La primera vez te pide **la dirección del portal de tu PC**: es la que el portal muestra en su lateral («Esta red: http://192.168.x.x:3000»); escribe solo la IP y el puerto, por ejemplo `192.168.1.132:3000`. Al guardar, la app abre el portal directamente en la pestaña 26.2 contra el servidor de tu PC (en el PC deben estar en marcha el portal y las opciones 13 y 14 del menú). El móvil y el PC tienen que estar en la misma WiFi. Para cambiar la dirección (p. ej. si cambia la IP del PC), usa el botón «⚙ Servidor» dentro de la app.
+
+Notas: el APK va firmado con la clave debug (uso personal); al instalar una versión nueva, si Android protesta por la firma, desinstala antes la anterior. El cliente zeus 26.2 es pesado y en móviles modestos puede ir lento; la pestaña 1.8.8 del portal es mucho más ligera. Para compilarlo en local hacen falta Node, Java 17 y el Android SDK (`npm run android:apk`).
+
 ## Seguridad y uso educativo
 
 Este proyecto está pensado para una **red autorizada por el centro**, no para eludir filtros o controles. Publica el portal solo en la red interna, VPN o detrás del sistema de identidad del instituto. No expongas directamente Paper ni el puerto 8082. La única excepción documentada es temporal y doméstica: un túnel SSH gratuito (Pinggy) que abre solo el portal sin tocar el router; ver la sección del túnel en [`network/README.md`](network/README.md). No lo uses en la red del centro.

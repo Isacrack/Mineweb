@@ -1,0 +1,9 @@
+{
+  "appId": "es.iescraft.movil",
+  "appName": "IES Craft",
+  "webDir": "android-app",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  }
+}
