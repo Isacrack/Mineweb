@@ -30,7 +30,7 @@ Puesta en marcha resumida (detalle y límites en [`../bridge262/README.md`](../b
 2. Arranca `server262\start.bat` con Java 25 (`IES_CRAFT_JAVA`), acepta la EULA la primera vez y espera al `Done`.
 3. Arranca `bridge262\start-bridge.bat` (escucha `ws://0.0.0.0:8081` → `127.0.0.1:25565`).
 4. Portal con `npm start` como siempre; tras actualizar, Ctrl+F5 en `/play` (la CSP de la 26.2 ya autoriza `ws://<host-del-portal>:8081`).
-5. Jugadores: Multijugador del cliente zeus → añadir servidor con la dirección que la pestaña 26.2 del portal ya muestra calculada (botón «Copiar dirección»); en el mismo PC es `ws://localhost:8081`. La lista la guarda el propio juego, por eso se añade una sola vez.
+5. Jugadores: Multijugador del cliente zeus → añadir servidor con la dirección que la pestaña 26.2 del portal ya muestra calculada (botón «Copiar dirección»); en el mismo PC es `ws://localhost:8081`. La lista la guarda el propio juego, por eso se añade una sola vez. El cliente arranca en español, trae Edit Profile en su pantalla inicial (nombre y aspecto) y cambia la perspectiva con F4 o F5.
 
 Mods Lua para la 26.2 (p. ej. nombre visible y skin locales): [`../zeus-mods/`](../zeus-mods/README.md).
 
