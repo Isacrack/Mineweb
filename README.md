@@ -6,6 +6,8 @@ Portal web propio para un instituto, con **EaglercraftX 1.8.8 en el navegador**,
 
 - Portal responsive en español, con identidad editable, tarjetas de redes, normas, ayuda y monitor de estado.
 - Cliente oficial autocontenido de EaglercraftX 1.8.8 (variante JS), servido desde el propio dominio.
+- Selector **1.8.8 / 26.2** en la pantalla de juego: la 26.2 (zeus) se instala aparte con `npm run client:update:v262` (no va en git) y tiene menú propio; **no** entra en los Paper 1.8.8, para eso está la 1.8.8.
+- Al arrancar, la consola y la propia página muestran la **dirección LAN** (para otros dispositivos de tu red) y la **IP pública detectada** (usable desde Internet solo si reenvías el puerto en el router/VPN).
 - Pantalla de juego con selector de redes, conexión automática opcional, pantalla completa y guía rápida.
 - Gateway WebSocket binario con allowlist de destinos, validación de `Origin`, límites por IP y límite global.
 - Comprobación TCP real de cada gateway. **No inventa jugadores conectados**: la capacidad mostrada es solo configurativa.
@@ -19,7 +21,7 @@ Portal web propio para un instituto, con **EaglercraftX 1.8.8 en el navegador**,
 Lee **[`LEEME-WINDOWS.txt`](LEEME-WINDOWS.txt)** o la [guía completa](docs/WINDOWS.md). En resumen:
 
 1. Descomprime todo y ejecuta `INICIAR-WINDOWS.bat` para el portal. Instala las dependencias con `npm ci` si el lanzador lo solicita.
-2. Abre `http://localhost:3000`; deja la ventana abierta y usa Ctrl+C para detenerla.
+2. Abre `http://localhost:3000`; deja la ventana abierta y usa Ctrl+C para detenerla. Al arrancar verás también la dirección para otros dispositivos de tu red (`http://192.168.…:3000`) y la IP pública detectada; esa misma dirección sale en la home y en el lateral de `/play`.
 3. Para Minecraft multijugador, instala Java 17+ y ejecuta `SERVIDORES-WINDOWS.bat`.
 4. Prepara el perfil 1.12.2 recomendado o el 1.8.8 experimental y revisa la seguridad.
 
@@ -108,6 +110,14 @@ El paquete incluido se verificó con SHA-256. Para descargar de nuevo la variant
 npm run client:update
 ```
 
+Para la pestaña **26.2 (zeus)**, que no forma parte del repo (ocupa ~57 MB), instálala en el PC del servidor:
+
+```bash
+npm run client:update:v262
+```
+
+Descarga el ZIP oficial, imprime su SHA-256 (guárdalo en `EAGLER_262_SHA256` para exigirlo en próximas descargas; si tu red bloquea el CDN, usa `python3 scripts/download_client.py --variant v262 --zip <ruta-del-zip>`), lo deja en `public/client/v262/index.html` y, tras reiniciar, la pestaña 26.2 se activa. Recuerda: la 26.2 tiene menú propio y **no** entra en los Paper 1.8.8 (Lobby/Supervivencia/Creativa van con la 1.8.8).
+
 Después reinicia Node. Consulta [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) antes de distribuir el paquete fuera del entorno autorizado del centro.
 
 ## Pruebas
@@ -125,7 +135,7 @@ Las pruebas cubren configuración, privacidad del cliente, serialización segura
 - [Red Minecraft, plugins y caché manual](network/README.md).
 - [Configuración Nginx de ejemplo](deploy/nginx.conf).
 
-Variables principales: `PORT`, `HOST`, `PUBLIC_BASE_URL`, `TRUST_PROXY`, `CONFIG_PATH`, `CLIENT_PATH` y `ALLOW_NULL_ORIGIN`. Usa `.env.example` como referencia.
+Variables principales: `PORT`, `HOST`, `PUBLIC_BASE_URL`, `TRUST_PROXY`, `CONFIG_PATH`, `CLIENT_PATH`, `CLIENT_V262_PATH`, `DISABLE_PUBLIC_IP_LOOKUP` y `ALLOW_NULL_ORIGIN`. Usa `.env.example` como referencia.
 
 ## Seguridad y uso educativo
 

@@ -5,7 +5,17 @@ SOLO PORTAL / MUNDOS LOCALES
 2. Instala Node.js 20 o superior.
 3. Haz doble clic en INICIAR-WINDOWS.bat.
 4. Abre http://localhost:3000 cuando el servidor esté disponible.
+   La ventana también enseña la direccion para otros dispositivos de tu red
+   (http://192.168.x.x:3000) y la IP publica detectada. Esa direccion sale
+   ademas en la pagina principal y en el lateral de /play.
 5. Detén el portal con Ctrl+C en su ventana.
+
+VERSION 26.2 (ZEUS), OPCIONAL
+- En /play hay un selector 1.8.8 / 26.2. La 26.2 no viene en el repo (~57 MB):
+  en el PC del servidor ejecuta una vez «npm run client:update:v262» (pide
+  Python 3 e internet) y reinicia con npm start; la pestana se activa sola.
+- La 26.2 tiene menu propio y NO entra en Lobby/Supervivencia/Creativa (son
+  Paper 1.8.8). Para esas redes usa siempre la 1.8.8.
 
 Si aparece «Cannot find package 'express'», abre CMD en esta carpeta y ejecuta:
   npm ci
