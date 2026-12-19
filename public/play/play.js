@@ -13,10 +13,14 @@ const params = new URLSearchParams(window.location.search);
 const MODE_HINTS = {
   wasm: 'la versión rápida, para PCs modernos con Chrome. Si se queda en blanco, prueba la JS.',
   js: 'la versión compatible: funciona en casi todo (móvil incluido), aunque puede ir más lenta.',
+  v262: 'el Eaglercraft 26.2 (zeus): se juega en solitario en el navegador; no entra en los mundos Paper de este portal (Lobby/Supervivencia/Creativa son para el cliente 1.8.8).',
 };
 
+const MODE_LABELS = { wasm: 'WASM-GC', js: 'JS', v262: '26.2' };
+
 function getMode() {
-  return localStorage.getItem('quenq-mode') === 'js' ? 'js' : 'wasm';
+  const stored = localStorage.getItem('quenq-mode');
+  return stored === 'js' || stored === 'v262' ? stored : 'wasm';
 }
 
 /**
@@ -52,10 +56,10 @@ function resolveEffectiveMode(variants, desired = getMode()) {
 
 /** Ruta del cliente ORIGINAL según el modo elegido (igual que en Quenq). */
 function clientSrcForMode(mode, variants) {
-  if (variants?.wasm && mode === 'wasm') return '/client/wasm/';
-  if (variants?.js && mode === 'js') return '/client/js/';
+  if (variants?.[mode]) return `/client/${mode}/`;
   if (variants?.wasm) return '/client/wasm/';
   if (variants?.js) return '/client/js/';
+  if (variants?.v262) return '/client/v262/';
   return '/client/';
 }
 function setMode(mode, { store = true } = {}) {
@@ -66,7 +70,7 @@ function setMode(mode, { store = true } = {}) {
     tab.setAttribute('aria-selected', String(active));
   });
   const text = $('#countdownText');
-  if (text) text.textContent = `Modo ${mode === 'wasm' ? 'WASM-GC' : 'JS'} · ${MODE_HINTS[mode]}`;
+  if (text) text.textContent = `Modo ${MODE_LABELS[mode] ?? mode} · ${MODE_HINTS[mode] ?? ''}`;
 }
 
 async function fetchJson(url) {

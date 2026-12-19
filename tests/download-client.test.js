@@ -64,6 +64,17 @@ test('downloadClient acepta una RUTA LOCAL (zip en disco, p. ej. el subido a la 
   assert.equal(readFileSync(join(outDir, 'js', 'index.html'), 'utf8'), '<html>local</html>');
 });
 
+test('downloadClient instala también la variante v262 en <outDir>/v262/index.html', async () => {
+  const { writeFileSync } = await import('node:fs');
+  const zip = buildZip([{ name: 'eaglercraft-26.2.html', data: Buffer.from('<html>zeus</html>') }]);
+  const dir = mkdtempSync(join(tmpdir(), 'quenq-client-v262-'));
+  const zipPath = join(dir, 'eaglercraft-26.2-fc4acefb.zip');
+  writeFileSync(zipPath, zip);
+  const result = await downloadClient({ url: zipPath, outDir: dir, logger: silent });
+  assert.equal(result.variant, 'v262'); // adivinada por la ruta (26.2) sin flag --variant
+  assert.equal(readFileSync(join(dir, 'v262', 'index.html'), 'utf8'), '<html>zeus</html>');
+});
+
 test('downloadClient rechaza http público', async () => {
   await assert.rejects(
     downloadClient({ url: 'http://example.com/cliente.html', dest: join(tmpdir(), 'nope.html'), logger: silent }),
@@ -157,7 +168,9 @@ test('downloadClient instala el ZIP oficial en <dest>/index.html y respeta --pre
     assert.match(CLIENT_PRESETS.js.url, /^https:\/\/cdn\.eaglercraft\.net\//);
     assert.equal(CLIENT_PRESETS.wasm.sha256, null); // sin hash fijado: el CDN rota los nombres de objeto
     assert.equal(CLIENT_PRESETS.js.sha256, null);
+    assert.match(CLIENT_PRESETS.v262.url, /^https:\/\/cdn\.eaglercraft\.net\/objects\/dl\/26\.2\//);
     assert.equal(parseArgs(['--preset', 'js']).preset, 'js');
+    assert.equal(parseArgs(['--preset', 'v262']).preset, 'v262');
     assert.equal(parseArgs(['--wasm']).preset, 'wasm');
   } finally {
     await new Promise((r) => server.close(r));
