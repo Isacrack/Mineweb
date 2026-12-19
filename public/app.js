@@ -8,7 +8,7 @@ const byId = (id) => document.getElementById(id);
 const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
 })[character]);
-const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${escapeHTML(name)}"/></svg>`;
+const icon = (name) => `<svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-${escapeHTML(name)}"/></svg>`;
 
 async function fetchJSON(url) {
   const response = await fetch(url, { headers: { Accept: 'application/json' } });
