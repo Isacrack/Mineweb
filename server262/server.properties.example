@@ -1,0 +1,12 @@
+# Plantilla para el Paper 26.2 de LAN (puente bridge262). start.bat la copia a
+# server.properties si no existe; Paper la completa con el resto de opciones.
+# online-mode=false es obligatorio para el puente: los nombres se aceptan tal
+# cual llegan (en una LAN de confianza; cualquiera podria usar otro nombre).
+online-mode=false
+server-ip=127.0.0.1
+server-port=25565
+max-players=40
+gamemode=survival
+difficulty=normal
+view-distance=4
+motd=Quenq-server 26.2 (LAN)

@@ -9,16 +9,24 @@ El ZIP incluye un instalador para un backend privado —`supervivencia`— y car
 | `paper1122` | Paper 1.12.2 + EaglerXServer 1.1.1 + ViaVersion/ViaBackwards/ViaRewind + AuthMe | Perfil recomendado para el cliente EaglercraftX 1.8.8 y plugins que declaren **Paper/Spigot 1.12.2** | Instalación y hashes probados; multijugador real pendiente |
 | `paper188` | Paper 1.8.8 build 445 + EaglerXServer 1.1.1 | Plugins que declaren específicamente **Paper/Spigot 1.8.8** | **Experimental**; instalación y hashes probados, runtime y plugins pendientes |
 
-### ¿Y un servidor con plugins para la 26.2?
+### Servidor 26.2 propio (LAN): puente + Paper 26.2
 
-Hoy **no existe** en este proyecto, y no es un problema de este instalador: EaglerXServer admite clientes **1.5.2, 1.8 y 1.12.2**; el cliente 26.2 (zeus) usa otro protocolo y no entra en un Paper, tenga plugins o no. Por eso la pestaña 26.2 de `/play` es menú propio/singleplayer (y, si la red del centro lo permite, servidores públicos 26.2 ajenos, sin tus plugins ni tus mundos).
+La 26.2 **no** entra en el Paper 1.12.2 de Supervivencia (EaglerXServer solo admite clientes 1.5.2/1.8/1.12.2), pero el proyecto incluye un servidor 26.2 propio para la misma red: el puente WebSocket de [`../bridge262/`](../bridge262/README.md) (protocolo 776, código MIT vendorizado y auditado) delante de un **Paper 26.2** en [`../server262/`](../server262/start.bat) (Java 25, `online-mode=false`, puerto 25565 solo en loopback). Es un servidor aparte de Supervivencia, **sin** los plugins del perfil 1.12.2.
 
-| Cliente en `/play` | Servidor con plugins | Plugins |
+| Cliente en `/play` | Servidor | Plugins |
 |---|---|---|
 | **1.8.8** | `paper1122` (recomendado) o `paper188` | Paper/Spigot según perfil (ver tabla superior) |
-| **26.2 (zeus)** | — | Sin perfil Paper compatible a día de hoy |
+| **26.2 (zeus)** | `bridge262` + Paper 26.2 en `server262/` | Ninguno incluido (los de 1.12.2 no funcionan en 26.2) |
 
-Si aparece un EaglerXServer (u otro puente) compatible con la 26.2, se añadiría como perfil nuevo en [`manifest.json`](manifest.json) con sus hashes verificados; no se inventa uno sin artefacto real y comprobable.
+Puesta en marcha resumida (detalle y límites en [`../bridge262/README.md`](../bridge262/README.md)):
+
+1. `npm run server262:download` (raíz del repo) deja Paper 26.2 en `server262/server.jar`, o descárgalo a mano desde papermc.io.
+2. Arranca `server262\start.bat` con Java 25 (`IES_CRAFT_JAVA`), acepta la EULA la primera vez y espera al `Done`.
+3. Arranca `bridge262\start-bridge.bat` (escucha `ws://0.0.0.0:8081` → `127.0.0.1:25565`).
+4. Portal con `npm start` como siempre; tras actualizar, Ctrl+F5 en `/play` (la CSP de la 26.2 ya autoriza `ws://<host-del-portal>:8081`).
+5. Jugadores: Multijugador del cliente zeus → añadir servidor `ws://IP-del-PC:8081` (en el mismo PC, `ws://localhost:8081`).
+
+Con `online-mode=false` los nombres no llevan contraseña: solo para una LAN de confianza, y no exponerlo a Internet.
 
 ### ¿Cómo consigo la dirección WSS para la 26.2?
 
@@ -36,6 +44,8 @@ Si te dan una dirección y el cliente no conecta a través del portal, puede est
 ```
 
 Sin esa autorización, la 26.2 sigue funcionando en modo individual («Un jugador») dentro del navegador.
+
+Si el servidor 26.2 es el **propio** (`../bridge262/` + Paper 26.2), no hace falta esa autorización manual: la dirección se la pone el administrador del centro, `ws://IP-del-PC:8081`, y la CSP de `/client/v262/` ya autoriza automáticamente ese origen para el host desde el que se abrió el portal.
 
 ### LAN en la 26.2: mundos compartidos, no el Paper de Supervivencia
 

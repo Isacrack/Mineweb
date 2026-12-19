@@ -205,6 +205,25 @@ export function getClientConnectSources(req, config) {
   return [...new Set(sources)];
 }
 
+export const ZEUS_BRIDGE_WS_PORT = 8081;
+export const ZEUS_BRIDGE_WSS_PORT = 8082;
+
+// Origenes del puente 26.2 propio (carpeta bridge262) en el mismo host desde el
+// que se sirve el portal: quien abre /play por la IP de la LAN obtiene
+// ws://<esa-ip>:8081 y en localhost, ws://localhost:8081. Solo se usan en la CSP
+// de /client/v262/ (la 1.8.8 no los incluye). El puerto WSS es el segundo
+// listener opcional del puente si algun dia se arranca con WSS=1.
+export function getZeusBridgeConnectSources(req) {
+  try {
+    const { hostname } = new URL(getRequestOrigin(req));
+    const bare = hostname.replace(/^\[(.*)\]$/, '$1');
+    const host = bare.includes(':') ? `[${bare}]` : bare;
+    return [`ws://${host}:${ZEUS_BRIDGE_WS_PORT}`, `wss://${host}:${ZEUS_BRIDGE_WSS_PORT}`];
+  } catch {
+    return [];
+  }
+}
+
 export function serializeForInlineScript(value) {
   return JSON.stringify(value)
     .replaceAll('&', '\\u0026')

@@ -10,6 +10,7 @@ import { buildNetworkInfo, detectPublicIp, formatAccessLines } from './src/netwo
 import {
   buildClientOptions,
   getClientConnectSources,
+  getZeusBridgeConnectSources,
   loadConfig,
   serializeForInlineScript,
   toPublicServer
@@ -185,7 +186,7 @@ app.get(['/client/v262', '/client/v262/', '/client/v262/index.html'], (req, res,
     return;
   }
   try {
-    setClientCSP(req, res, ZEUS_LAN_RELAY_ORIGINS);
+    setClientCSP(req, res, [...ZEUS_LAN_RELAY_ORIGINS, ...getZeusBridgeConnectSources(req)]);
     res.set('Cache-Control', 'no-store');
     res.type('html').sendFile(clientV262Path);
   } catch (error) {

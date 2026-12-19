@@ -10,3 +10,19 @@ network/instances/*
 # Cliente 26.2 (zeus, ~57 MB): se instala en el PC del servidor, no va en git.
 public/client/v262/
 public/client/source.html
+
+# Servidor 26.2 local: el jar de Paper, el mundo y los logs se generan en el PC.
+server262/server.jar
+server262/server.jar.prev
+server262/server.jar.tmp
+server262/eula.txt
+server262/server.properties
+server262/world/
+server262/logs/
+server262/plugins/
+server262/libraries/
+server262/cache/
+# Certificados y cuentas si algun dia se activan WSS/online en el puente.
+bridge262/bridge-cert.pem
+bridge262/bridge-key.pem
+bridge262/auth-accounts.json
