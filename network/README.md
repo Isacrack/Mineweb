@@ -26,7 +26,7 @@ La 26.2 **no** entra en el Paper 1.12.2 de Supervivencia (EaglerXServer solo adm
 
 Puesta en marcha resumida (detalle y límites en [`../bridge262/README.md`](../bridge262/README.md)):
 
-1. `npm run server262:download` (raíz del repo) deja Paper 26.2 en `server262/server.jar`, o descárgalo a mano desde papermc.io.
+1. `npm run server262:download` (raíz del repo) deja Paper 26.2 en `server262/server.jar`, o descárgalo a mano desde papermc.io. En el ZIP completo de Releases el cliente 26.2 (`public/client/v262/`) y el `server.jar` ya vienen instalados, y el puente no necesita dependencias (solo Node): estos pasos son para instalaciones desde git.
 2. Arranca `server262\start.bat` con Java 25 (`IES_CRAFT_JAVA`), acepta la EULA la primera vez y espera al `Done`.
 3. Arranca `bridge262\start-bridge.bat` (escucha `ws://0.0.0.0:8081` → `127.0.0.1:25565`).
 4. Portal con `npm start` como siempre; tras actualizar, Ctrl+F5 en `/play` (la CSP de la 26.2 ya autoriza `ws://<host-del-portal>:8081`).

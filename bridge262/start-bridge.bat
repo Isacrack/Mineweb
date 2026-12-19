@@ -4,6 +4,10 @@ REM Escucha en toda la red local (LAN). La pagina de configuracion solo se puede
 REM guardar desde este PC (loopback); los jugadores solo usan el puerto del juego.
 setlocal
 cd /d "%~dp0"
+rem Node en zip (portable): usa la carpeta de Node junto al proyecto si existe.
+if exist "%~dp0..\node\node.exe" set "PATH=%~dp0..\node;%PATH%"
+if exist "%~dp0..\nodejs\node.exe" set "PATH=%~dp0..\nodejs;%PATH%"
+for /d %%D in ("%~dp0..\node-v*-win-x64") do if exist "%%D\node.exe" set "PATH=%%D;%PATH%"
 where node >nul 2>nul
 if errorlevel 1 (
   echo No se encontro Node.js. Instala Node LTS desde https://nodejs.org y vuelve a intentarlo.
