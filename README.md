@@ -141,7 +141,7 @@ Variables principales: `PORT`, `HOST`, `PUBLIC_BASE_URL`, `TRUST_PROXY`, `CONFIG
 
 ## Seguridad y uso educativo
 
-Este proyecto está pensado para una **red autorizada por el centro**, no para eludir filtros o controles. Publica el portal solo en la red interna, VPN o detrás del sistema de identidad del instituto. No expongas directamente Paper ni el puerto 8082.
+Este proyecto está pensado para una **red autorizada por el centro**, no para eludir filtros o controles. Publica el portal solo en la red interna, VPN o detrás del sistema de identidad del instituto. No expongas directamente Paper ni el puerto 8082. La única excepción documentada es temporal y doméstica: un túnel SSH gratuito (Pinggy) que abre solo el portal sin tocar el router; ver la sección del túnel en [`network/README.md`](network/README.md). No lo uses en la red del centro.
 
 Los backends generados usan loopback y whitelist vacía. `online-mode=false` forma parte de la arquitectura Eaglercraft y **no sustituye autenticación**. El perfil 1.12.2 incluye AuthMe con valores endurecidos respecto a la plantilla, pero deben revisarse; el 1.8.8 no instala AuthMe automáticamente y es solo para pruebas aisladas. Configura autenticación, whitelist, límites, actualizaciones, copias de seguridad y tratamiento de datos conforme a la política del centro.
 
