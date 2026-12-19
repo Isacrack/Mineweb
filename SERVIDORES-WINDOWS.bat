@@ -23,11 +23,11 @@ echo  6. Iniciar Supervivencia 1.8.8 (pruebas)
 echo  7. Verificar hashes de instalaciones
 echo  8. Abrir carpetas para plugins
 echo  9. Iniciar solamente el portal web
+echo  10. Preparar servidor 26.2 (instalar cliente y Paper si faltan)
 echo  11. Activar EULA en mundos 1.12.2 (con confirmacion)
 echo  12. Activar EULA en mundos 1.8.8 (con confirmacion)
 echo  13. Iniciar servidor 26.2 (Paper 26.2, Java 25)
 echo  14. Iniciar puente 26.2 (dejar abierto en su ventana)
-echo  15. Comprobar/descargar lo que falte de la 26.2 (cliente y Paper)
 echo  0. Salir
 echo.
 echo No ejecutes 1.12.2 y 1.8.8 a la vez: comparten el puerto 8082.
@@ -43,11 +43,11 @@ if "%OP%"=="6" goto start188
 if "%OP%"=="7" goto verify
 if "%OP%"=="8" goto pluginfolders
 if "%OP%"=="9" goto portal
+if "%OP%"=="10" goto prep262
 if "%OP%"=="11" goto eula1122
 if "%OP%"=="12" goto eula188
 if "%OP%"=="13" goto start262
 if "%OP%"=="14" goto bridge262
-if "%OP%"=="15" goto prep262
 if "%OP%"=="0" exit /b 0
 goto invalid
 
@@ -130,7 +130,7 @@ goto menu
 
 :start262
 if not exist "server262\server.jar" (
-  echo Falta server262\server.jar. Elige primero la opcion 15 para descargarlo.
+  echo Falta server262\server.jar. Elige primero la opcion 10 para instalarlo.
   pause
   goto menu
 )

@@ -44,7 +44,7 @@ BACKENDS MINECRAFT Y PLUGINS
    stop para apagar.
 8. Esas redes se usan con la pestana 1.8.8 de /play. La 26.2 (zeus) tiene su
    propio servidor Paper 26.2, sin los plugins de la 1.12.2: arráncalo con las
-   opciones 13 (Paper, Java 25) y 14 (puente) del menú; la 15 descarga el
+   opciones 13 (Paper, Java 25) y 14 (puente) del menú; la 10 instala el
    cliente/Paper si faltan. En el juego se añade como ws://IP-del-PC:8081.
 
 PLUGINS DE SERVIDOR

@@ -10,7 +10,7 @@ if exist "%~dp0..\nodejs\node.exe" set "PATH=%~dp0..\nodejs;%PATH%"
 for /d %%D in ("%~dp0..\node-v*-win-x64") do if exist "%%D\node.exe" set "PATH=%%D;%PATH%"
 if not exist server.jar (
   echo Falta server.jar en esta carpeta.
-  echo Descargalo con la opcion 15 de SERVIDORES-WINDOWS.bat o desde la raiz del repo con: npm run server262:download
+  echo Instala el servidor 26.2 con la opcion 10 de SERVIDORES-WINDOWS.bat o desde la raiz del repo con: npm run server262:download
   echo O a mano desde https://papermc.io/downloads/paper (version 26.2) guardado como server.jar.
   pause
   exit /b 1
