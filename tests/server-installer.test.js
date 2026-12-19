@@ -129,6 +129,14 @@ test('los arrancadores exigen confirmación EULA y leen UTF-8/UTF-16 sin activar
   assert.ok(launcher.includes('Ningun eula.txt se ha modificado'));
   assert.ok(launcher.includes('if "%OP%"=="11" goto eula1122'));
   assert.ok(launcher.includes('if "%OP%"=="12" goto eula188'));
+  assert.ok(launcher.includes('if "%OP%"=="13" goto start262'));
+  assert.ok(launcher.includes('if "%OP%"=="14" goto bridge262'));
+  assert.ok(launcher.includes('if "%OP%"=="15" goto prep262'));
+  assert.ok(launcher.includes(':start262'));
+  assert.ok(launcher.includes(':bridge262'));
+  assert.ok(launcher.includes(':prep262'));
+  assert.ok(launcher.includes('server262\\server.jar'));
+  assert.ok(launcher.includes('ws://IP-del-PC:8081'));
   const block11 = launcher.split(':eula1122')[1]?.split(':eula188')[0] || '';
   const block12 = launcher.split(':eula188')[1]?.split(':verify')[0] || '';
   assert.ok(block11.includes('call :askprofile paper1122'));

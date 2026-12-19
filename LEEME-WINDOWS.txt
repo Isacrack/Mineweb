@@ -42,9 +42,10 @@ BACKENDS MINECRAFT Y PLUGINS
 7. La whitelist viene desactivada. En cada consola Paper: whitelist add NOMBRE
    para autorizar, whitelist on para activarla (whitelist off la quita) y
    stop para apagar.
-8. Esas redes se usan con la pestana 1.8.8 de /play. La 26.2 (zeus) NO tiene
-   server Paper con plugins (EaglerXServer admite 1.5.2/1.8/1.12.2, no 26.2):
-   queda para menu propio y modo individual.
+8. Esas redes se usan con la pestana 1.8.8 de /play. La 26.2 (zeus) tiene su
+   propio servidor Paper 26.2, sin los plugins de la 1.12.2: arráncalo con las
+   opciones 13 (Paper, Java 25) y 14 (puente) del menú; la 15 descarga el
+   cliente/Paper si faltan. En el juego se añade como ws://IP-del-PC:8081.
 
 PLUGINS DE SERVIDOR
 - Carpeta recomendada: network/plugins/Paper-1.12.2/<mundo>/
