@@ -12,11 +12,9 @@ local tntId = blocks.register("tnt", {
     bottom = "textures/tnt_bottom.png",
   },
   hardness = 0,
-  resistance = 0,
   sound = "sand",
   flammable = true,
   tab = "redstone_blocks",
-  drops = "self",
   onUse = function(e)
     if e.sneaking then return end
     local x = math.floor(e.x)
@@ -38,5 +36,7 @@ recipes.shaped({
     G = "minecraft:gunpowder",
     S = "minecraft:sand",
   },
-  result = tntId,
+  result = "tnt",
 })
+
+print("TNT con texturas cargado: " .. tntId .. " (prueba con /give @s " .. tntId .. ")")

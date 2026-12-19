@@ -38,20 +38,39 @@ El código usa solo funciones documentadas de la API de Zeus
 `textField/canvas/button/label`, `files.open`, `textures.fromData/release`,
 `camera.project` y `hud.add`. No comprueba red ni carga nada externo.
 
-## `tnt-texturas.zip` — TNT con texturas propias
+## `tnt_texturas.zip` — TNT con texturas propias
 
 Paquete Zeus completo (`metadata.json` + `main.lua` + `icon.png` +
 `textures/tnt_side.png`, `tnt_top.png`, `tnt_bottom.png` de 16x16). La carpeta
-`tnt-texturas/` de este repo es el contenido fuente del zip.
+`tnt_texturas/` de este repo es el contenido fuente del zip. También está el
+mismo paquete como código para pegar: `tnt_texturas.ZEUS1.txt` (útil si no
+puedes descargar el zip).
 
 Instalar:
 
-1. En la pestaña **26.2** de `/play`, menú principal del juego → **Mods** →
-   **Import mod** → elige `zeus-mods/tnt-texturas.zip`.
-2. Actívalo. Zeus avisa de que necesita recargar la página para registrar el
-   bloque nuevo: recarga (también tras activarlo/desactivarlo).
-3. En creativo aparece en la pestaña **Redstone** como «TNT (texturas propias)».
-   También `/give @s tnt-texturas:tnt` o `/setblock ~ ~ ~ tnt-texturas:tnt`.
+1. Si ya tenías el mod antiguo «TNT con texturas» (id `tnt-texturas`), bórralo
+   primero: en **Mods** → selecciónalo → **Delete**. La 1.0.1 usa un id nuevo
+   (`tnt_texturas`) para no arrastrar un registro roto.
+2. En la pestaña **26.2** de `/play`, menú principal del juego → **Mods** →
+   **Import mod** → elige `zeus-mods/tnt_texturas.zip`. (Alternativa: pega el
+   contenido de `tnt_texturas.ZEUS1.txt` en el cuadro de **Import pasted text**.)
+3. Actívalo y **recarga la página** (Ctrl+F5). Esto es obligatorio: los
+   bloques se registran cuando el juego arranca; sin recargar, el bloque
+   nuevo no existe todavía. Hay que recargar también al activarlo/desactivarlo.
+4. Abre un mundo **tuyo en un jugador** (crear mundo nuevo en creativo) y en
+   el inventario creativo busca «TNT (texturas propias)» en la pestaña
+   **Redstone**. También `/give @s tnt_texturas:tnt` o
+   `/setblock ~ ~ ~ tnt_texturas:tnt`.
+
+Si no aparece, comprueba en orden:
+
+- ¿Estás en un mundo en solitario del cliente 26.2? En un servidor
+  (Supervivencia 1.8.8, tu Paper 26.2 o cualquier servidor ajeno) el servidor
+  no conoce el bloque: el inventario creativo lo oculta y `/give` falla ahí.
+- ¿Recargaste la página después de instalar/activar, como dice el paso 3?
+- En **Mods** → «TNT con texturas» → **Log**: al cargar, el mod imprime
+  `TNT con texturas cargado: tnt_texturas:tnt (...)`. Si ves un error ahí,
+  pásalo tal cual y se corrige ese fallo concreto.
 
 Comportamiento:
 
