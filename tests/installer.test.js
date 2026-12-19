@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync, readFileSync, existsSync, symlinkSync, mkdi
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { prepareProfile, verifyProfile, copyPlugins, sha256Buffer, renderServerProperties } from '../src/server-installer.js';
+import { prepareProfile, verifyProfile, copyPlugins, sha256Buffer, renderServerProperties, gamemodeForServer } from '../src/server-installer.js';
 import { parseEula } from '../src/eula.js';
 
 const silent = { warn() {}, log() {}, error() {} };
@@ -181,4 +181,20 @@ test('renderServerProperties fija puerto Paper y datos básicos', () => {
   assert.match(props, /server-port=25567/);
   assert.match(props, /max-players=40/);
   assert.match(props, /8083/);
+});
+
+test('cada mundo tiene su modo real: Lobby aventura, Supervivencia 0, Creativa 1 + plano', () => {
+  assert.deepEqual(gamemodeForServer({ id: 'lobby', gamemode: 'Exploración' }), { value: 2, label: 'Aventura (Lobby)' });
+  assert.deepEqual(gamemodeForServer({ id: 'supervivencia', gamemode: 'Supervivencia' }), { value: 0, label: 'Supervivencia' });
+  assert.deepEqual(gamemodeForServer({ id: 'creativa', gamemode: 'Creativa' }), { value: 1, label: 'Creativa' });
+  assert.deepEqual(gamemodeForServer({ id: 'minijuegos' }), { value: 0, label: 'Supervivencia' });
+
+  const lobby = renderServerProperties({ id: 'lobby', name: 'Lobby', gamemode: 'Exploración', capacity: 80, upstream: 'ws://127.0.0.1:8081/' }, 0);
+  assert.match(lobby, /^gamemode=2$/m);
+  assert.match(lobby, /^level-name=lobby$/m);
+  assert.ok(!/^level-type=/m.test(lobby));
+
+  const creative = renderServerProperties({ id: 'creativa', name: 'Creativa', gamemode: 'Creativa', capacity: 40, upstream: 'ws://127.0.0.1:8083/' }, 2);
+  assert.match(creative, /^gamemode=1$/m);
+  assert.match(creative, /^level-type=FLAT$/m);
 });

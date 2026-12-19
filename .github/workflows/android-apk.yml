@@ -1,0 +1,115 @@
+name: Android APK (GitHub Release)
+
+# Compila la APK sin Android Studio, en un runner de GitHub con Java y
+# Android SDK preinstalados:
+# - Cada push a main / a la rama de trabajo / PR: genera el artefacto
+#   "quenq-server-apk" descargable desde la ejecución (Actions).
+# - Push de una etiqueta v* (p. ej. v1.0.0): además crea la Release
+#   de GitHub con quenq-server.apk como asset.
+# - Manual (workflow_dispatch): botón "Run workflow"; si rellenas
+#   release_tag (p. ej. v1.0.0) también crea esa Release con el APK.
+#
+# El APK es "debug" firmado con la clave debug de CI: se instala en el
+# móvil sin problemas; no sirve para subir a Play Store (eso exige tu
+# propio keystore de release).
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Etiqueta para crear la Release (ej. v1.0.0). Vacío = solo artefacto."
+        required: false
+        type: string
+        default: ""
+  push:
+    branches:
+      - main
+      - "arena/**"
+    tags:
+      - "v*"
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-apk:
+    name: Compilar APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ inputs.release_tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # Los runners ubuntu-latest ya traen el Android SDK en $ANDROID_HOME;
+      # no hace falta ninguna action externa: licencias + plataforma 35.
+      - name: Instalar plataforma 35 y build-tools
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+          ls "$SDK_ROOT/platforms"
+
+      - name: Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+          cache-disabled: true
+
+      # El modo "Servidor en este móvil" de la app sirve public/ desde assets/web.
+      - name: Sincronizar portal web en los assets de la APK
+        run: |
+          mkdir -p android/app/src/main/assets/web
+          cp -R public/. android/app/src/main/assets/web/
+          cp config/servers.json android/app/src/main/assets/web/config.json
+          ls android/app/src/main/assets/web/ android/app/src/main/assets/web/play/
+
+      - name: Generar wrapper y compilar APK (debug firmado, instalable)
+        working-directory: android
+        run: |
+          gradle wrapper --gradle-version 8.9 --distribution-type bin
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - name: Preparar asset quenq-server.apk
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist/quenq-server.apk
+          ls -lh dist/
+
+      - name: Subir artefacto descargable (Actions)
+        uses: actions/upload-artifact@v4
+        with:
+          name: quenq-server-apk
+          path: dist/quenq-server.apk
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Publicar en GitHub Releases
+        if: startsWith(github.ref, 'refs/tags/') || env.RELEASE_TAG != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG || github.ref_name }}
+          name: Quenq Server ${{ env.RELEASE_TAG || github.ref_name }}
+          generate_release_notes: true
+          files: dist/quenq-server.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

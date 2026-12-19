@@ -7,6 +7,8 @@ public/client/index.html
 public/client/*.html
 public/client/*.js
 public/client/*.wasm
+public/client/wasm/
+public/client/js/
 !public/client/.gitkeep
 !public/client/README-CLIENT.txt
 
@@ -19,5 +21,16 @@ network/**/world*/
 network/**/plugins/*.jar
 !network/plugins/**/*.txt
 !network/plugins/**/*.md
+
+# Android (el APK se compila en tu PC con Android Studio; no se versiona)
+android/.gradle/
+android/local.properties
+android/app/build/
+android/build/
+# Copia generada del portal dentro de la APK (CI la sincroniza al compilar)
+android/app/src/main/assets/web/*
+!android/app/src/main/assets/web/.gitkeep
+*.apk
+*.aab
 
 .DS_Store

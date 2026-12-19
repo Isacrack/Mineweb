@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadConfig, getPublicConfig, ROOT_DIR } from './src/config.js';
 import { getStatus } from './src/status.js';
 import { createGateway } from './src/gateway.js';
+import { getExternalIpv4s, formatAccessLines } from './src/network.js';
 
 const PUBLIC_DIR = join(ROOT_DIR, 'public');
 const CLIENT_DIR = join(PUBLIC_DIR, 'client');
@@ -16,6 +17,7 @@ const MIME = {
   '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.svg': 'image/svg+xml',
@@ -24,13 +26,54 @@ const MIME = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-export function isClientInstalled(clientDir = CLIENT_DIR) {
-  const index = join(clientDir, 'index.html');
+function existingIndex(dir) {
+  const index = join(dir, 'index.html');
   try {
-    return existsSync(index) && statSync(index).size > 0;
+    return existsSync(index) && statSync(index).isFile() && statSync(index).size > 0 ? index : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+/**
+ * Variantes del cliente original instaladas:
+ * - wasm:   public/client/wasm/index.html (EaglercraftX WASM-GC, como Quenq)
+ * - js:     public/client/js/index.html   (EaglercraftX JS)
+ * - legacy: public/client/index.html      (HTML suelto aportado a mano)
+ */
+export function getClientVariants(clientDir = CLIENT_DIR) {
+  return {
+    wasm: existingIndex(join(clientDir, 'wasm')) !== null,
+    js: existingIndex(join(clientDir, 'js')) !== null,
+    legacy: existingIndex(clientDir) !== null,
+  };
+}
+
+export function isClientInstalled(clientDir = CLIENT_DIR) {
+  const variants = getClientVariants(clientDir);
+  return variants.wasm || variants.js || variants.legacy;
+}
+
+/** Resuelve una ruta /client/... al archivo real (variante wasm/js o legacy). */
+export function resolveClientFile(clientDir, pathname) {
+  for (const variant of ['wasm', 'js']) {
+    if (pathname === `/client/${variant}` || pathname.startsWith(`/client/${variant}/`)) {
+      const sub = pathname.slice(`/client/${variant}`.length).replace(/^\/+/, '');
+      const baseDir = join(clientDir, variant);
+      return sub ? resolveInside(baseDir, '/' + sub) : (existingIndex(baseDir) ?? join(baseDir, 'index.html'));
+    }
+  }
+  if (pathname.startsWith('/client/')) {
+    const sub = pathname.slice('/client/'.length);
+    if (!sub) {
+      return existingIndex(clientDir)
+        ?? existingIndex(join(clientDir, 'wasm'))
+        ?? existingIndex(join(clientDir, 'js'))
+        ?? join(clientDir, 'index.html');
+    }
+    return resolveInside(clientDir, '/' + sub);
+  }
+  return null;
 }
 
 function securityHeaders(res, { client = false } = {}) {
@@ -122,13 +165,18 @@ export function createApp({ config, logger = console, publicDir = PUBLIC_DIR, cl
           ok: true,
           setupMode: cfg.setupMode,
           clientInstalled: isClientInstalled(clientDir),
+          clientVariants: getClientVariants(clientDir),
           gatewayConnections: gateway.stats().connections,
           uptimeSeconds: Math.round((Date.now() - STARTED_AT) / 1000),
         }, headOnly);
       }
 
       if (pathname === '/api/config') {
-        return sendJson(res, 200, getPublicConfig(cfg, { clientInstalled: isClientInstalled(clientDir) }), headOnly);
+        const variants = getClientVariants(clientDir);
+        return sendJson(res, 200, getPublicConfig(cfg, {
+          clientInstalled: variants.wasm || variants.js || variants.legacy,
+          clientVariants: variants,
+        }), headOnly);
       }
 
       if (pathname === '/api/status') {
@@ -136,17 +184,16 @@ export function createApp({ config, logger = console, publicDir = PUBLIC_DIR, cl
         return sendJson(res, 200, status, headOnly);
       }
 
-      if (pathname === '/play') {
+      if (pathname === '/play' || pathname === '/play/') {
         return sendFile(res, join(publicDir, 'play', 'index.html'), { headOnly });
       }
 
-      if (pathname.startsWith('/client/')) {
-        const sub = pathname.slice('/client/'.length);
-        const target = sub === '' ? join(clientDir, 'index.html') : resolveInside(clientDir, '/' + sub);
+      if (pathname === '/client' || pathname.startsWith('/client/')) {
+        const target = resolveClientFile(clientDir, pathname === '/client' ? '/client/' : pathname);
         if (!target || !existsSync(target) || !statSync(target).isFile()) {
           res.statusCode = 404;
           res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-          return res.end(headOnly ? undefined : 'Cliente no instalado. Coloca el cliente en public/client/index.html (ver README-CLIENT.txt).');
+          return res.end(headOnly ? undefined : 'Cliente no instalado. Descarga el original con: npm run download:client:wasm (o :js) — ver README-CLIENT.txt.');
         }
         return sendFile(res, target, { client: true, headOnly });
       }
@@ -191,10 +238,12 @@ export function main() {
   app.server.listen(port, host, () => {
     const installed = isClientInstalled();
     console.log(`Quenq-server escuchando en http://${host}:${port}`);
-    console.log(`  Portal:  http://${host}:${port}/`);
-    console.log(`  Jugar:   http://${host}:${port}/play`);
+    // IP(s) de la página y de cada servidor para otros PC de la red local.
+    for (const line of formatAccessLines({ host, port, servers: config.servers, ips: getExternalIpv4s() })) {
+      console.log(line);
+    }
     console.log(`  Modo setup: ${config.setupMode ? 'SÍ (los backends aún no están listos)' : 'no'}`);
-    console.log(`  Cliente EaglercraftX: ${installed ? 'instalado en public/client/' : 'NO instalado (se usa la demo integrada; ver README)'}`);
+    console.log(`  Cliente EaglercraftX original: ${installed ? `instalado (${Object.entries(getClientVariants()).filter(([, v]) => v).map(([k]) => k).join(', ')}) en public/client/` : 'NO instalado (demo integrada; descarga el original con npm run download:client:wasm)'}`);
     for (const server of config.servers) {
       console.log(`  Gateway ${server.publicPath} -> backend ${server.id} (upstream solo en el servidor)`);
     }

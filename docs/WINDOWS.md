@@ -9,7 +9,7 @@
 
 ## Paso a paso
 
-1. **Portal**: doble clic en `INICIAR-WINDOWS.bat`. La primera vez ejecuta `npm ci` si falta `node_modules` (esto corrige el clásico `ERR_MODULE_NOT_FOUND: Cannot find package 'express'`). Escucha en `127.0.0.1:3000` salvo que definas `HOST`/`PORT`.
+1. **Portal**: doble clic en `INICIAR-WINDOWS.bat`. La primera vez ejecuta `npm ci` si falta `node_modules` (esto corrige el clásico `ERR_MODULE_NOT_FOUND: Cannot find package 'express'`). Escucha en `0.0.0.0:3000` por defecto (otros PC de tu red pueden entrar); en la ventana CMD el servidor imprime la IP local de la página, de `/play` y de cada servidor `/ws/...` para compartirla. Solo este PC: define `HOST=127.0.0.1` antes de ejecutar. Si Windows pregunta por el firewall, permite Node.js en redes privadas.
 2. **Perfiles** (`SERVIDORES-WINDOWS.bat`):
    - `1` prepara Paper 1.12.2 (recomendado) en `network/instances/paper1122/<mundo>/`.
    - `2` prepara Paper 1.8.8 (experimental) en `network/instances/paper188/<mundo>/`.

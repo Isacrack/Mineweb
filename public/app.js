@@ -177,3 +177,10 @@ async function init() {
 }
 
 init();
+
+// PWA: permite instalar el portal en el móvil y abrir la demo sin conexión.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => { /* sin SW la página sigue funcionando */ });
+  });
+}

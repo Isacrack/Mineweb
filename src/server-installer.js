@@ -108,16 +108,31 @@ export async function downloadToCache(artifact, cacheDir, { fetchImpl = globalTh
   }
 }
 
+/**
+ * Modo de juego real de cada mundo (server.properties gamemode):
+ * 0 supervivencia · 1 creativa · 2 aventura (spawn protegido del Lobby).
+ * Se deduce del id/nombre del servidor en config/servers.json; un servidor
+ * nuevo que no sea lobby/creativa sale en supervivencia.
+ */
+export function gamemodeForServer(server) {
+  const key = `${server?.id ?? ''} ${server?.gamemode ?? ''}`.toLowerCase();
+  if (key.includes('creativ')) return { value: 1, label: 'Creativa' };
+  if (key.includes('lobby') || key.includes('exploraci')) return { value: 2, label: 'Aventura (Lobby)' };
+  return { value: 0, label: 'Supervivencia' };
+}
+
 export function renderServerProperties(server, index) {
   const upstreamPort = new URL(server.upstream).port;
-  return [
+  const mode = gamemodeForServer(server);
+  const lines = [
     `# Generado por Quenq-server para ${server.id}. EaglerXServer debe escuchar en el puerto ${upstreamPort}.`,
-    `motd=${server.name} - Quenq Server (${server.gamemode ?? ''})`,
+    `# Modo de juego: ${mode.label} (${mode.value}). Cada servidor es un mundo/proceso independiente.`,
+    `motd=${server.name} - Quenq Server (${server.gamemode ?? mode.label})`,
     'server-ip=127.0.0.1',
     `server-port=${25565 + index}`,
     `max-players=${server.capacity}`,
     `level-name=${server.id}`,
-    'gamemode=0',
+    `gamemode=${mode.value}`,
     'difficulty=1',
     'pvp=false',
     'spawn-protection=16',
@@ -129,8 +144,11 @@ export function renderServerProperties(server, index) {
     'network-compression-threshold=256',
     'max-world-size=1000',
     'allow-flight=true',
-    '',
-  ].join('\n');
+  ];
+  // La Creativa del portal se anuncia como mundo plano para construir.
+  if (mode.value === 1) lines.push('level-type=FLAT');
+  lines.push('');
+  return lines.join('\n');
 }
 
 export function renderInstanceReadme(server, profile, { autoAcceptEula = true } = {}) {

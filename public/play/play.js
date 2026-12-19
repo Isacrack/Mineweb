@@ -1,15 +1,62 @@
 import { startDemo } from './demo.js';
 
+// PWA instalada en el móvil: cachea el shell para abrir la demo offline.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => { /* sin SW el juego sigue funcionando */ });
+  });
+}
+
 const $ = (sel) => document.querySelector(sel);
 const params = new URLSearchParams(window.location.search);
 
 const MODE_HINTS = {
-  wasm: 'Recomendado para Chromebooks y ordenadores modernos.',
-  js: 'Compatible con equipos antiguos. Puede tener menos FPS.',
+  wasm: 'la versión rápida, para PCs modernos con Chrome. Si se queda en blanco, prueba la JS.',
+  js: 'la versión compatible: funciona en casi todo (móvil incluido), aunque puede ir más lenta.',
 };
 
 function getMode() {
   return localStorage.getItem('quenq-mode') === 'js' ? 'js' : 'wasm';
+}
+
+/**
+ * ¿Soporta este navegador/WebView WASM-GC (lo necesita la build wasm de
+ * EaglercraftX)? Truco clásico: validar un módulo mínimo con un tipo struct.
+ * En móviles con WebView antiguo suele dar false → mejor la variante JS.
+ */
+let wasmGcSupported = null;
+function supportsWasmGc() {
+  if (wasmGcSupported === null) {
+    try {
+      const bytes = new Uint8Array([
+        0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, // \0asm, versión 1
+        0x01, 0x05, 0x01, 0x5f, 0x01, 0x7d, 0x01,       // sección de tipos: (type (struct (field i32 mut)))
+      ]);
+      wasmGcSupported = typeof WebAssembly !== 'undefined' && WebAssembly.validate(bytes);
+    } catch {
+      wasmGcSupported = false;
+    }
+  }
+  return wasmGcSupported;
+}
+
+/**
+ * Modo realmente usable según lo instalado y lo que el navegador aguanta.
+ * Si el usuario quiere WASM-GC pero su WebView no lo soporta y hay JS, se
+ * usa JS sin pisar su preferencia guardada (puede volver con la pestaña).
+ */
+function resolveEffectiveMode(variants, desired = getMode()) {
+  if (desired === 'wasm' && variants?.wasm && !supportsWasmGc() && variants?.js) return 'js';
+  return desired;
+}
+
+/** Ruta del cliente ORIGINAL según el modo elegido (igual que en Quenq). */
+function clientSrcForMode(mode, variants) {
+  if (variants?.wasm && mode === 'wasm') return '/client/wasm/';
+  if (variants?.js && mode === 'js') return '/client/js/';
+  if (variants?.wasm) return '/client/wasm/';
+  if (variants?.js) return '/client/js/';
+  return '/client/';
 }
 function setMode(mode, { store = true } = {}) {
   if (store) localStorage.setItem('quenq-mode', mode);
@@ -19,7 +66,7 @@ function setMode(mode, { store = true } = {}) {
     tab.setAttribute('aria-selected', String(active));
   });
   const text = $('#countdownText');
-  if (text) text.textContent = `Modo ${mode === 'wasm' ? 'WASM-GC (alto rendimiento)' : 'JS (compatibilidad)'} · ${MODE_HINTS[mode]}`;
+  if (text) text.textContent = `Modo ${mode === 'wasm' ? 'WASM-GC' : 'JS'} · ${MODE_HINTS[mode]}`;
 }
 
 async function fetchJson(url) {
@@ -35,9 +82,25 @@ function buildPlayUrl(serverId) {
 }
 
 async function init() {
-  setMode(getMode());
+  let clientVariants = null;
+  let clientInstalled = false;
+  let activeMode = getMode();
+
+  function applyClientMode() {
+    if (!clientInstalled) return;
+    const frame = $('#clientFrame');
+    if (!frame) return;
+    const src = clientSrcForMode(activeMode, clientVariants);
+    if (frame.src !== new URL(src, window.location.href).href) frame.src = src;
+  }
+
+  setMode(activeMode);
   document.querySelectorAll('.mode-tab').forEach((tab) => {
-    tab.addEventListener('click', () => setMode(tab.dataset.mode));
+    tab.addEventListener('click', () => {
+      activeMode = tab.dataset.mode;
+      setMode(activeMode);
+      applyClientMode();
+    });
   });
 
   $('#fullscreenBtn')?.addEventListener('click', async () => {
@@ -94,7 +157,8 @@ async function init() {
     });
   }
 
-  const clientInstalled = Boolean(config?.clientInstalled);
+  clientInstalled = Boolean(config?.clientInstalled);
+  clientVariants = config?.clientVariants ?? null;
   if (config?.setupMode) $('#setupBanner').hidden = false;
 
   if (clientInstalled) {
@@ -104,13 +168,23 @@ async function init() {
     $('#demoTools').hidden = true;
     $('#touchControls').hidden = true;
     frame.hidden = false;
-    frame.src = '/client/';
-    // Nota honesta: el modo WASM/JS solo afecta a builds del cliente que lo soporten;
-    // la preferencia queda guardada para ese cliente.
-    const mode = getMode();
-    try { localStorage.setItem('quenq-client-mode', mode); } catch { /* sin almacenamiento */ }
+    // Cliente ORIGINAL de EaglercraftX: /client/wasm/ o /client/js/ según la pestaña.
+    // En un móvil/WebView sin WASM-GC se baja solo a la variante JS si está instalada.
+    activeMode = resolveEffectiveMode(clientVariants, activeMode);
+    if (activeMode !== getMode()) setMode(activeMode, { store: false });
+    frame.src = clientSrcForMode(activeMode, clientVariants);
+    try { localStorage.setItem('quenq-client-mode', activeMode); } catch { /* sin almacenamiento */ }
   } else {
-    $('#clientBanner').hidden = false;
+    const banner = $('#clientBanner');
+    banner.hidden = false;
+    if (config?.phoneHosted) {
+      // Portal servido desde el propio teléfono (APK/Termux): ahí nunca hay
+      // cliente original; el aviso tiene que decirlo, no pedir un npm en el móvil.
+      banner.innerHTML = 'Servidor en este móvil: aquí solo funciona la <strong>demo 2D</strong> ' +
+        '(el cliente original de EaglercraftX no va dentro de la APK). Para jugarlo multijugador abre en este ' +
+        'móvil la dirección del PC/VPS (<code>IP-del-PC:3000/play</code>): en el menú de la APK, ' +
+        '«Cambiar servidor» apunta a ese PC, donde sí está instalado el cliente y arrancados los backends Paper.';
+    }
     const info = $('#demoInfo');
     startDemo($('#demoCanvas'), {
       onInfo: (text) => { if (info) info.textContent = text; },
@@ -127,8 +201,12 @@ async function init() {
       return;
     }
     const state = st?.online ? 'en línea' : 'sin respuesta (backend apagado o en instalación)';
-    el.textContent = `Servidor ${server.name}: ruta pública ${server.publicPath} · estado: ${state}. ` +
-      'Con el cliente completo, el multijugador usa esa ruta a través del gateway del portal.';
+    const scheme = window.location.protocol === 'https:' ? 'wss' : 'ws';
+    const gatewayUrl = `${scheme}://${window.location.host}${server.publicPath}`;
+    el.textContent = `Servidor ${server.name}: estado: ${state}. ` +
+      (clientInstalled
+        ? `En el cliente original (Multijugador → Añadir servidor) pega: ${gatewayUrl}`
+        : `Con el cliente completo, el multijugador usa ${gatewayUrl} a través del gateway del portal.`);
   }
   updateConnectionInfo(chosenId);
 

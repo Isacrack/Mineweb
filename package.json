@@ -12,6 +12,8 @@
     "check": "node scripts/check_syntax.js",
     "test": "node --test",
     "download:client": "node scripts/download-client.js",
+    "download:client:wasm": "node scripts/download-client.js --preset wasm",
+    "download:client:js": "node scripts/download-client.js --preset js",
     "setup:backends": "node scripts/server-setup.js prepare paper1122",
     "setup:backends:188": "node scripts/server-setup.js prepare paper188",
     "verify:backends": "node scripts/server-setup.js verify paper1122",
