@@ -28,7 +28,7 @@ echo  11. Activar EULA en mundos 1.12.2 (con confirmacion)
 echo  12. Activar EULA en mundos 1.8.8 (con confirmacion)
 echo  13. Iniciar servidor 26.2 (Paper 26.2, Java 25)
 echo  14. Iniciar puente 26.2 (dejar abierto en su ventana)
-echo  15. Descargar todas las versiones extra del cliente (1.5.2, 1.12.2, WASM-GC, Gaius)
+echo  15. Descargar todas las versiones extra del cliente (1.5.2, 1.12.2 y WASM-GC)
 echo  0. Salir
 echo.
 echo No ejecutes 1.12.2 y 1.8.8 a la vez: comparten el puerto 8082.
@@ -193,12 +193,6 @@ if errorlevel 1 goto clientesextraerror
 call node scripts\download-client.js --variant v1122w
 if errorlevel 1 goto clientesextraerror
 call node scripts\download-client.js --variant v188w
-if errorlevel 1 goto clientesextraerror
-call node scripts\download-client.js --variant g262
-if errorlevel 1 goto clientesextraerror
-call node scripts\download-client.js --variant g263
-if errorlevel 1 goto clientesextraerror
-call node scripts\download-client.js --variant g12111
 if errorlevel 1 goto clientesextraerror
 echo Versiones extra instaladas. Reinicia el portal para que salgan en el selector de versiones.
 pause

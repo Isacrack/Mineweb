@@ -51,16 +51,13 @@ test('ambas variantes tienen hash fijado; --sha256 explícito manda', () => {
   assert.equal(expectedSha256(VARIANTS.v188, { cliSha256: 'DEF456' }), 'def456');
 });
 
-test('las versiones extra oficiales tienen hash fijado; Gaius va directo sin fijar', () => {
+test('las versiones extra oficiales tienen hash fijado y no hay variantes Gaius (DMCA)', () => {
   for (const id of ['v152', 'v188w', 'v1122', 'v1122w']) {
     assert.equal(VARIANTS[id].pinnedSha256.length, 64, id);
     assert.equal(expectedSha256(VARIANTS[id]), VARIANTS[id].pinnedSha256, id);
   }
+  // El repo de Gaius fue deshabilitado por DMCA: sin entradas de descarga.
   for (const id of ['g12111', 'g262', 'g263']) {
-    assert.equal(VARIANTS[id].directHtml, true, id);
-    assert.equal(VARIANTS[id].pinnedSha256, null, id);
-    assert.ok(VARIANTS[id].envSha256, id);
+    assert.equal(VARIANTS[id], undefined, id);
   }
-  assert.equal(expectedSha256(VARIANTS.g263), null);
-  assert.equal(expectedSha256(VARIANTS.g263, { env: { GAIUS_263_SHA256: 'ABC123' } }), 'abc123');
 });
