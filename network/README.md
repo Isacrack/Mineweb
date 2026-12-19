@@ -75,7 +75,7 @@ Son versiones antiguas. Antes de producción, revisa vulnerabilidades y versione
 
 Los dos perfiles usan el puerto 8082: **no los ejecutes simultáneamente**. El portal de Windows escucha en `127.0.0.1` por defecto. Para acceso desde otros dispositivos hacen falta HTTPS/WSS, cortafuegos y control de acceso; consulta `docs/DESPLIEGUE.md`.
 
-La memoria inicial de cada backend es 512 MB y la máxima 1024 MB. Tres instancias pueden reservar hasta 3 GB más Node y el sistema operativo. Las capacidades 80/40/40 son valores configurables, no una promesa de rendimiento; reduce jugadores y `view-distance` si hace falta.
+La memoria inicial del backend es 512 MB y la máxima 2048 MB, más Node y el sistema operativo. La capacidad de 40 plazas es un valor configurable, no una promesa de rendimiento; reduce jugadores y `view-distance` si hace falta.
 
 ## Inicio manual en Linux/macOS
 

@@ -94,7 +94,7 @@ Para el perfil recomendado utiliza `Paper-1.12.2`, `--profile paper1122` y la op
 
 ## 5. Memoria, red y solución de problemas
 
-Cada backend usa `-Xms512M -Xmx1024M` de forma predeterminada. Tres instancias pueden llegar a 3 GB más Node, navegador y Windows. Reduce `max-players` y `view-distance` en `server.properties` si el equipo se satura; las plazas mostradas en la web no garantizan capacidad real.
+El backend usa `-Xms512M -Xmx2048M` de forma predeterminada, más Node, navegador y Windows. Reduce `max-players` y `view-distance` en `server.properties` si el equipo se satura; las plazas mostradas en la web no garantizan capacidad real.
 
 | Mensaje | Qué revisar |
 |---|---|
