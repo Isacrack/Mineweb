@@ -321,3 +321,12 @@ test('el menú de Windows ofrece descargar todas las versiones extra (opción 15
     assert.ok(launcher.includes(`--variant ${id}`), id);
   }
 });
+
+test('el paquete de la Release instala todas las versiones en el ZIP de Windows', async () => {
+  const workflow = await fsp.readFile(path.join(ROOT, '.github', 'workflows', 'paquete-windows.yml'), 'utf8');
+  for (const id of ['v152', 'v188w', 'v1122', 'v1122w']) {
+    assert.ok(workflow.includes(`--variant ${id}`), id);
+    assert.ok(workflow.includes(`public/client/${id}/index.html`), id);
+  }
+  assert.ok(workflow.includes('g262 g263 g12111'));
+});
