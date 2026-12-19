@@ -111,6 +111,7 @@ function focusGameFrame() {
   if (!frame) return;
   if (document.activeElement && document.activeElement !== frame) document.activeElement.blur();
   try { frame.focus({ preventScroll: true }); } catch { frame.focus(); }
+  try { if (frame.contentWindow) frame.contentWindow.focus(); } catch { /* cross-origen: basta el foco del elemento */ }
 }
 
 function loadClient() {
@@ -262,6 +263,25 @@ byId('play-menu-button').addEventListener('click', () => {
   byId('play-menu-button').setAttribute('aria-expanded', String(open));
 });
 byId('sidebar-scrim').addEventListener('click', closeSidebar);
+// Al salir de pantalla completa con Esc, el navegador devuelve el foco al
+// botón del portal y WASD/Espacio dejan de llegar al juego («no me puedo
+// mover»). Devolver el foco al iframe al entrar y al salir. El segundo
+// intento a los 350 ms cubre el foco que el navegador restaura tarde.
+let wasFullscreen = false;
+function handleFullscreenChange() {
+  const inFullscreen = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+  if (inFullscreen) {
+    wasFullscreen = true;
+    focusGameFrame();
+    return;
+  }
+  if (!wasFullscreen) return;
+  wasFullscreen = false;
+  setTimeout(focusGameFrame, 50);
+  setTimeout(focusGameFrame, 350);
+}
+document.addEventListener('fullscreenchange', handleFullscreenChange);
+document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
 byId('game-stage').addEventListener('pointerdown', focusGameFrame);
 byId('game-frame').addEventListener('load', () => {
   focusGameFrame();
