@@ -1,7 +1,7 @@
 import http from 'node:http';
-import { existsSync, readFileSync, statSync } from 'node:fs';
-import { join, resolve, extname, sep } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { existsSync, readFileSync, statSync, realpathSync } from 'node:fs';
+import { join, resolve, extname, sep, basename, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { loadConfig, getPublicConfig, ROOT_DIR } from './src/config.js';
 import { getStatus } from './src/status.js';
 import { createGateway } from './src/gateway.js';
@@ -244,6 +244,15 @@ export function main() {
   const port = Number(process.env.PORT) > 0 ? Number(process.env.PORT) : 3000;
   const host = process.env.HOST ?? '0.0.0.0';
 
+  app.server.once('error', (err) => {
+    if (err && err.code === 'EADDRINUSE') {
+      console.error(`\n✗ El puerto ${port} ya está en uso: probablemente ya hay un servidor arrancado en otra ventana. Ciérralo o arranca este en otro puerto:  set PORT=3001  y vuelve a ejecutar.`);
+    } else {
+      console.error('✗ Error al arrancar el servidor:', err);
+    }
+    process.exit(1);
+  });
+
   app.server.listen(port, host, () => {
     const installed = isClientInstalled();
     console.log(`Quenq-server escuchando en http://${host}:${port}`);
@@ -269,5 +278,32 @@ export function main() {
   return app.server;
 }
 
-const isMain = process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
-if (isMain) main();
+/**
+ * ¿Es server.js el programa principal (node server.js / npm start)?
+ * Comparar URLs de texto tal cual FALLA en Windows: mayúsculas/minúsculas,
+ * nombres cortos 8.3 (ISAAS~1), tildes o symlinks hacen que
+ * import.meta.url !== pathToFileURL(argv[1]) aunque sea el mismo archivo,
+ * y main() nunca se ejecutaba (salida silenciosa, sin error).
+ * Solución: comparar rutas REALES (realpath resuelve 8.3, case y symlinks);
+ * último recurso, mismo nombre de archivo y misma carpeta.
+ */
+export function isMainModule(metaUrl = import.meta.url, entryPath = process.argv[1]) {
+  if (!entryPath) return false;
+  let modulePath;
+  try {
+    modulePath = realpathSync(fileURLToPath(metaUrl));
+  } catch {
+    return false;
+  }
+  let entryReal = null;
+  try {
+    entryReal = realpathSync(entryPath);
+  } catch {
+    entryReal = resolve(entryPath); // p. ej. ruta con tilde que CMD entrega alterada
+  }
+  if (entryReal.toLowerCase() === modulePath.toLowerCase()) return true;
+  return basename(entryReal) === basename(modulePath)
+    && basename(dirname(entryReal)) === basename(dirname(modulePath));
+}
+
+if (isMainModule()) main();
