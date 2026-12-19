@@ -22,7 +22,7 @@ La 26.2 **no** entra en el Paper 1.12.2 de Supervivencia (EaglerXServer solo adm
 | Cliente en `/play` | Servidor | Plugins |
 |---|---|---|
 | **1.8.8** | `paper1122` (recomendado) o `paper188` | Paper/Spigot según perfil (ver tabla superior) |
-| **26.2 (zeus)** | `bridge262` + Paper 26.2 en `server262/` | Ninguno incluido (los de 1.12.2 no funcionan en 26.2) |
+| **26.2 (zeus)** | `bridge262` + Paper 26.2 en `server262/` | NombreVisible (ver [`plugins-src/nombre-visible`](../plugins-src/nombre-visible/README.md)): al entrar pregunta qué nombre mostrar a todos y lo pone en chat, lista Tab, sobre la cabeza y en entrada/salida/muerte. Los plugins de 1.12.2 no funcionan en 26.2 |
 
 Puesta en marcha resumida (detalle y límites en [`../bridge262/README.md`](../bridge262/README.md)):
 

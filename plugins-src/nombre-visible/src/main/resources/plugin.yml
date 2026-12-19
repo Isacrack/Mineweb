@@ -1,0 +1,20 @@
+name: NombreVisible
+version: 1.0.0
+main: es.iescraft.nombrevisible.NombreVisiblePlugin
+api-version: '1.21'
+author: IES Craft
+description: "Pregunta al entrar que nombre quieres mostrar a todos y lo pone en el chat, la lista Tab, sobre tu cabeza y los mensajes de entrada/salida."
+
+commands:
+  nombre:
+    description: "Muestra o cambia tu nombre visible (el que ve todo el mundo)."
+    usage: /nombre [texto|jugador texto]
+    aliases: [apodo]
+
+permissions:
+  nombrevisible.usar:
+    description: "Permite usar /nombre sobre uno mismo y responder a la pregunta al entrar."
+    default: true
+  nombrevisible.admin:
+    description: "Permite cambiar el nombre visible de otros jugadores con /nombre <jugador> <texto>."
+    default: op

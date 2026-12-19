@@ -42,6 +42,15 @@ jobs:
           cd stage/IES-Craft && npm ci --no-fund --no-audit
           find node_modules -name '*.node' -delete || true
 
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Compilar el plugin NombreVisible (26.2)
+        run: |
+          bash scripts/build-nombre-visible.sh stage/IES-Craft/server262/plugins/NombreVisible.jar
+
       - name: Instalar el servidor Paper 1.12.2 ya preparado
         working-directory: stage/IES-Craft
         run: |
@@ -73,7 +82,7 @@ jobs:
             echo ''
             echo 'Para detener el portal: Ctrl+C en su ventana.'
             echo ''
-            echo 'La 26.2 tambien viene preinstalada: cliente zeus listo en el portal (pestana 26.2) y servidor Paper 26.2 en `server262\` con su puente `bridge262\` (sin dependencias: solo Node). Para arrancar ese servidor hacen falta Java 25 (variable IES_CRAFT_JAVA en esa ventana) y aceptar su EULA la primera vez (Paper crea eula.txt: pon eula=true y vuelve a arrancar). Deja el puente abierto con `bridge262\start-bridge.bat`; en el juego, los jugadores anaden el servidor ws://IP-DE-ESTE-PC:8081. Si solo quieres jugar en individual o en Mundo compartido, no necesitas arrancar nada de esto.'
+            echo 'La 26.2 tambien viene preinstalada: cliente zeus listo en el portal (pestana 26.2) y servidor Paper 26.2 en `server262\` con su puente `bridge262\` (sin dependencias: solo Node). Para arrancar ese servidor hacen falta Java 25 (variable IES_CRAFT_JAVA en esa ventana) y aceptar su EULA la primera vez (Paper crea eula.txt: pon eula=true y vuelve a arrancar). El paquete tambien trae el plugin NombreVisible ya compilado en `server262\plugins\`: la primera vez te pregunta en el chat que nombre quieres mostrar a todos y sale en el chat, la lista Tab, sobre tu cabeza y al entrar/salir (cambialo con /nombre <texto>). Deja el puente abierto con `bridge262\start-bridge.bat`; en el juego, los jugadores anaden el servidor ws://IP-DE-ESTE-PC:8081. Si solo quieres jugar en individual o en Mundo compartido, no necesitas arrancar nada de esto.'
             echo ''
             echo 'Tambien trae el servidor Supervivencia (Paper 1.12.2) ya instalado en `network\instances\paper1122\supervivencia`, con sus plugins (EaglerXServer, Via, AuthMe, EssentialsX, SkinsRestorer, Multiverse-Core, Vault, LuckPerms y WorldEdit) y hashes verificados: no hay que descargarlo en CMD. Los mundos extra se crean con Multiverse (/mv create NOMBRE normal). Falta solo Java 17 o superior en el PC y, la primera vez, leer y aceptar la EULA al arrancar (opcion 5 de `SERVIDORES-WINDOWS.bat` o el `start.bat` de esa carpeta); la EULA viene en false a proposito. La whitelist viene DESACTIVADA: en la consola del servidor, `whitelist add NOMBRE` y despues `whitelist on` para activarla (`whitelist off` la quita); `op NOMBRE` da la administracion. Para salir, `stop`.'
             echo ''

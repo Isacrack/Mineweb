@@ -1,0 +1,326 @@
+package es.iescraft.nombrevisible;
+
+import io.papermc.paper.event.player.AsyncChatEvent;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextComponent;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import net.kyori.adventure.title.Title;
+import org.bukkit.Bukkit;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandExecutor;
+import org.bukkit.command.CommandSender;
+import org.bukkit.command.TabCompleter;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scoreboard.Scoreboard;
+import org.bukkit.scoreboard.Team;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * NombreVisible (IES Craft, servidor 26.2).
+ *
+ * Al entrar por primera vez pregunta por el chat que nombre quieres mostrar a
+ * todos. Ese nombre se guarda por UUID y se aplica en:
+ *  - el chat (remitente),
+ *  - la lista de jugadores (Tab) y displayName del jugador,
+ *  - sobre la cabeza (prefijo del equipo de scoreboard),
+ *  - los mensajes de entrada, salida y muerte.
+ *
+ * El nombre de usuario de la cuenta no puede cambiarlo un servidor de
+ * Minecraft: por eso sobre la cabeza se ve "<nombre elegido> <usuario>".
+ * Se cambia cuando quieras con /nombre <texto> (y /nombre <jugador> <texto>
+ * si tienes el permiso nombrevisible.admin).
+ */
+public final class NombreVisiblePlugin extends JavaPlugin implements Listener, CommandExecutor, TabCompleter {
+
+    private final Map<UUID, String> nombres = new ConcurrentHashMap<>();
+    private final Set<UUID> pendientes = ConcurrentHashMap.newKeySet();
+    private File datosFile;
+    private int maxLen = 20;
+
+    @Override
+    public void onEnable() {
+        saveDefaultConfig();
+        maxLen = Math.max(3, Math.min(24, getConfig().getInt("longitud-maxima", 20)));
+        datosFile = new File(getDataFolder(), "nombres.yml");
+        cargarDatos();
+        if (getCommand("nombre") != null) {
+            getCommand("nombre").setExecutor(this);
+            getCommand("nombre").setTabCompleter(this);
+        }
+        Bukkit.getPluginManager().registerEvents(this, this);
+        getLogger().info("NombreVisible activado (" + nombres.size() + " nombres guardados).");
+    }
+
+    @Override
+    public void onDisable() {
+        guardarDatos();
+    }
+
+    // ---------- Persistencia ----------
+
+    private void cargarDatos() {
+        if (!datosFile.exists()) return;
+        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(datosFile);
+        for (String key : yaml.getKeys(false)) {
+            String name = yaml.getString(key);
+            if (name == null || name.isBlank()) continue;
+            try {
+                nombres.put(UUID.fromString(key), name);
+            } catch (IllegalArgumentException ignored) {
+                // Clave no-UUID en el archivo de datos: se ignora.
+            }
+        }
+    }
+
+    private void guardarDatos() {
+        if (datosFile == null) return;
+        YamlConfiguration yaml = new YamlConfiguration();
+        nombres.forEach((uuid, name) -> yaml.set(uuid.toString(), name));
+        try {
+            yaml.save(datosFile);
+        } catch (IOException e) {
+            getLogger().warning("No se pudo guardar nombres.yml: " + e.getMessage());
+        }
+    }
+
+    // ---------- Entrada / salida / muerte ----------
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        Player player = event.getPlayer();
+        String nombre = nombres.get(player.getUniqueId());
+        if (nombre != null) {
+            aplicar(player, nombre);
+            event.joinMessage(Component.text(nombre, NamedTextColor.GOLD)
+                    .append(Component.text(" ha entrado en el servidor")));
+        } else {
+            event.joinMessage(Component.text(player.getName() + " ha entrado en el servidor"));
+            if (getConfig().getBoolean("pedir-al-entrar", true)
+                    && player.hasPermission("nombrevisible.usar")) {
+                pendientes.add(player.getUniqueId());
+                // Un pelin tarde, para que el cliente ya este dentro del mundo.
+                Bukkit.getScheduler().runTaskLater(this, () -> {
+                    if (player.isOnline() && pendientes.contains(player.getUniqueId())) {
+                        enviarPrompt(player);
+                    }
+                }, 40L);
+            }
+        }
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        pendientes.remove(event.getPlayer().getUniqueId());
+        String nombre = nombres.get(event.getPlayer().getUniqueId());
+        if (nombre != null) {
+            event.quitMessage(Component.text(nombre, NamedTextColor.GOLD)
+                    .append(Component.text(" ha salido del servidor")));
+        }
+    }
+
+    @EventHandler
+    public void onDeath(PlayerDeathEvent event) {
+        String nombre = nombres.get(event.getPlayer().getUniqueId());
+        if (nombre == null) return;
+        Component original = event.deathMessage();
+        if (original == null) return;
+        event.deathMessage(reemplazarTexto(original, event.getPlayer().getName(), nombre));
+    }
+
+    /** Sustituye un texto dentro de un Component (para el mensaje de muerte). */
+    private Component reemplazarTexto(Component comp, String objetivo, String reemplazo) {
+        Component salida = comp;
+        if (comp instanceof TextComponent texto && texto.content().contains(objetivo)) {
+            salida = texto.content(texto.content().replace(objetivo, reemplazo));
+        }
+        if (!comp.children().isEmpty()) {
+            List<Component> hijos = new ArrayList<>();
+            for (Component hijo : comp.children()) hijos.add(reemplazarTexto(hijo, objetivo, reemplazo));
+            salida = salida.children(hijos);
+        }
+        return salida;
+    }
+
+    // ---------- Chat: pregunta al entrar + remitente con el nombre ----------
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onChatPregunta(AsyncChatEvent event) {
+        Player player = event.getPlayer();
+        if (!pendientes.contains(player.getUniqueId())) return;
+        // Esta primera respuesta no se publica: es el nombre elegido.
+        event.setCancelled(true);
+        String raw = PlainTextComponentSerializer.plainText().serialize(event.message());
+        Bukkit.getScheduler().runTask(this, () -> {
+            if (!player.isOnline()) {
+                pendientes.remove(player.getUniqueId());
+                return;
+            }
+            if (procesarNombre(player, raw, player)) {
+                pendientes.remove(player.getUniqueId());
+            }
+            // Si no vale (vacio, muy largo o duplicado) sigue pendiente y se le dice por que.
+        });
+    }
+
+    @EventHandler(priority = EventPriority.NORMAL)
+    public void onChatRender(AsyncChatEvent event) {
+        event.renderer((source, sourceDisplayName, message, viewer) -> {
+            String nombre = nombres.get(source.getUniqueId());
+            Component quien = nombre != null ? Component.text(nombre) : sourceDisplayName;
+            return quien.append(Component.text(": ")).append(message);
+        });
+    }
+
+    // ---------- Aplicar el nombre en todas partes ----------
+
+    private void aplicar(Player player, String nombre) {
+        Component comp = Component.text(nombre);
+        player.displayName(comp);
+        player.playerListName(comp);
+        // Sobre la cabeza: prefijo del equipo (el usuario no se puede cambiar).
+        Scoreboard sb = Bukkit.getScoreboardManager().getMainScoreboard();
+        String teamName = "nv" + player.getUniqueId().toString().replace("-", "").substring(0, 12);
+        Team team = sb.getTeam(teamName);
+        if (team == null) team = sb.registerNewTeam(teamName);
+        team.prefix(Component.text(nombre + " ", NamedTextColor.GOLD));
+        team.addEntry(player.getName());
+    }
+
+    private void enviarPrompt(Player player) {
+        player.sendMessage(Component.text(
+                "Antes de entrar: ¿qué nombre quieres mostrar a todos? ",
+                NamedTextColor.YELLOW));
+        player.sendMessage(Component.text(
+                "Escríbelo en el chat (por ejemplo, tu apodo). Saldrá en el chat, en la lista (Tab), sobre tu cabeza y en los mensajes del servidor. Puedes cambiarlo luego con /nombre <texto>.",
+                NamedTextColor.GRAY));
+        player.showTitle(Title.title(
+                Component.text("Tu nombre visible", NamedTextColor.GOLD),
+                Component.text("Escríbelo en el chat")));
+    }
+
+    // ---------- Nombrar / renombrar ----------
+
+    private String sanitizar(String raw) {
+        if (raw == null) return "";
+        String limpio = raw.replace("§", "").replace("&", "")
+                .replaceAll("[\\p{Cntrl}]", " ")
+                .trim()
+                .replaceAll("\\s+", " ");
+        return limpio;
+    }
+
+    /**
+     * Valida y aplica un nombre. Devuelve true si se aplico.
+     * Los avisos van a {@code feedback}.
+     */
+    private boolean procesarNombre(Player objetivo, String raw, CommandSender feedback) {
+        String nombre = sanitizar(raw);
+        if (nombre.isEmpty()) {
+            feedback.sendMessage(Component.text("El nombre no puede estar vacío. Escríbelo otra vez.", NamedTextColor.RED));
+            return false;
+        }
+        if (nombre.codePointCount(0, nombre.length()) > maxLen) {
+            feedback.sendMessage(Component.text("Ese nombre es demasiado largo (máximo " + maxLen + " caracteres).", NamedTextColor.RED));
+            return false;
+        }
+        for (Map.Entry<UUID, String> e : nombres.entrySet()) {
+            if (!e.getKey().equals(objetivo.getUniqueId()) && e.getValue().equalsIgnoreCase(nombre)) {
+                feedback.sendMessage(Component.text("Ese nombre ya lo está usando otra persona. Elige otro.", NamedTextColor.RED));
+                return false;
+            }
+        }
+        nombres.put(objetivo.getUniqueId(), nombre);
+        guardarDatos();
+        aplicar(objetivo, nombre);
+        feedback.sendMessage(Component.text("Tu nombre visible es ahora: ", NamedTextColor.GREEN)
+                .append(Component.text(nombre, NamedTextColor.GOLD)));
+        if (!feedback.equals(objetivo)) {
+            objetivo.sendMessage(Component.text("Tu nombre visible es ahora: ", NamedTextColor.GREEN)
+                    .append(Component.text(nombre, NamedTextColor.GOLD)));
+        }
+        return true;
+    }
+
+    // ---------- Comando /nombre ----------
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (args.length == 0) {
+            if (!(sender instanceof Player player)) {
+                sender.sendMessage("Uso: /" + label + " <jugador> <texto>");
+                return true;
+            }
+            String actual = nombres.get(player.getUniqueId());
+            if (actual != null) {
+                player.sendMessage(Component.text("Tu nombre visible es: ", NamedTextColor.GREEN)
+                        .append(Component.text(actual, NamedTextColor.GOLD))
+                        .append(Component.text(". Cámbialo con /" + label + " <texto>")));
+            } else {
+                pendientes.add(player.getUniqueId());
+                enviarPrompt(player);
+            }
+            return true;
+        }
+        if (args.length == 1) {
+            if (!(sender instanceof Player player)) {
+                sender.sendMessage("Uso: /" + label + " <jugador> <texto>");
+                return true;
+            }
+            String raw = args[0];
+            if (procesarNombre(player, raw, player)) {
+                pendientes.remove(player.getUniqueId());
+            }
+            return true;
+        }
+        // Dos o mas palabras: /nombre <jugador> <texto...> (administracion)
+        if (!sender.hasPermission("nombrevisible.admin")) {
+            sender.sendMessage(Component.text("Cambiar el nombre de otro jugador requiere el permiso nombrevisible.admin.", NamedTextColor.RED));
+            return true;
+        }
+        Player objetivo = buscarJugador(args[0]);
+        if (objetivo == null) {
+            sender.sendMessage(Component.text("No encuentro a ese jugador en linea (primero va su nombre de usuario).", NamedTextColor.RED));
+            return true;
+        }
+        String raw = String.join(" ", java.util.Arrays.copyOfRange(args, 1, args.length));
+        procesarNombre(objetivo, raw, sender);
+        return true;
+    }
+
+    private Player buscarJugador(String arg) {
+        Player porUsuario = Bukkit.getPlayerExact(arg);
+        if (porUsuario != null) return porUsuario;
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            String visible = nombres.get(p.getUniqueId());
+            if (visible != null && visible.equalsIgnoreCase(arg)) return p;
+            if (p.getName().equalsIgnoreCase(arg)) return p;
+        }
+        return null;
+    }
+
+    @Override
+    public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        List<String> out = new ArrayList<>();
+        if (args.length == 1 && sender.hasPermission("nombrevisible.admin")) {
+            for (Player p : Bukkit.getOnlinePlayers()) out.add(p.getName());
+        }
+        return out;
+    }
+}
