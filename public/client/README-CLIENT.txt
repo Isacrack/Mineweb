@@ -17,6 +17,17 @@ DESCARGA AUTOMÁTICA (CDN oficial de eaglercraft.com):
 
   npm run download:client:wasm   # EaglercraftX 1.8.8 WASM-GC (alto rendimiento, como Quenq)
   npm run download:client:js     # EaglercraftX 1.8.8 JS (compatibilidad, equipos antiguos)
+  npm run download:client:v262   # Eaglercraft 26.2 (zeus), en solitario
+
+SOBRE EL 26.2 (zeus):
+- Es la pestaña «26.2» de /play: mundo EN SOLITARIO en el navegador.
+  NO entra en los mundos de este portal: EaglerXServer admite clientes
+  1.5.2, 1.8 y 1.12.2, no 26.2. Para Lobby/Supervivencia/Creativa usa
+  las pestañas WASM-GC o JS (1.8.8).
+- Su ZIP oficial pesa ~57 MB: GitHub no deja subirlo por la web
+  (límite de 25 MB) y no debe ir en el repo. Por eso se descarga con
+  el comando de arriba en cada PC/servidor, como los demás clientes.
+  Si lo tienes en disco: --url ./eaglercraft-26.2-fc4acefb.zip --variant v262
 
 Equivalente: npm run download:client -- --preset wasm   (o --preset js)
 

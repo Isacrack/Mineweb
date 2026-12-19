@@ -31,6 +31,14 @@ export const CLIENT_PRESETS = {
     url: 'https://cdn.eaglercraft.net/objects/dl/1.8.8/1.8.8-b22437bf.zip',
     sha256: null,
   },
+  v262: {
+    // OJO: el cliente 26.2 (zeus) NO entra en los mundos Paper 1.8.8/1.12.2 de
+    // este portal (EaglerXServer admite 1.5.2/1.8/1.12.2): es para jugar en
+    // solitario en el navegador. Su ZIP pesa ~57 MB: no lo subas a git.
+    label: 'Eaglercraft 26.2 (zeus, en solitario; no multijugador Paper)',
+    url: 'https://cdn.eaglercraft.net/objects/dl/26.2/eaglercraft-26.2-fc4acefb.zip',
+    sha256: null,
+  },
 };
 
 const MAX_DOWNLOAD_BYTES = 250 * 1024 * 1024;
@@ -193,9 +201,10 @@ export async function downloadClient({
 
   const looksZip = Boolean(presetDef) || /\.zip$/i.test(parsed.pathname) || (bytes[0] === 0x50 && bytes[1] === 0x4b);
   if (looksZip) {
-    const resolvedVariant = variant || (/wasm/i.test(url) ? 'wasm' : 'js');
-    if (!['wasm', 'js'].includes(resolvedVariant)) {
-      throw new Error(`Variante no válida: ${resolvedVariant} (usa wasm o js)`);
+    const resolvedVariant = variant
+      || (/wasm/i.test(url) ? 'wasm' : (/(26\.2|v262)/i.test(url) ? 'v262' : 'js'));
+    if (!['wasm', 'js', 'v262'].includes(resolvedVariant)) {
+      throw new Error(`Variante no válida: ${resolvedVariant} (usa wasm, js o v262)`);
     }
     const { name, data } = extractZipHtml(bytes);
     const target = join(outDir, resolvedVariant, 'index.html');
@@ -243,15 +252,17 @@ export async function runCli(argv = process.argv.slice(2), io = console) {
   const opts = parseArgs(argv);
   if (!opts.url && !opts.preset) {
     io.log([
-      'Cliente ORIGINAL de EaglercraftX 1.8.8 (el de Quenq), desde el CDN oficial:',
-      '  npm run download:client -- --preset wasm   # WASM-GC, alto rendimiento (recomendado)',
-      '  npm run download:client -- --preset js      # JS, compatibilidad',
+      'Cliente ORIGINAL de Eaglercraft (el de Quenq), desde el CDN oficial:',
+      '  npm run download:client -- --preset wasm   # 1.8.8 WASM-GC, alto rendimiento (recomendado)',
+      '  npm run download:client -- --preset js      # 1.8.8 JS, compatibilidad',
+      '  npm run download:client -- --preset v262    # 26.2 (zeus), en solitario (~57 MB)',
       '',
-      'O con tu propia URL (HTML suelto o ZIP con un único HTML):',
+      'O con tu propia URL o ruta local (HTML suelto o ZIP con un único HTML):',
+      '  npm run download:client -- --url ./1.8.8-b22437bf.zip --variant js',
       '  npm run download:client -- --url https://TU-ORIGEN/cliente.html --sha256 <hash>',
       '',
       'El cliente no se incluye en este repositorio (licencias y tamaño): se descarga',
-      'una vez en tu PC/servidor a public/client/{wasm,js}/ y queda fuera de git.',
+      'una vez en tu PC/servidor a public/client/{wasm,js,v262}/ y queda fuera de git.',
       'Enlaces oficiales: https://eaglercraft.com/downloads — consulta README-CLIENT.txt.',
     ].join('\n'));
     return 2;

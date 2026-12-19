@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { existsSync, readFileSync, statSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync, statSync, realpathSync, createReadStream } from 'node:fs';
 import { join, resolve, extname, sep, basename, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadConfig, getPublicConfig, ROOT_DIR } from './src/config.js';
@@ -37,26 +37,28 @@ function existingIndex(dir) {
 
 /**
  * Variantes del cliente original instaladas:
- * - wasm:   public/client/wasm/index.html (EaglercraftX WASM-GC, como Quenq)
- * - js:     public/client/js/index.html   (EaglercraftX JS)
+ * - wasm:   public/client/wasm/index.html (EaglercraftX 1.8.8 WASM-GC, como Quenq)
+ * - js:     public/client/js/index.html   (EaglercraftX 1.8.8 JS)
+ * - v262:   public/client/v262/index.html (Eaglercraft 26.2 zeus, en solitario)
  * - legacy: public/client/index.html      (HTML suelto aportado a mano)
  */
 export function getClientVariants(clientDir = CLIENT_DIR) {
   return {
     wasm: existingIndex(join(clientDir, 'wasm')) !== null,
     js: existingIndex(join(clientDir, 'js')) !== null,
+    v262: existingIndex(join(clientDir, 'v262')) !== null,
     legacy: existingIndex(clientDir) !== null,
   };
 }
 
 export function isClientInstalled(clientDir = CLIENT_DIR) {
   const variants = getClientVariants(clientDir);
-  return variants.wasm || variants.js || variants.legacy;
+  return variants.wasm || variants.js || variants.v262 || variants.legacy;
 }
 
-/** Resuelve una ruta /client/... al archivo real (variante wasm/js o legacy). */
+/** Resuelve una ruta /client/... al archivo real (variante wasm/js/v262 o legacy). */
 export function resolveClientFile(clientDir, pathname) {
-  for (const variant of ['wasm', 'js']) {
+  for (const variant of ['wasm', 'js', 'v262']) {
     if (pathname === `/client/${variant}` || pathname.startsWith(`/client/${variant}/`)) {
       const sub = pathname.slice(`/client/${variant}`.length).replace(/^\/+/, '');
       const baseDir = join(clientDir, variant);
@@ -69,6 +71,7 @@ export function resolveClientFile(clientDir, pathname) {
       return existingIndex(clientDir)
         ?? existingIndex(join(clientDir, 'wasm'))
         ?? existingIndex(join(clientDir, 'js'))
+        ?? existingIndex(join(clientDir, 'v262'))
         ?? join(clientDir, 'index.html');
     }
     return resolveInside(clientDir, '/' + sub);
@@ -123,13 +126,18 @@ function sendJson(res, status, body, headOnly = false) {
 }
 
 function sendFile(res, filePath, { client = false, headOnly = false } = {}) {
-  const data = readFileSync(filePath);
+  // Streaming y no readFileSync: los HTML del cliente pesan decenas de MB
+  // (1.8.8 JS ≈ 37 MB; 26.2 zeus mucho más) y no deben cargar en memoria.
+  const { size } = statSync(filePath);
   res.statusCode = 200;
   res.setHeader('Content-Type', MIME[extname(filePath).toLowerCase()] ?? 'application/octet-stream');
-  res.setHeader('Content-Length', data.length);
+  res.setHeader('Content-Length', size);
   res.setHeader('Cache-Control', extname(filePath) === '.html' ? 'no-cache' : 'public, max-age=300');
   securityHeaders(res, { client });
-  res.end(headOnly ? undefined : data);
+  if (headOnly) return res.end();
+  const stream = createReadStream(filePath);
+  stream.on('error', () => res.destroy());
+  return stream.pipe(res);
 }
 
 function resolveInside(baseDir, requestPath) {
@@ -183,7 +191,7 @@ export function createApp({ config, logger = console, publicDir = PUBLIC_DIR, cl
       if (pathname === '/api/config') {
         const variants = getClientVariants(clientDir);
         return sendJson(res, 200, getPublicConfig(cfg, {
-          clientInstalled: variants.wasm || variants.js || variants.legacy,
+          clientInstalled: variants.wasm || variants.js || variants.v262 || variants.legacy,
           clientVariants: variants,
         }), headOnly);
       }

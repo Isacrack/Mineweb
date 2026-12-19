@@ -104,7 +104,7 @@ export function getPublicConfig(config, { clientInstalled = false, clientVariant
     site: config.site,
     setupMode: config.setupMode,
     clientInstalled,
-    clientVariants: clientVariants ?? { wasm: false, js: false, legacy: false },
+    clientVariants: clientVariants ?? { wasm: false, js: false, v262: false, legacy: false },
     servers: config.servers.map((s) => ({
       id: s.id,
       name: s.name,
