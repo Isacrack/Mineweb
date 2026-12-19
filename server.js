@@ -211,6 +211,15 @@ gateway = attachGateway(httpServer, config);
 
 const port = Number(process.env.PORT || 3000);
 const host = process.env.HOST || '0.0.0.0';
+httpServer.on('error', (error) => {
+  if (error.code === 'EADDRINUSE') {
+    console.error(`El puerto ${port} ya está en uso: ya hay un portal abierto en http://localhost:${port}`);
+    console.error('Cierra la otra ventana del portal (Ctrl+C allí) o entra directamente en esa dirección; no hace falta un segundo npm start.');
+    process.exit(1);
+  }
+  console.error(`No se pudo arrancar el portal: ${error.message}`);
+  process.exit(1);
+});
 httpServer.listen(port, host, () => {
   const lookupDisabled = process.env.DISABLE_PUBLIC_IP_LOOKUP === '1';
   networkInfo = buildNetworkInfo(port);

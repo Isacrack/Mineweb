@@ -104,7 +104,8 @@ El backend usa `-Xms512M -Xmx2048M` de forma predeterminada, más Node, navegado
 | `'java' no se reconoce` | Instala Java 17+, reinicia CMD o configura `JAVA_HOME`. |
 | El script muestra la pregunta de EULA | Lee el enlace; escribe `SI ACEPTO LA EULA` solo si la aceptas, o pulsa Enter para cancelar sin cambios. También puedes editar `eula.txt` manualmente. |
 | `El archivo no contiene una EULA reconocible` | Actualiza `SERVIDORES-WINDOWS.bat` y `scripts\eula-tool.js` desde el último ZIP. Como solución manual, abre el `eula.txt` indicado, selecciona todo y escribe una sola línea `eula=false` (o `eula=true` solo si ya la aceptaste). Guarda como **UTF-8**, con el nombre exacto `eula.txt`, y repite la opción 11 o 12. |
-| `Port already in use` / puerto ocupado | Detén el otro perfil o proceso; no uses 1.12.2 y 1.8.8 simultáneamente. |
+| `Port already in use` / puerto ocupado | Detén el otro perfil o proceso; no uses 1.12.2 y 1.8.8 simultáneamente. Si es el puerto `3000` del portal, ya hay un portal abierto en otra ventana: entra en `http://localhost:3000` o para aquel con Ctrl+C. |
+| `UnsupportedClassVersionError … class file version 61.0 … up to 52.0` al cargar plugins | Tu `java` por defecto es Java 8 y EaglerXServer/ViaVersion de estos perfiles están compilados para Java 17+. Instala un JDK 17+ y arranca esa instancia con `set IES_CRAFT_JAVA=C:\ruta\jdk-17\bin\java.exe` antes de `.\start.bat` (o ajusta `JAVA_HOME`), sin tocar el EULA ya aceptado. |
 | Un plugin no carga | Lee la primera excepción de la consola; comprueba API, Java y dependencias. Restaura la copia si hace falta. |
 | `End of stream` en el navegador | Reduce visión, revisa Wi-Fi/WSS, límites de EaglerXServer y el gateway. |
 | No entra un jugador | Revisa whitelist, AuthMe y logs; no desactives autenticación para «arreglarlo». |
