@@ -35,6 +35,30 @@ Abre `http://localhost:3000/play`: verás la demo integrada. El portal arranca c
 
 ## Activar el multijugador real (cuatro piezas, en orden)
 
+### En tu PC, paso a paso (resumen claro)
+
+En el **PC que hace de servidor** (el tuyo), en este orden. Cada paso es un comando; el detalle de cada pieza está justo debajo.
+
+1. **Instala el juego en el navegador** (una sola vez, ~13 MB): abre una terminal en la carpeta del proyecto y ejecuta `npm run download:client:wasm` y también `npm run download:client:js`. Deja el juego en `public/client/wasm/` y `public/client/js/`.
+2. **Prepara los mundos** (una sola vez): `npm run setup:backends` — descarga Paper y el plugin EaglerXServer con su verificación de hashes y crea los 3 mundos (Lobby, Supervivencia, Creativa). No arranca nada todavía.
+3. **Arranca los mundos** (cada vez que quieras jugar con amigos): los scripts `start.bat`/`start.sh` de cada carpeta `network/instances/paper1122/<mundo>/` (o el menú de `SERVIDORES-WINDOWS.bat`). Necesitas **Java** instalado en el PC. Déjalos corriendo.
+4. **Arranca el portal**: `npm start` (o doble clic en `INICIAR-WINDOWS.bat`). La ventana imprime la dirección para jugar.
+5. **A jugar**: en cualquier navegador de la red (PC o móvil), abre `http://IP-del-PC:3000/play`, elige la pestaña **WASM-GC** o **JS**, y dentro del juego ve a **Multijugador → Añadir servidor** y pega la dirección que muestra la página (p. ej. `ws://192.168.x.x:3000/ws/lobby`).
+
+Si te sale la **demo 2D** en vez de Minecraft, es que falta el paso 1 (o estás mirando el portal servido desde un teléfono: ahí solo hay demo, ver [`docs/MOBILE.md`](docs/MOBILE.md)). Si el juego abre pero Multijugador no conecta, falta el paso 3 (mundos apagados) o la dirección del paso 5 está mal copiada.
+
+### Qué es qué (sin tecnicismos)
+
+| Palabra | Qué es, en llano |
+|---|---|
+| **`/play`** | La **página del juego**. Todo el portal vive en `http://IP:3000/`; la raíz `/` es el escaparate con las tarjetas de servidores y `/play` (`…:3000/play`) es donde realmente se juega, en el navegador, sin instalar nada. |
+| **Cliente** | El **juego en sí** (EaglercraftX): el programa que se abre en el navegador y que dibuja el mundo, mueve al jugador y habla con el servidor. En este proyecto no viene incluido: se descarga una vez en el PC (paso 1). |
+| **WASM / WASM-GC** | Una de las dos **versiones del cliente**. WASM (WebAssembly) es como un «motor rápido» que ejecuta el juego dentro del navegador; la variante **WASM-GC** es la moderna y rápida (la de Quenq), pero exige un navegador reciente (Chrome/Edge actuales). |
+| **JS** | La otra versión del cliente, hecha en **JavaScript**, el lenguaje clásico de las páginas web. Es la misma juego pero más **compatible**: funciona en casi cualquier navegador, incluido el del móvil, a cambio de ir algo más lenta. En `/play` son las dos pestañas: **WASM-GC** para PC moderno, **JS** para móvil o PC antiguo. |
+| **Backend** | Cada **servidor de mundo** corriendo en tu PC (Paper + EaglerXServer): guarda el mapa, los jugadores y las reglas. Hay tres procesos separados (Lobby, Supervivencia, Creativa), solo visibles dentro del PC. |
+| **Gateway** | La «puerta» única del portal (`/ws/lobby`, `/ws/supervivencia`, `/ws/creativa`) que conecta tu navegador con el backend correcto del PC, sin exponer los puertos internos. Cuando el juego pide una dirección, es siempre una de estas. |
+| **Demo** | Un **juego 2D de ejemplo** integrado en el portal (mover, saltar, poner/quitar bloques). No es Minecraft ni tiene multijugador: existe para que `/play` funcione antes de instalar el cliente y los backends, y para móviles flojos o sin red. |
+
 ### 1. Cliente ORIGINAL de EaglercraftX en el navegador (el de Quenq)
 
 Este repo no versiona el cliente (tamaño y licencias): se descarga **una sola vez** en tu PC/servidor desde el CDN oficial de [eaglercraft.com/downloads](https://eaglercraft.com/downloads) — el mismo origen que usa Quenq:

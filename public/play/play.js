@@ -11,8 +11,8 @@ const $ = (sel) => document.querySelector(sel);
 const params = new URLSearchParams(window.location.search);
 
 const MODE_HINTS = {
-  wasm: 'Recomendado para Chromebooks y ordenadores modernos.',
-  js: 'Compatible con equipos antiguos. Puede tener menos FPS.',
+  wasm: 'la versión rápida, para PCs modernos con Chrome. Si se queda en blanco, prueba la JS.',
+  js: 'la versión compatible: funciona en casi todo (móvil incluido), aunque puede ir más lenta.',
 };
 
 function getMode() {
@@ -66,7 +66,7 @@ function setMode(mode, { store = true } = {}) {
     tab.setAttribute('aria-selected', String(active));
   });
   const text = $('#countdownText');
-  if (text) text.textContent = `Modo ${mode === 'wasm' ? 'WASM-GC (alto rendimiento)' : 'JS (compatibilidad)'} · ${MODE_HINTS[mode]}`;
+  if (text) text.textContent = `Modo ${mode === 'wasm' ? 'WASM-GC' : 'JS'} · ${MODE_HINTS[mode]}`;
 }
 
 async function fetchJson(url) {

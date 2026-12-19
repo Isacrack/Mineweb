@@ -178,6 +178,11 @@ summary { font-weight: 700; cursor: pointer; }
   background: #5c4310; color: #ffe1a1; border: 1px solid #8a6a1f; border-radius: 10px;
   padding: .6rem .9rem; margin-bottom: .8rem; font-weight: 600;
 }
+.mode-help {
+  background: #12203c; color: #c9d9f5; border: 1px solid #2b4470; border-radius: 10px;
+  padding: .6rem .9rem; margin-bottom: .8rem; font-size: .92rem; line-height: 1.45;
+}
+.mode-help strong { color: #fff; }
 .demo-tools { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin-top: .8rem; }
 .palette { display: flex; gap: .4rem; flex-wrap: wrap; }
 .swatch {

@@ -31,14 +31,23 @@
   <main class="play-wrap">
     <div class="play-toolbar">
       <div class="mode-tabs" role="tablist" aria-label="Modo de ejecución">
-        <button type="button" class="mode-tab is-active" data-mode="wasm" role="tab" aria-selected="true">WASM-GC<small>Alto rendimiento</small></button>
-        <button type="button" class="mode-tab" data-mode="js" role="tab" aria-selected="false">JS<small>Compatibilidad</small></button>
+        <button type="button" class="mode-tab is-active" data-mode="wasm" role="tab" aria-selected="true">WASM-GC<small>Rápido · PC moderno</small></button>
+        <button type="button" class="mode-tab" data-mode="js" role="tab" aria-selected="false">JS<small>Compatible · móvil/antiguo</small></button>
       </div>
       <label class="field-label" style="margin:0" for="serverSelect">Servidor</label>
       <select id="serverSelect" class="select" aria-label="Servidor"></select>
       <span style="flex:1"></span>
       <button class="btn btn-ghost" type="button" id="shareBtn">Compartir</button>
       <button class="btn btn-ghost" type="button" id="fullscreenBtn">Pantalla completa</button>
+    </div>
+
+    <div class="mode-help">
+      <strong>¿Qué es esta página (/play)?</strong> Es la pantalla de juego: aquí se juega a Minecraft en el
+      navegador, sin instalar nada. El mismo juego viene en dos versiones: <strong>WASM-GC</strong> (la rápida,
+      para PCs modernos con Chrome) y <strong>JS</strong> (la compatible, algo más lenta; en muchos móviles es la
+      que mejor va). Si una versión no carga o va mal, cambia de pestaña arriba. Si ves una <strong>demo 2D</strong>
+      en vez de Minecraft, es que en el PC del servidor aún no está instalado el juego original o los mundos no
+      están arrancados: los avisos de abajo te dicen cuál de las dos cosas falta.
     </div>
 
     <div class="demo-banner" id="setupBanner" hidden>
