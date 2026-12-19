@@ -9,6 +9,8 @@ El ZIP incluye un instalador para un backend privado —`supervivencia`— y car
 | `paper1122` | Paper 1.12.2 + EaglerXServer 1.1.1 + ViaVersion/ViaBackwards/ViaRewind + AuthMe | Perfil recomendado para el cliente EaglercraftX 1.8.8 y plugins que declaren **Paper/Spigot 1.12.2** | Instalación y hashes probados; multijugador real pendiente |
 | `paper188` | Paper 1.8.8 build 445 + EaglerXServer 1.1.1 | Plugins que declaren específicamente **Paper/Spigot 1.8.8** | **Experimental**; instalación y hashes probados, runtime y plugins pendientes |
 
+La skin del jugador en la 1.8.8 es la del **perfil del cliente** (menú del juego → *Edit Profile*): se aplica al modelo 3D en tercera persona (F5) y EaglerXServer la comparte con el resto de jugadores Eaglercraft. El portal activa `allowFNAWSkins` para que también estén disponibles las skins FNAW 3D de alto polígono (más pesadas; el servidor puede desactivarlas en su configuración). Ojo: el *username* del perfil es el nombre de login; si ya tienes cuenta AuthMe registrada, debe coincidir con ella.
+
 ### Servidor 26.2 propio (LAN): puente + Paper 26.2
 
 La 26.2 **no** entra en el Paper 1.12.2 de Supervivencia (EaglerXServer solo admite clientes 1.5.2/1.8/1.12.2), pero el proyecto incluye un servidor 26.2 propio para la misma red: el puente WebSocket de [`../bridge262/`](../bridge262/README.md) (protocolo 776, código MIT vendorizado y auditado) delante de un **Paper 26.2** en [`../server262/`](../server262/start.bat) (Java 25, `online-mode=false`, puerto 25565 solo en loopback). Es un servidor aparte de Supervivencia, **sin** los plugins del perfil 1.12.2.

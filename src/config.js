@@ -176,7 +176,7 @@ export function buildClientOptions(req, config, joinServerId = null) {
     allowUpdateSvc: false,
     allowUpdateDL: false,
     allowVoiceClient: config.client.allowVoice === true,
-    allowFNAWSkins: false,
+    allowFNAWSkins: true,
     enableServerCookies: false,
     allowServerRedirects: false,
     enableDownloadOfflineButton: false,

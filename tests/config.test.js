@@ -44,6 +44,7 @@ test('el cliente aplica privacidad y conexión automática seleccionada', () => 
   assert.equal(options.allowVoiceClient, false);
   assert.equal(options.allowUpdateSvc, false);
   assert.equal(options.allowUpdateDL, false);
+  assert.equal(options.allowFNAWSkins, true);
   assert.equal(options.allowServerRedirects, false);
   assert.equal(options.forceProfanityFilter, true);
   assert.equal(options.joinServer, 'wss://play.ies.example/gateway/supervivencia');
