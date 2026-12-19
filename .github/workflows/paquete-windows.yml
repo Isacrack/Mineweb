@@ -42,6 +42,13 @@ jobs:
           cd stage/IES-Craft && npm ci --no-fund --no-audit
           find node_modules -name '*.node' -delete || true
 
+      - name: Instalar el servidor Paper 1.12.2 ya preparado
+        working-directory: stage/IES-Craft
+        run: |
+          node scripts/server-setup.js --profile paper1122
+          node scripts/server-setup.js --verify
+          rm -rf network/.cache
+
       - name: Crear el ZIP y las notas de la Release
         run: |
           cd stage && zip -qr ../IES-Craft-Windows-completo.zip IES-Craft
@@ -55,6 +62,8 @@ jobs:
             echo 'No hay que instalar Node.js: este ZIP trae Node.js 22.14.0 portable (carpeta `node\`, con su licencia) y las dependencias del portal ya instaladas (`node_modules\`). Los lanzadores detectan esa carpeta automaticamente.'
             echo ''
             echo 'Para detener el portal: Ctrl+C en su ventana.'
+            echo ''
+            echo 'Tambien trae el servidor Supervivencia (Paper 1.12.2) ya instalado en `network\instances\paper1122\supervivencia`, con sus plugins y hashes verificados: no hay que descargarlo en CMD. Falta solo Java 17 o superior en el PC y, la primera vez, leer y aceptar la EULA al arrancar (opcion 5 de `SERVIDORES-WINDOWS.bat` o el `start.bat` de esa carpeta); la EULA viene en false a proposito. Jugadores: `whitelist add NOMBRE` en la consola del servidor; para salir, `stop`.'
             echo ''
             echo "SHA-256 del ZIP: $SHA"
           } > /tmp/release-body.md

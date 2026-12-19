@@ -25,6 +25,8 @@ El portal por sí solo no inicia Paper. Los mundos locales del navegador pueden 
 
 ## 2. Preparar los servidores
 
+Si descargas el ZIP completo de la última [Release](https://github.com/Isacrack/Quenq-server/releases), la instancia `paper1122/supervivencia` ya viene instalada y verificada (Paper, plugins y configuración, con `eula=false` hasta que aceptes): no tienes que ejecutar el paso de descarga/preparación; te basta Java 17+ y arrancar con la opción **5** (o el `start.bat` de esa instancia). Sin ese ZIP, prepara la instancia en CMD como sigue.
+
 Instala **Java 17 o superior** y comprueba en CMD:
 
 ```bat
