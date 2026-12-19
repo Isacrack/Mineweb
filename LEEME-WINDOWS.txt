@@ -29,6 +29,18 @@ REQUISITOS EN ESTE PC
 - Node.js 20 o superior (https://nodejs.org/)
 - Java para los mundos Paper (Java 8-11 recomendado; prueba tu version)
 
+OJO: LA CARPETA CORRECTA
+------------------------
+Al descomprimir el ZIP de GitHub queda una carpeta dentro de otra, ambas
+llamadas Quenq-server-main. Trabaja en la de DENTRO (la que contiene
+package.json). Si npm ci dice que falta package-lock.json o que no
+encuentra package.json, estas en la exterior: entra con
+    cd Quenq-server-main
+y comprueba que existe el fichero:
+    dir package.json
+(El doble clic en INICIAR-WINDOWS.bat no tiene este problema: el .bat
+entra solo en su carpeta.)
+
 PASOS EN ORDEN (en este PC)
 ---------------------------
 1. Portal (la pagina web y el juego en el navegador):

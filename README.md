@@ -39,6 +39,8 @@ Abre `http://localhost:3000/play`: verás la demo integrada. El portal arranca c
 
 En el **PC que hace de servidor** (el tuyo), en este orden. Cada paso es un comando; el detalle de cada pieza está justo debajo.
 
+> ⚠️ **La carpeta correcta:** al descomprimir el ZIP de GitHub queda una carpeta dentro de otra, ambas llamadas `Quenq-server-main`. Trabaja en la de **dentro** (la que contiene `package.json`). Si `npm ci` se queja de que falta `package-lock.json` o `npm` dice «Could not read package.json», estás en la exterior: entra con `cd Quenq-server-main` y comprueba con `dir package.json`. (Doble clic en `INICIAR-WINDOWS.bat` no tiene este problema: el .bat entra solo.)
+
 1. **Instala el juego en el navegador** (una sola vez, ~13 MB): abre una terminal en la carpeta del proyecto y ejecuta `npm run download:client:wasm` y también `npm run download:client:js`. Deja el juego en `public/client/wasm/` y `public/client/js/`.
 2. **Prepara los mundos** (una sola vez): `npm run setup:backends` — descarga Paper y el plugin EaglerXServer con su verificación de hashes y crea los 3 mundos (Lobby, Supervivencia, Creativa). No arranca nada todavía.
 3. **Arranca los mundos** (cada vez que quieras jugar con amigos): los scripts `start.bat`/`start.sh` de cada carpeta `network/instances/paper1122/<mundo>/` (o el menú de `SERVIDORES-WINDOWS.bat`). Necesitas **Java** instalado en el PC. Déjalos corriendo.
