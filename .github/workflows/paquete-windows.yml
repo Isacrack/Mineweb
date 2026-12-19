@@ -49,6 +49,16 @@ jobs:
           node scripts/server-setup.js --verify
           rm -rf network/.cache
 
+      - name: Instalar cliente 26.2 y Paper 26.2 ya preparados
+        working-directory: stage/IES-Craft
+        run: |
+          node scripts/download-client.js --variant v262
+          node scripts/download-paper262.js
+          node --check bridge262/bridge.js
+          test -f public/client/v262/index.html
+          test -f server262/server.jar
+          ls -lh public/client/v262/index.html server262/server.jar
+
       - name: Crear el ZIP y las notas de la Release
         run: |
           cd stage && zip -qr ../IES-Craft-Windows-completo.zip IES-Craft
@@ -62,6 +72,8 @@ jobs:
             echo 'No hay que instalar Node.js: este ZIP trae Node.js 22.14.0 portable (carpeta `node\`, con su licencia) y las dependencias del portal ya instaladas (`node_modules\`). Los lanzadores detectan esa carpeta automaticamente.'
             echo ''
             echo 'Para detener el portal: Ctrl+C en su ventana.'
+            echo ''
+            echo 'La 26.2 tambien viene preinstalada: cliente zeus listo en el portal (pestana 26.2) y servidor Paper 26.2 en `server262\` con su puente `bridge262\` (sin dependencias: solo Node). Para arrancar ese servidor hacen falta Java 25 (variable IES_CRAFT_JAVA en esa ventana) y aceptar su EULA la primera vez (Paper crea eula.txt: pon eula=true y vuelve a arrancar). Deja el puente abierto con `bridge262\start-bridge.bat`; en el juego, los jugadores anaden el servidor ws://IP-DE-ESTE-PC:8081. Si solo quieres jugar en individual o en Mundo compartido, no necesitas arrancar nada de esto.'
             echo ''
             echo 'Tambien trae el servidor Supervivencia (Paper 1.12.2) ya instalado en `network\instances\paper1122\supervivencia`, con sus plugins (EaglerXServer, Via, AuthMe, EssentialsX, SkinsRestorer, Multiverse-Core, Vault, LuckPerms y WorldEdit) y hashes verificados: no hay que descargarlo en CMD. Los mundos extra se crean con Multiverse (/mv create NOMBRE normal). Falta solo Java 17 o superior en el PC y, la primera vez, leer y aceptar la EULA al arrancar (opcion 5 de `SERVIDORES-WINDOWS.bat` o el `start.bat` de esa carpeta); la EULA viene en false a proposito. La whitelist viene DESACTIVADA: en la consola del servidor, `whitelist add NOMBRE` y despues `whitelist on` para activarla (`whitelist off` la quita); `op NOMBRE` da la administracion. Para salir, `stop`.'
             echo ''

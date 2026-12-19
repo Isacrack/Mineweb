@@ -20,7 +20,7 @@ Portal web propio para un instituto, con **EaglercraftX 1.8.8 en el navegador**,
 
 Lee **[`LEEME-WINDOWS.txt`](LEEME-WINDOWS.txt)** o la [guía completa](docs/WINDOWS.md).
 
-**Sin instalar nada (Windows):** descarga `IES-Craft-Windows-completo.zip` desde la última [Release](https://github.com/Isacrack/Quenq-server/releases) (trae Node.js portable en la carpeta `node\`, las dependencias ya instaladas y el servidor Supervivencia Paper 1.12.2 ya preparado en `network\instances\paper1122\supervivencia`, con la EULA en `false` hasta que la aceptes al arrancar), descomprime y haz doble clic en `INICIAR-WINDOWS.bat`. Solo sigue haciendo falta Java 17+ para el servidor Minecraft. En el código git eso no va incluido para no inflar el historial; ese ZIP lo genera el workflow [`paquete-windows`](.github/workflows/paquete-windows.yml).
+**Sin instalar nada (Windows):** descarga `IES-Craft-Windows-completo.zip` desde la última [Release](https://github.com/Isacrack/Quenq-server/releases) (trae Node.js portable en la carpeta `node\`, las dependencias ya instaladas, la 26.2 preinstalada (cliente zeus en `public\client\v262\` y Paper 26.2 en `server262\` con su puente `bridge262\`) y el servidor Supervivencia Paper 1.12.2 ya preparado en `network\instances\paper1122\supervivencia`, con la EULA en `false` hasta que la aceptes al arrancar), descomprime y haz doble clic en `INICIAR-WINDOWS.bat`. Solo sigue haciendo falta Java 17+ para el servidor Minecraft (y Java 25 solo si arrancas el servidor Paper 26.2 propio). En el código git eso no va incluido para no inflar el historial; ese ZIP lo genera el workflow [`paquete-windows`](.github/workflows/paquete-windows.yml).
 
 En resumen:
 

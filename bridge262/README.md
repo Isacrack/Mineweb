@@ -31,15 +31,15 @@ LAN de confianza.
 
 ## Requisitos
 
-- Node.js (el del resto del repo) en el PC servidor.
+- Node.js (el del resto del repo) en el PC servidor: `start-bridge.bat` detecta solo la carpeta `node\` portable del ZIP completo.
 - **Java 25 o superior** para Paper 26.2 (Paper 26.1+ lo exige). En el PC del
   operador ya está el JDK 25 de Adoptium; se elige con `IES_CRAFT_JAVA` en la
   ventana, como con el Paper 1.12.2 (que sigue usando Java 17 en su propia ventana).
-- El cliente 26.2 instalado en el portal (`npm run client:update:v262`), como hasta ahora.
+- El cliente 26.2 en el portal: ya viene instalado en el ZIP completo de Releases; desde git, `npm run client:update:v262`.
 
 ## Puesta en marcha (PC servidor, Windows)
 
-1. **Descarga el jar de Paper 26.2** en `server262/server.jar` (desde la raíz del repo):
+1. **Descarga el jar de Paper 26.2** en `server262/server.jar` (en el ZIP completo de Releases ya viene descargado: salta este paso; desde git, desde la raíz del repo):
 
    ```cmd
    npm run server262:download
