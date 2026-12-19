@@ -30,7 +30,7 @@ rem pestana por defecto en /play (el portal lo lee de QUENQ_DEFAULT_MODE).
 echo.
 echo Que version de Minecraft quieres jugar?
 echo   1 - 1.8.8 WASM-GC/JS - los mundos del servidor, multijugador
-echo   2 - 26.2 zeus          - en solitario en el navegador
+echo   2 - 26.2 IES Craft     - el cliente del instituto que funciona
 echo   3 - Ninguna ahora      - solo abrir el portal
 choice /c 123 /n /m "Elige 1, 2 o 3: "
 set OPCION=%ERRORLEVEL%
@@ -55,9 +55,9 @@ goto arrancar
 :version262
 set QUENQ_DEFAULT_MODE=v262
 if exist "public\client\v262\index.html" goto arrancar
-echo Bajando el cliente 26.2 zeus, unos 57 MB, solo la primera vez...
+echo Instalando el cliente 26.2 IES Craft desde ies-craft.zip del repo...
 call npm run download:client:v262
-if errorlevel 1 echo Aviso: no se pudo descargar el 26.2. Revisa tu conexion, se abrira lo que haya.
+if errorlevel 1 echo Aviso: no se pudo instalar el 26.2. Se abrira lo que haya.
 goto arrancar
 
 :arrancar

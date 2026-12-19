@@ -9,6 +9,7 @@ public/client/*.js
 public/client/*.wasm
 public/client/wasm/
 public/client/js/
+public/client/v262/
 !public/client/.gitkeep
 !public/client/README-CLIENT.txt
 

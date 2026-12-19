@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { createHash, randomUUID } from 'node:crypto';
 import { inflateRawSync } from 'node:zlib';
-import { mkdirSync, renameSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
+import { mkdirSync, renameSync, rmSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { ROOT_DIR } from '../src/config.js';
@@ -32,12 +32,14 @@ export const CLIENT_PRESETS = {
     sha256: null,
   },
   v262: {
-    // OJO: el cliente 26.2 (zeus) NO entra en los mundos Paper 1.8.8/1.12.2 de
-    // este portal (EaglerXServer admite 1.5.2/1.8/1.12.2): es para jugar en
-    // solitario en el navegador. Su ZIP pesa ~57 MB: no lo subas a git.
-    label: 'Eaglercraft 26.2 (zeus, en solitario; no multijugador Paper)',
-    url: 'https://cdn.eaglercraft.net/objects/dl/26.2/eaglercraft-26.2-fc4acefb.zip',
-    sha256: null,
+    // El cliente que SÍ funciona en el campus (IES Craft, HTML 1.8.8 dentro de
+    // ies-craft.zip en la raíz del repo) servido en la pestaña 26.2. Sustituye
+    // al preset anterior del zeus oficial: ese ZIP pesaba ~57 MB (no cabe en
+    // la subida web de GitHub) y no conectaba con nuestros mundos.
+    label: 'IES Craft (el que funciona; HTML dentro de ies-craft.zip)',
+    url: './ies-craft.zip',
+    sha256: '08753e9aa94cdfbd369b72a5c28013b717023dd2ce7c3981f056a6ddbb55a344',
+    entry: 'ies-craft/public/client/index.html',
   },
 };
 
@@ -47,7 +49,11 @@ const MAX_EXTRACTED_BYTES = 200 * 1024 * 1024;
 async function fetchBytes(url, fetchImpl) {
   const parsed = new URL(url);
   if (parsed.protocol === 'file:') {
-    return readFileSync(fileURLToPath(parsed));
+    const path = fileURLToPath(parsed);
+    if (!existsSync(path)) {
+      throw new Error(`No se encuentra el archivo local: ${path}. Si esperabas el ZIP del repo (p. ej. ies-craft.zip), descarga la carpeta main fresca de GitHub o pasa --url con la URL completa.`);
+    }
+    return readFileSync(path);
   }
   const response = await fetchImpl(url, { redirect: 'follow' });
   if (!response.ok) throw new Error(`Descarga fallida (${response.status}) para ${url}`);
@@ -68,7 +74,10 @@ async function fetchBytes(url, fetchImpl) {
  * No escribe nada en disco: ningún nombre del ZIP se usa como ruta destino
  * (el HTML siempre acaba en <variant>/index.html), así que no hay traversal.
  */
-export function extractZipHtml(zipBuffer, { maxExtractedBytes = MAX_EXTRACTED_BYTES } = {}) {
+export function extractZipHtml(zipBuffer, { maxExtractedBytes = MAX_EXTRACTED_BYTES, entryName = null } = {}) {
+  if (entryName && !/\.html?$/i.test(entryName)) {
+    throw new Error(`La entrada a extraer (--entry) debe ser un HTML: ${entryName}`);
+  }
   const buf = Buffer.isBuffer(zipBuffer) ? zipBuffer : Buffer.from(zipBuffer);
   // Localizar el End Of Central Directory escaneando desde el final.
   let eocd = -1;
@@ -97,7 +106,10 @@ export function extractZipHtml(zipBuffer, { maxExtractedBytes = MAX_EXTRACTED_BY
     offset += 46 + nameLen + extraLen + commentLen;
 
     if (name.endsWith('/')) continue;
-    if (!/\.html?$/i.test(name)) continue;
+    // Con --entry se extrae SOLO esa entrada (ZIPs de proyecto con varios HTML,
+    // p. ej. ies-craft.zip → ies-craft/public/client/index.html). El nombre
+    // jamás se usa como ruta en disco, solo para elegir dentro del ZIP.
+    if (entryName ? name !== entryName : !/\.html?$/i.test(name)) continue;
     if (flags & 0x1) throw new Error(`ZIP cifrado no soportado: ${name}`);
     if (uncompressedSize > maxExtractedBytes) throw new Error(`HTML demasiado grande en el ZIP: ${name}`);
 
@@ -124,6 +136,9 @@ export function extractZipHtml(zipBuffer, { maxExtractedBytes = MAX_EXTRACTED_BY
   }
 
   if (htmlEntries.length !== 1) {
+    if (entryName && htmlEntries.length === 0) {
+      throw new Error(`No se encuentra la entrada ${entryName} en el ZIP`);
+    }
     throw new Error(
       `Se esperaba exactamente 1 archivo HTML en el ZIP y hay ${htmlEntries.length}` +
       (htmlEntries.length ? `: ${htmlEntries.map((e) => e.name).join(', ')}` : ''),
@@ -167,6 +182,7 @@ export async function downloadClient({
   dest = DEFAULT_CLIENT_DEST,
   outDir = DEFAULT_CLIENT_DIR,
   variant = null,
+  entry = null,
   preset = null,
   fetchImpl = globalThis.fetch,
   logger = console,
@@ -179,6 +195,7 @@ export async function downloadClient({
     url = url ?? presetDef.url;
     sha256 = sha256 ?? presetDef.sha256;
     variant = variant ?? key;
+    entry = entry ?? presetDef.entry ?? null;
   }
   if (!url) throw new Error('Falta la URL del cliente (--url, --preset wasm|js o CLIENT_URL)');
   // Ruta local (con o sin esquema file:) → URL file: absoluta. Así vale el ZIP
@@ -206,7 +223,7 @@ export async function downloadClient({
     if (!['wasm', 'js', 'v262'].includes(resolvedVariant)) {
       throw new Error(`Variante no válida: ${resolvedVariant} (usa wasm, js o v262)`);
     }
-    const { name, data } = extractZipHtml(bytes);
+    const { name, data } = extractZipHtml(bytes, { entryName: entry });
     const target = join(outDir, resolvedVariant, 'index.html');
     writeFileAtomic(target, data);
     return {
@@ -240,6 +257,7 @@ export function parseArgs(argv) {
     else if (argv[i] === '--dest') opts.dest = resolve(argv[++i]);
     else if (argv[i] === '--preset') opts.preset = argv[++i];
     else if (argv[i] === '--variant') opts.variant = argv[++i];
+    else if (argv[i] === '--entry') opts.entry = argv[++i];
     else if (argv[i] === '--out-dir') opts.outDir = resolve(argv[++i]);
     else if (argv[i] === '--wasm') opts.preset = 'wasm';
     else if (argv[i] === '--js') opts.preset = 'js';
@@ -255,7 +273,7 @@ export async function runCli(argv = process.argv.slice(2), io = console) {
       'Cliente ORIGINAL de Eaglercraft (el de Quenq), desde el CDN oficial:',
       '  npm run download:client -- --preset wasm   # 1.8.8 WASM-GC, alto rendimiento (recomendado)',
       '  npm run download:client -- --preset js      # 1.8.8 JS, compatibilidad',
-      '  npm run download:client -- --preset v262    # 26.2 (zeus), en solitario (~57 MB)',
+      '  npm run download:client -- --preset v262    # 26.2: IES Craft (ies-craft.zip del repo)',
       '',
       'O con tu propia URL o ruta local (HTML suelto o ZIP con un único HTML):',
       '  npm run download:client -- --url ./1.8.8-b22437bf.zip --variant js',
