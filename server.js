@@ -90,8 +90,20 @@ function setPortalCSP(res) {
   ].join('; '));
 }
 
-function setClientCSP(req, res) {
-  const connectSources = getClientConnectSources(req, config).join(' ');
+// Relays conocidos de mundos compartidos/LAN de la 26.2 (solo para la pestaña
+// v262; la 1.8.8 sigue limitada al gateway y a los destinos configurados).
+const ZEUS_LAN_RELAY_ORIGINS = [
+  'wss://relay.lax1dude.net',
+  'wss://relay.deev.is',
+  'wss://relay.shhnowisnottheti.me',
+  'wss://relay.eaglercraft.net',
+  'wss://relay.rohita.workers.dev',
+  'wss://relay.webmc.xyz',
+  'wss://relay.webmc.fun'
+];
+
+function setClientCSP(req, res, extraConnectSources = []) {
+  const connectSources = [...new Set([...getClientConnectSources(req, config), ...extraConnectSources])].join(' ');
   res.set('Content-Security-Policy', [
     "default-src 'self' data: blob:",
     "script-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:",
@@ -173,7 +185,7 @@ app.get(['/client/v262', '/client/v262/', '/client/v262/index.html'], (req, res,
     return;
   }
   try {
-    setClientCSP(req, res);
+    setClientCSP(req, res, ZEUS_LAN_RELAY_ORIGINS);
     res.set('Cache-Control', 'no-store');
     res.type('html').sendFile(clientV262Path);
   } catch (error) {
