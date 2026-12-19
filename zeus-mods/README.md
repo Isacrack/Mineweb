@@ -1,0 +1,39 @@
+# Mods Lua para la 26.2 (zeus)
+
+Mods del sistema **Zeus** integrado en Eaglercraft 26.2/26.3: archivos `.lua` que se
+importan desde el menú **Mods** del propio juego (no son mods de Forge/Fabric ni de
+la 1.8.8).
+
+## `nombre-y-skin.lua`
+
+Abre un menú (**Nombre y skin**, en el título y en pausa, o el comando `/nombre`
+en el chat) donde eliges:
+
+- **Nombre visible**: se dibuja sobre tu cabeza en tercera persona. Vacío = tu
+  nombre real. Se guarda en los ajustes del mod (Mods → este mod → Settings).
+- **Skin local**: eliges un PNG de plantilla Minecraft (64x64 o 64x32) y ves tu
+  skin de frente en el menú y en miniatura sobre la etiqueta en tercera persona.
+
+### Instalar
+
+1. En la pestaña **26.2** de `/play`, en el menú principal del juego pulsa **Mods**.
+2. Pulsa **Import mod** y elige `nombre-y-skin.lua` de esta carpeta.
+3. Actívalo (debe quedar en verde) y vuelve al título: arriba a la izquierda tendrás
+   el botón **Nombre y skin**. También puedes crear el mod a mano con *Create mod* y
+   pegar el contenido del archivo en el editor, con *Save & reload*.
+
+### Límites (importantes)
+
+- **No cambia tu cuenta.** La API Lua no puede cambiar el nombre con el que entras
+  a un servidor ni la skin que ven los demás: eso lo sigue fijando la pantalla de
+  perfil del propio zeus (la que sale la primera vez que arrancas el cliente). Este
+  mod solo cambia **lo que ves tú** (etiqueta en tercera persona y vista previa).
+  En multijugador, otros jugadores verán tu nombre/skin del perfil.
+- La **skin local dura solo la sesión**: al cerrar el juego se pierde y hay que
+  volver a elegir el PNG (el nombre visible sí se guarda en los ajustes).
+- Solo funciona en la **26.2/26.3** (menú Mods). La 1.8.8 no tiene mods Lua.
+
+El código usa solo funciones documentadas de la API de Zeus
+(`eaglercraft.com/docs/modding`): `settings.text/toggle`, `ui.screen`, widgets
+`textField/canvas/button/label`, `files.open`, `textures.fromData/release`,
+`camera.project` y `hud.add`. No comprueba red ni carga nada externo.
