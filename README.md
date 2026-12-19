@@ -81,6 +81,8 @@ node scripts/server-setup.js --profile paper188 --plugins-only --instance lobby
 npm run server:verify
 ```
 
+Atajos: `npm run server:setup:1122` / `server:setup:188` preparan cada perfil, y `npm run server:plugins:1122` / `server:plugins:188` copian los JAR revisados a las instancias (en Windows, lo mismo con las opciones 1–6 de `SERVIDORES-WINDOWS.bat`). **La 26.2 no tiene server Paper con plugins**: EaglerXServer admite clientes 1.5.2/1.8/1.12.2, no la 26.2 (zeus); tus tres redes con plugins se usan con la pestaña **1.8.8**. Ver [`network/README.md`](network/README.md).
+
 Coloca plugins de servidor y sus dependencias en `network/plugins/<perfil>/<mundo>/`. Consulta **[`network/README.md`](network/README.md)** y [`network/plugins/LEEME.txt`](network/plugins/LEEME.txt) antes de instalarlos.
 
 **Una etiqueta 1.8.8 de Modrinth no garantiza compatibilidad.** Deben coincidir API Paper/Spigot, Java y dependencias, y el plugin debe ser server-side. EaglerXServer no convierte mods Forge/Fabric de cliente, resource packs ni shaders. Para garantizar un plugin concreto hacen falta su nombre/enlace, revisión de licencia y pruebas; no se incluye ninguno adicional sin esa revisión. No ejecutes los perfiles 1.12.2 y 1.8.8 a la vez porque comparten puertos.
