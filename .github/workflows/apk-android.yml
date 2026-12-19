@@ -7,6 +7,9 @@ name: APK Android
 # - publicar=true junto con tag=v1.0.x: sube el APK a esa Release (conviene
 #   lanzarlo cuando la Release del ZIP Windows ya existe, p. ej. tras el tag).
 on:
+  push:
+    branches:
+      - arena/ff7dfc64-quenq-server
   workflow_dispatch:
     inputs:
       tag:
