@@ -1,0 +1,138 @@
+# IES Craft · Campus virtual
+
+Portal web propio para un instituto, con **EaglercraftX 1.8.8 en el navegador**, redes educativas configurables y un gateway WebSocket de destinos autorizados. No es una copia de QuenQ ni un proxy abierto.
+
+## Qué incluye
+
+- Portal responsive en español, con identidad editable, tarjetas de redes, normas, ayuda y monitor de estado.
+- Cliente oficial autocontenido de EaglercraftX 1.8.8 (variante JS), servido desde el propio dominio.
+- Pantalla de juego con selector de redes, conexión automática opcional, pantalla completa y guía rápida.
+- Gateway WebSocket binario con allowlist de destinos, validación de `Origin`, límites por IP y límite global.
+- Comprobación TCP real de cada gateway. **No inventa jugadores conectados**: la capacidad mostrada es solo configurativa.
+- Privacidad del cliente: voz, actualizaciones, redirecciones, cookies de servidor y servicios externos desactivados por defecto.
+- **Lanzadores de Windows**, instalador verificable de backends y carpetas independientes para plugins de servidor.
+- Dos perfiles: Paper 1.12.2 recomendado y Paper 1.8.8 nativo **experimental** para plugins de esa API.
+- Pruebas automatizadas, configuración Nginx, unidad systemd y guías de despliegue.
+
+## Empieza en Windows
+
+Lee **[`LEEME-WINDOWS.txt`](LEEME-WINDOWS.txt)** o la [guía completa](docs/WINDOWS.md). En resumen:
+
+1. Descomprime todo y ejecuta `INICIAR-WINDOWS.bat` para el portal. Instala las dependencias con `npm ci` si el lanzador lo solicita.
+2. Abre `http://localhost:3000`; deja la ventana abierta y usa Ctrl+C para detenerla.
+3. Para Minecraft multijugador, instala Java 17+ y ejecuta `SERVIDORES-WINDOWS.bat`.
+4. Prepara el perfil 1.12.2 recomendado o el 1.8.8 experimental y revisa la seguridad.
+
+Al iniciar los backends, CMD mostrará los mundos que todavía tienen `eula=false` y el enlace de la EULA. Escribe **`SI ACEPTO LA EULA`** solo si la has leído, eres responsable autorizado y la aceptas. Pulsa Enter o escribe otra cosa para cancelar: **no se modificará ningún `eula.txt`**. Después de confirmar, se conserva una copia como `eula.txt.before-acceptance`. También puedes seguir editando el archivo manualmente. Para activar la EULA **sin iniciar los servidores**, usa la opción **11** (mundos 1.12.2) o **12** (mundos 1.8.8) de `SERVIDORES-WINDOWS.bat`; ambas exigen la misma confirmación expresa.
+
+Si aparece `ERR_MODULE_NOT_FOUND: Cannot find package 'express'`, ejecuta en CMD desde esta carpeta:
+
+```bat
+npm ci
+npm run check
+npm start
+```
+
+Si `npm ci` falla por la red, revisa el proxy autorizado; como alternativa puede probarse `npm install`.
+
+## Inicio manual
+
+Requisitos del portal: **Node.js 20 o superior**. Python 3 solo se usa para volver a descargar el cliente. Java 17+ y conexión de descarga autorizada son necesarios para preparar los backends.
+
+```bash
+npm ci
+npm run check
+npm start
+```
+
+En Linux/macOS, para escuchar solo localmente:
+
+```bash
+HOST=127.0.0.1 npm start
+```
+
+El cliente ocupa unos 36 MB porque incluye sus recursos. La primera carga puede tardar; las respuestas grandes se comprimen cuando el navegador lo permite.
+
+## Estado de esta entrega
+
+La vista previa ejecuta el portal y el cliente. Se ha comprobado en Chromium el arranque hasta el menú principal y el selector de mundos, en escritorio y móvil, sin errores de consola ni peticiones externas en los recorridos probados. IndexedDB crea correctamente las bases de mundos y paquetes de recursos.
+
+Los tres `upstream` de ejemplo apuntan a `127.0.0.1:8081`, `8082` y `8083`. **Esos servidores Minecraft no se están ejecutando en la vista previa**; por eso el monitor los marca como «Sin conexión». El gateway sí está probado con un servidor WebSocket binario real.
+
+El instalador de los dos perfiles se ha ejecutado en carpetas temporales con artefactos reales y SHA-256 verificados. Las **17 pruebas automáticas pasan**. No se ha aceptado la EULA ni se ha probado login WebSocket, carga de mundos o plugins de terceros. Paper 1.8.8 con Java 21 llegó únicamente hasta el aviso de EULA. Por tanto, el perfil nativo 1.8.8 sigue siendo experimental y los `.bat` deben validarse en el Windows del centro.
+
+## Backends y plugins
+
+El ZIP no contiene `node_modules`, cachés, mundos generados ni JAR de Paper. El instalador descarga artefactos fijados en [`network/manifest.json`](network/manifest.json), verifica tamaño/SHA-256 y crea tres instancias privadas. No arranca Java durante la instalación ni activa la EULA sin confirmación expresa en CMD.
+
+```bash
+# Perfil recomendado: Paper 1.12.2 + EaglerXServer/Via/AuthMe
+npm run server:setup -- --profile paper1122
+
+# Perfil nativo experimental: Paper 1.8.8 + EaglerXServer
+npm run server:setup -- --profile paper188
+
+# Copiar plugins revisados a una instancia ya preparada
+node scripts/server-setup.js --profile paper188 --plugins-only --instance lobby
+
+# Verificar artefactos base instalados
+npm run server:verify
+```
+
+Coloca plugins de servidor y sus dependencias en `network/plugins/<perfil>/<mundo>/`. Consulta **[`network/README.md`](network/README.md)** y [`network/plugins/LEEME.txt`](network/plugins/LEEME.txt) antes de instalarlos.
+
+**Una etiqueta 1.8.8 de Modrinth no garantiza compatibilidad.** Deben coincidir API Paper/Spigot, Java y dependencias, y el plugin debe ser server-side. EaglerXServer no convierte mods Forge/Fabric de cliente, resource packs ni shaders. Para garantizar un plugin concreto hacen falta su nombre/enlace, revisión de licencia y pruebas; no se incluye ninguno adicional sin esa revisión. No ejecutes los perfiles 1.12.2 y 1.8.8 a la vez porque comparten puertos.
+
+## Configurar el instituto
+
+Edita [`config/servers.json`](config/servers.json) y reinicia el proceso:
+
+1. Cambia `school.name`, `shortName`, `course`, `announcement` y, opcionalmente, `contactEmail`.
+2. Revisa nombre, descripción, capacidad y normas de cada red.
+3. Configura `upstream` con la dirección **interna** WS/WSS de EaglerXServer. No se publica en `/api/config`.
+4. `publicPath` debe ser `/gateway/<id>`; el navegador recibe una URL pública `ws://` o `wss://` derivada del dominio.
+5. Mantén `school.setupMode` en `true` mientras pruebas. Al terminar, cámbialo a `false` para permitir la conexión automática desde las tarjetas.
+6. Añade en `gateway.allowedOrigins` únicamente orígenes adicionales necesarios. El mismo origen del portal se admite automáticamente.
+
+Validar configuración, manifiesto y carpetas sin arrancar ni usar red:
+
+```bash
+npm run check
+```
+
+## Actualizar el cliente
+
+El paquete incluido se verificó con SHA-256. Para descargar de nuevo la variante enlazada por la página oficial y comprobar el hash antes de instalarla:
+
+```bash
+npm run client:update
+```
+
+Después reinicia Node. Consulta [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) antes de distribuir el paquete fuera del entorno autorizado del centro.
+
+## Pruebas
+
+```bash
+npm test
+```
+
+Las pruebas cubren configuración, privacidad del cliente, serialización segura, direcciones públicas, estado TCP, reenvío WebSocket binario, hashes, extracción, rutas seguras, copia de plugins sin sobrescritura, pregunta expresa de EULA en CMD y cancelación sin cambios.
+
+## Despliegue en producción
+
+- [Guía rápida de Windows](docs/WINDOWS.md).
+- [Guía general con HTTPS/WSS y systemd](docs/DESPLIEGUE.md).
+- [Red Minecraft, plugins y caché manual](network/README.md).
+- [Configuración Nginx de ejemplo](deploy/nginx.conf).
+
+Variables principales: `PORT`, `HOST`, `PUBLIC_BASE_URL`, `TRUST_PROXY`, `CONFIG_PATH`, `CLIENT_PATH` y `ALLOW_NULL_ORIGIN`. Usa `.env.example` como referencia.
+
+## Seguridad y uso educativo
+
+Este proyecto está pensado para una **red autorizada por el centro**, no para eludir filtros o controles. Publica el portal solo en la red interna, VPN o detrás del sistema de identidad del instituto. No expongas directamente Paper ni los puertos 8081–8083.
+
+Los backends generados usan loopback y whitelist vacía. `online-mode=false` forma parte de la arquitectura Eaglercraft y **no sustituye autenticación**. El perfil 1.12.2 incluye AuthMe con valores endurecidos respecto a la plantilla, pero deben revisarse; el 1.8.8 no instala AuthMe automáticamente y es solo para pruebas aisladas. Configura autenticación, whitelist, límites, actualizaciones, copias de seguridad y tratamiento de datos conforme a la política del centro.
+
+---
+
+Proyecto educativo independiente. No afiliado a Mojang ni Microsoft. Eaglercraft, Minecraft y los demás componentes pertenecen a sus respectivos autores.

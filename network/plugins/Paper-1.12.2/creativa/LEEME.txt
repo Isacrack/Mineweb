@@ -1,0 +1,4 @@
+Plugins de servidor para creativa en el perfil RECOMENDADO Paper/Spigot 1.12.2.
+Coloca aquí los JAR y dependencias; después:
+node scripts/server-setup.js --profile paper1122 --plugins-only --instance creativa
+Una etiqueta 1.8.8 no garantiza compatibilidad con 1.12.2. Prueba en una copia aislada.

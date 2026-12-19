@@ -1,0 +1,26 @@
+{
+  "name": "ies-craft-portal",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Portal educativo autocontenido con Eaglercraft y gateway WebSocket de destinos autorizados.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "check": "node scripts/check-config.js && node scripts/server-setup.js --check",
+    "client:update": "python3 scripts/download_client.py",
+    "server:setup": "node scripts/server-setup.js",
+    "server:plugins": "node scripts/server-setup.js --plugins-only",
+    "server:verify": "node scripts/server-setup.js --verify",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "adm-zip": "^0.5.18",
+    "compression": "^1.7.5",
+    "express": "^4.21.2",
+    "ws": "^8.18.0"
+  }
+}

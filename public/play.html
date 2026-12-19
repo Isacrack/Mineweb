@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10241c">
+  <meta name="description" content="Cliente Eaglercraft del campus virtual del instituto.">
+  <title>Jugar — IES Craft</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/play.css">
+  <script src="/play.js" defer></script>
+</head>
+<body class="play-body">
+  <svg class="svg-defs" aria-hidden="true"><defs>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01M11 7h6M11 17h6"/></symbol>
+    <symbol id="i-game" viewBox="0 0 24 24"><path d="M8 7h8a6 6 0 0 1 5.7 7.8l-1 3A3 3 0 0 1 15.4 19L14 17h-4l-1.4 2a3 3 0 0 1-5.3-1.2l-1-3A6 6 0 0 1 8 7Z"/><path d="M7 10v4M5 12h4m6-1h.01M18 13h.01"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v5c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10V6Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-lobby" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M5 10v10h14V10M9 20v-6h6v6"/></symbol>
+    <symbol id="i-survival" viewBox="0 0 24 24"><path d="M12 3 4 7v5c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10V7Z"/><path d="M12 7v7M8 10l4-3 4 3"/></symbol>
+    <symbol id="i-creative" viewBox="0 0 24 24"><path d="m14 5 5 5M4 20l3.5-.7L20 6.8 17.2 4 4.7 16.5Z"/><path d="m13 6 5 5"/></symbol>
+  </defs></svg>
+
+  <header class="play-header">
+    <div class="play-header-left">
+      <button class="icon-button play-menu-button" id="play-menu-button" type="button" aria-label="Mostrar redes" aria-expanded="false"><svg class="icon"><use href="#i-menu"/></svg></button>
+      <a class="brand brand-compact" href="/" aria-label="Volver al portal"><img src="/assets/favicon.svg" alt="" width="36" height="36"><span class="brand-copy"><strong id="play-brand">IES Craft</strong><small>CAMPUS VIRTUAL</small></span></a>
+      <span class="play-header-divider"></span>
+      <div class="current-server"><span class="status-dot" id="current-status-dot"></span><div><strong id="current-server-name">Preparando cliente</strong><span id="current-server-category">EaglercraftX <span id="play-version">1.8.8</span></span></div></div>
+    </div>
+    <div class="play-header-actions">
+      <button class="button button-dark-ghost button-small copy-current" id="copy-current" type="button" hidden><svg class="icon"><use href="#i-copy"/></svg><span>Copiar dirección</span></button>
+      <button class="icon-button header-dark-button" id="help-button" type="button" aria-label="Ayuda para jugar"><svg class="icon"><use href="#i-info"/></svg></button>
+      <button class="icon-button header-dark-button" id="fullscreen-button" type="button" aria-label="Pantalla completa"><svg class="icon"><use href="#i-expand"/></svg></button>
+      <a class="icon-button header-dark-button" href="/" aria-label="Salir del juego"><svg class="icon"><use href="#i-close"/></svg></a>
+    </div>
+  </header>
+
+  <div class="play-layout">
+    <aside class="play-sidebar" id="play-sidebar">
+      <div class="sidebar-heading"><span>REDES DISPONIBLES</span><strong>Elige un destino</strong></div>
+      <button class="singleplayer-button" id="singleplayer-button" type="button"><svg class="icon"><use href="#i-game"/></svg><span><strong>Menú principal</strong><small>Modo individual y ajustes</small></span><svg class="icon"><use href="#i-arrow"/></svg></button>
+      <div class="play-server-list" id="play-server-list"><div class="sidebar-loading">Cargando redes…</div></div>
+      <div class="sidebar-footer"><svg class="icon"><use href="#i-shield"/></svg><p><strong>Conexión protegida</strong><span>Voz desactivada · Solo destinos autorizados por el centro.</span></p></div>
+    </aside>
+    <button class="sidebar-scrim" id="sidebar-scrim" type="button" aria-label="Cerrar panel" hidden></button>
+
+    <main class="game-stage" id="game-stage">
+      <iframe id="game-frame" title="Cliente EaglercraftX 1.8.8" allow="fullscreen; autoplay; gamepad; microphone" referrerpolicy="same-origin"></iframe>
+      <div class="game-loading" id="game-loading" role="status" aria-live="polite">
+        <div class="loading-cube"><span></span><span></span><span></span></div>
+        <strong>Preparando tu campus</strong>
+        <p id="loading-message">Cargando EaglercraftX 1.8.8. La primera descarga puede tardar unos segundos.</p>
+        <div class="loading-track"><span></span></div>
+      </div>
+      <div class="game-error" id="game-error" hidden><svg class="icon"><use href="#i-info"/></svg><h1>No pudimos abrir el cliente</h1><p id="game-error-message">Revisa tu conexión y vuelve a intentarlo.</p><button class="button button-primary" id="retry-button" type="button">Reintentar</button><a class="button button-outline" href="/">Volver al portal</a></div>
+    </main>
+  </div>
+
+  <dialog class="help-dialog" id="help-dialog" aria-labelledby="help-title">
+    <form method="dialog"><button class="icon-button dialog-close" aria-label="Cerrar"><svg class="icon"><use href="#i-close"/></svg></button></form>
+    <div class="eyebrow"><span class="eyebrow-block"></span>GUÍA RÁPIDA</div>
+    <h2 id="help-title">Cómo entrar a jugar</h2>
+    <ol class="help-steps"><li><span>1</span><p><strong>Espera a que cargue el cliente</strong>La primera vez puede tardar porque el archivo autocontenido ocupa varios megabytes.</p></li><li><span>2</span><p><strong>Crea o elige tu perfil</strong>Usa el nombre indicado por tu docente.</p></li><li><span>3</span><p><strong>Selecciona Multijugador</strong>Elige la red asignada. Para modo individual, entra en «Un jugador».</p></li></ol>
+    <div class="help-note"><svg class="icon"><use href="#i-info"/></svg><p>Si aparece un error de conexión, el gateway puede estar apagado. No compartas contraseñas ni datos personales en el chat.</p></div>
+    <form method="dialog"><button class="button button-primary">Entendido</button></form>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

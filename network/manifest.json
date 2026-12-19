@@ -1,0 +1,116 @@
+{
+  "formatVersion": 1,
+  "profiles": {
+    "paper1122": {
+      "label": "Paper 1.12.2 + EaglerXServer (recomendado)",
+      "minecraftVersion": "1.12.2",
+      "pluginApi": "Paper/Spigot 1.12.2",
+      "pluginFolder": "Paper-1.12.2",
+      "experimental": false,
+      "archive": {
+        "url": "https://github.com/Eaglercraft-Templates/Eaglercraft-Server-Paper/archive/aa9feab237068076786f8b6268d537c83491ca3c.zip",
+        "cacheName": "eaglercraft-server-paper-aa9feab237068076786f8b6268d537c83491ca3c.zip",
+        "size": 77282554,
+        "sha256": "b56640639c5f6abb53143c9cefaf2ad7345422832bf8b29f8563dd5664bd96c1",
+        "prefix": "Eaglercraft-Server-Paper-aa9feab237068076786f8b6268d537c83491ca3c/"
+      },
+      "files": [
+        {
+          "source": "paper-1.12.2.jar",
+          "dest": "paper.jar",
+          "size": 40979699,
+          "sha256": "3a2041807f492dcdc34ebb324a287414946e3e05ec3df6fd03f5b5f7d9afc210"
+        },
+        {
+          "source": "plugins/EaglerXServer.jar",
+          "dest": "plugins/EaglerXServer.jar",
+          "size": 8787134,
+          "sha256": "468cb07eb7ca466b21b439be75156d3d01579327f4c6dae5b67d471137a64208"
+        },
+        {
+          "source": "plugins/ViaVersion.jar",
+          "dest": "plugins/ViaVersion.jar",
+          "size": 5450855,
+          "sha256": "324139a226c5d591a54a71992608c0959e1710dc8703d1eefc91845b022aca0a"
+        },
+        {
+          "source": "plugins/ViaBackwards.jar",
+          "dest": "plugins/ViaBackwards.jar",
+          "size": 1262830,
+          "sha256": "a2d1bbedec06aa42de0c3de69cd4b912a8525f9c53367a21a944b0d9137ed300"
+        },
+        {
+          "source": "plugins/ViaRewind.jar",
+          "dest": "plugins/ViaRewind.jar",
+          "size": 377283,
+          "sha256": "4053a7d24f3a2469c028fc5201b912965fe4f512f2e102d76df53cd72f4693ec"
+        },
+        {
+          "source": "plugins/ViaRewind-Legacy-Support.jar",
+          "dest": "plugins/ViaRewind-Legacy-Support.jar",
+          "size": 35161,
+          "sha256": "0db40553e96c7b3ed5e1dd0f0cc899d1fe40de83e81c26845db03889c6bc8587"
+        },
+        {
+          "source": "plugins/AuthMe.jar",
+          "dest": "plugins/AuthMe.jar",
+          "size": 18511518,
+          "sha256": "5be8f17784baf3e373f71e4a8fd3d73e65661ca48803a02e0bdd6dc4aca0e074"
+        },
+        {
+          "source": "plugins/AuthMe/config.yml",
+          "dest": "plugins/AuthMe/config.yml",
+          "mutable": true,
+          "size": 26451,
+          "sha256": "302dc11f6d9b6c8ae7128191fb0bb0fe0884fe5e8b21e59734f94143b1532112"
+        }
+      ]
+    },
+    "paper188": {
+      "label": "Paper 1.8.8 + EaglerXServer (experimental)",
+      "minecraftVersion": "1.8.8",
+      "pluginApi": "Paper/Spigot 1.8.8",
+      "pluginFolder": "Paper-1.8.8",
+      "experimental": true,
+      "files": [
+        {
+          "url": "https://fill-data.papermc.io/v1/objects/7ff6d2cec671ef0d95b3723b5c92890118fb882d73b7f8fa0a2cd31d97c55f86/paper-1.8.8-445.jar",
+          "cacheName": "paper-1.8.8-445.jar",
+          "dest": "paper.jar",
+          "size": 19520829,
+          "sha256": "7ff6d2cec671ef0d95b3723b5c92890118fb882d73b7f8fa0a2cd31d97c55f86"
+        },
+        {
+          "url": "https://cdn.modrinth.com/data/Gtsn3SWv/versions/PN1bJIda/EaglerXServer.jar",
+          "cacheName": "EaglerXServer-1.1.1.jar",
+          "dest": "plugins/EaglerXServer.jar",
+          "size": 8787134,
+          "sha256": "468cb07eb7ca466b21b439be75156d3d01579327f4c6dae5b67d471137a64208"
+        }
+      ]
+    }
+  },
+  "instances": [
+    {
+      "id": "lobby",
+      "port": 8081,
+      "gamemode": 1,
+      "maxPlayers": 80,
+      "memoryMB": 1024
+    },
+    {
+      "id": "supervivencia",
+      "port": 8082,
+      "gamemode": 0,
+      "maxPlayers": 40,
+      "memoryMB": 1024
+    },
+    {
+      "id": "creativa",
+      "port": 8083,
+      "gamemode": 1,
+      "maxPlayers": 40,
+      "memoryMB": 1024
+    }
+  ]
+}

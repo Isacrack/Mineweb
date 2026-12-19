@@ -1,0 +1,78 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  buildClientOptions,
+  getClientConnectSources,
+  getPublicAddress,
+  loadConfig,
+  serializeForInlineScript,
+  toPublicServer,
+  validateConfig,
+  ConfigError
+} from '../src/config.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const original = loadConfig(path.join(ROOT, 'config', 'servers.json'));
+const copy = () => structuredClone(original);
+const request = (host = 'play.ies.example', protocol = 'https') => ({
+  protocol,
+  headers: { host, 'x-forwarded-proto': protocol, 'x-forwarded-host': host }
+});
+
+test('la configuración de ejemplo es válida', () => {
+  assert.equal(validateConfig(copy()).servers.length, 3);
+});
+
+test('la dirección pública usa WSS y no filtra el upstream interno', () => {
+  const config = copy();
+  const server = config.servers[0];
+  assert.equal(getPublicAddress(request(), server), 'wss://play.ies.example/gateway/lobby');
+  const publicServer = toPublicServer(request(), server);
+  assert.equal(publicServer.publicAddress, 'wss://play.ies.example/gateway/lobby');
+  assert.equal('upstream' in publicServer, false);
+  assert.equal(JSON.stringify(publicServer).includes('127.0.0.1'), false);
+});
+
+test('el cliente aplica privacidad y conexión automática seleccionada', () => {
+  const options = buildClientOptions(request(), copy(), 'supervivencia');
+  assert.equal(options.lang, 'es_ES');
+  assert.equal(options.allowVoiceClient, false);
+  assert.equal(options.allowUpdateSvc, false);
+  assert.equal(options.allowUpdateDL, false);
+  assert.equal(options.allowServerRedirects, false);
+  assert.equal(options.forceProfanityFilter, true);
+  assert.equal(options.joinServer, 'wss://play.ies.example/gateway/supervivencia');
+  assert.equal(options.servers.length, 3);
+  assert.equal(buildClientOptions(request(), copy()).joinServer, undefined);
+});
+
+test('CSP solo añade el origen propio y destinos explícitamente autorizados', () => {
+  const config = copy();
+  config.client.relays = [{ addr: 'wss://relay.ies.example/', comment: 'Relay del centro', primary: true }];
+  const sources = getClientConnectSources(request(), validateConfig(config));
+  assert.deepEqual(sources, ['wss://play.ies.example', 'wss://relay.ies.example']);
+});
+
+test('serialización impide cerrar el script por datos maliciosos', () => {
+  const result = serializeForInlineScript({ name: '</script><script>alert(1)</script>&' });
+  assert.equal(result.includes('</script>'), false);
+  assert.equal(result.includes('<script>'), false);
+  assert.ok(result.includes('\\u003c'));
+});
+
+test('rechaza destinos HTTP, ids duplicados y rutas públicas incoherentes', () => {
+  const badProtocol = copy();
+  badProtocol.servers[0].upstream = 'http://127.0.0.1:8081/';
+  assert.throws(() => validateConfig(badProtocol), ConfigError);
+
+  const duplicate = copy();
+  duplicate.servers[1].id = duplicate.servers[0].id;
+  duplicate.servers[1].publicPath = duplicate.servers[0].publicPath;
+  assert.throws(() => validateConfig(duplicate), /duplicado/);
+
+  const badPath = copy();
+  badPath.servers[0].publicPath = '/gateway/otro';
+  assert.throws(() => validateConfig(badPath), /publicPath/);
+});

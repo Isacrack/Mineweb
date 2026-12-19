@@ -1,0 +1,58 @@
+# Componentes de terceros
+
+## EaglercraftX 1.8.8
+
+- Proyecto: Eaglercraft / EaglercraftX, creado por LAX1DUDE y colaboradores.
+- Fuente enlazada desde la página oficial de descargas: https://eaglercraft.com/downloads
+- Paquete utilizado: `1.8.8-b22437bf.zip` (variante JavaScript, no WASM-GC).
+- URL del paquete: https://cdn.eaglercraft.net/objects/dl/1.8.8/1.8.8-b22437bf.zip
+- SHA-256 verificado del ZIP: `b22437bf55e714ee05035afe052d867b65451fa8b5e84385364e37d7bffb6cf5`.
+- Cambios realizados por este proyecto: sustitución del bloque `window.eaglercraftXOpts`, idioma del documento, título y textos del cargador. El motor y los recursos embebidos no se han recompilado.
+
+El paquete autocontenido incluye recursos del juego. Antes de publicarlo o distribuirlo fuera del entorno autorizado del centro, el responsable del instituto debe revisar las condiciones aplicables de Mojang/Microsoft y de los autores de Eaglercraft. Este proyecto no concede licencias sobre esos recursos.
+
+## EaglerXServer 1.1.1
+
+- Proyecto y documentación: https://github.com/lax1dude/eaglerxserver/
+- Release: https://github.com/lax1dude/eaglerxserver/releases/tag/v1.1.1
+- Modrinth: https://modrinth.com/plugin/eaglercraftxserver
+- SHA-256 del JAR verificado: `468cb07eb7ca466b21b439be75156d3d01579327f4c6dae5b67d471137a64208`.
+- El artefacto obtenido de Modrinth para 1.1.1 y el de la plantilla/release tienen el mismo hash en las descargas comprobadas.
+
+El ZIP no incorpora este JAR. `scripts/server-setup.js` lo descarga bajo demanda desde una URL fijada en `network/manifest.json` y verifica el hash. Modrinth indica licencia ARR; el administrador debe revisar las condiciones antes de redistribuirlo. EaglerXServer requiere Java 17 o superior.
+
+## Plantilla Paper 1.12.2 y componentes
+
+- Plantilla comunitaria enlazada por EaglerXServer: https://github.com/Eaglercraft-Templates/Eaglercraft-Server-Paper
+- Commit fijado: `aa9feab237068076786f8b6268d537c83491ca3c`.
+- Archivo fuente: https://github.com/Eaglercraft-Templates/Eaglercraft-Server-Paper/archive/aa9feab237068076786f8b6268d537c83491ca3c.zip
+- SHA-256 del archivo completo descargado: `b56640639c5f6abb53143c9cefaf2ad7345422832bf8b29f8563dd5664bd96c1`.
+
+El instalador extrae solo una lista allowlist de Paper, EaglerXServer, ViaVersion, ViaBackwards, ViaRewind, ViaRewind-Legacy-Support, AuthMe y su configuración. No copia ni ejecuta los `run.bat`/`run.sh` originales, que contenían aceptación automática de EULA. Los hashes individuales están en `network/manifest.json`.
+
+Paper, ViaVersion y AuthMe pertenecen a sus respectivos proyectos:
+
+- https://papermc.io/
+- https://viaversion.com/
+- https://github.com/AuthMe/AuthMeReloaded
+
+No se afirma que sus licencias permitan toda redistribución. El instalador de descarga bajo demanda no sustituye la revisión de licencias del responsable del centro.
+
+## Paper 1.8.8
+
+- Metadatos oficiales: https://fill.papermc.io/v3/projects/paper/versions/1.8.8/builds
+- Build fijado: 445, archivo `paper-1.8.8-445.jar`.
+- SHA-256: `7ff6d2cec671ef0d95b3723b5c92890118fb882d73b7f8fa0a2cd31d97c55f86`.
+- URL completa: la registrada en `network/manifest.json`.
+
+El ZIP no incorpora el JAR. La descarga se verificó y el bootstrap llegó hasta el control de EULA con Java 21; esto no certifica el runtime completo ni la compatibilidad de plugins.
+
+## Dependencia del instalador
+
+`adm-zip` se usa para leer la plantilla ZIP en Node.js. Su licencia y aviso se instalan con el paquete npm en `node_modules/adm-zip`; el proyecto conserva `package-lock.json` para fijar la dependencia.
+
+## EULA y avisos de marcas
+
+Ningún lanzador generado activa la EULA de Minecraft sin confirmación expresa. En Windows se muestra https://www.minecraft.net/en-us/eula y se solicita la frase `SI ACEPTO LA EULA`; Enter u otra respuesta cancela sin modificar archivos. El administrador debe leer la EULA y decidir si corresponde aceptarla. Después de una confirmación se conserva `eula.txt.before-acceptance`.
+
+Minecraft es una marca de Mojang AB/MS. Este portal es un proyecto educativo independiente y no está afiliado, respaldado ni patrocinado por Mojang o Microsoft. Eaglercraft y los demás componentes pertenecen a sus respectivos autores.
