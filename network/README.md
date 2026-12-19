@@ -161,6 +161,40 @@ Después repite el instalador: volverá a verificar tamaño y SHA-256 antes de u
 - No expongas Paper ni el 8082 a Internet. El gateway del portal solo reenvía a destinos allowlist; no es un proxy web abierto ni sirve para saltarse controles del instituto.
 - Haz copias cifradas de mundos y bases de autenticación, minimiza datos de menores y prueba las restauraciones.
 
+## Acceso público sin abrir puertos en el router (túnel SSH de Pinggy)
+
+Si la IP pública que imprime el portal no funciona desde Internet (sin reenvío de puertos en el router, CGNAT del operador, o sin la clave del router) y solo necesitas abrir el **portal en casa** para probar con amigos, puedes usar un túnel. Esto no es un despliegue público ni sustituye a [`../docs/DESPLIEGUE.md`](../docs/DESPLIEGUE.md): no lo uses en la red del instituto ni para saltarte controles.
+
+Pinggy, en su plan gratis (sin cuenta ni tarjeta), usa el SSH que Windows 10/11 ya trae (`ssh.exe` en CMD). Pasos:
+
+1. Arranca el portal como siempre (`INICIAR-WINDOWS.bat` o `npm start`) y comprueba en tu PC que carga `http://localhost:3000`.
+2. Abre **otra** ventana de CMD en la raíz del repo y ejecuta:
+
+   ```bat
+   ssh -p 443 -R0:127.0.0.1:3000 free@a.pinggy.io
+   ```
+
+   Si ese servidor cierra la conexión al entrar, prueba el otro, con un usuario normal sin acentos ni espacios (el usuario de Windows a veces lleva acento, p. ej. `isaías`, y eso rompe la conexión):
+
+   ```bat
+   ssh -p 443 -R0:127.0.0.1:3000 TU_USUARIO@free.pinggy.io
+   ```
+
+   En Windows usa `127.0.0.1` en vez de `localhost` (fallo conocido del cliente SSH de Windows, según Pinggy). La primera vez pregunta por la huella del servidor: escribe `yes` solo si coincide con la oficial de Pinggy, `SHA256:nFd5rfJMGuZXvfeRzJ/BtT3TfksAxTWMajcrHRcI7AM`. Cuando pida contraseña, pulsa Enter o escribe cualquier texto; no hay contraseña real.
+3. Pinggy imprime una URL pública `https://….pinggy…`. Pásasela solo a quien quieras que entre; ahí abre el portal y, para jugar, entra en `/play`. Mantén abiertas las dos ventanas (portal y túnel): si cierras cualquiera, la dirección deja de funcionar. Para cerrar el túnel, Ctrl+C en su ventana.
+
+Límites y seguridad del plan gratis:
+
+- Cada túnel dura 60 minutos y cada arranque da una URL nueva: si se corta, repite el paso 2 y comparte el enlace nuevo.
+- Quien tenga la URL puede abrir el portal: no la publiques ni la compartas con desconocidos. El túnel solo expone el puerto 3000 del portal (el gateway de Supervivencia va dentro de ese mismo puerto, en `/gateway/supervivencia`); aun así, los controles del servidor (AuthMe, whitelist) siguen aplicando.
+- Es una salida para casa y pruebas temporales. Para uso continuo o en un centro, despliega con HTTPS/WSS y control de acceso según [`../docs/DESPLIEGUE.md`](../docs/DESPLIEGUE.md).
+
+Problemas típicos:
+
+- `Connection closed by …` nada más dar la contraseña: el usuario no es válido para ese servidor (con acentos o espacios, o `free@` apuntando a `free.pinggy.io`). Prueba el otro comando de arriba.
+- La URL funciona a ratos: suele ser que el túnel cumplió los 60 minutos o que se cerró su ventana. Crea uno nuevo y comparte su URL.
+- En tu propio PC `localhost:3000` tampoco carga: el problema es el portal, no el túnel. Revisa su ventana; si dice que el puerto 3000 ya está en uso, no inicies un segundo `npm start`, entra directamente en `http://localhost:3000`.
+
 ## Verificación y aceptación
 
 ```bash
