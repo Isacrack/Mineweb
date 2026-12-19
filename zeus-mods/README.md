@@ -37,3 +37,31 @@ El código usa solo funciones documentadas de la API de Zeus
 (`eaglercraft.com/docs/modding`): `settings.text/toggle`, `ui.screen`, widgets
 `textField/canvas/button/label`, `files.open`, `textures.fromData/release`,
 `camera.project` y `hud.add`. No comprueba red ni carga nada externo.
+
+## `tnt-texturas.zip` — TNT con texturas propias
+
+Paquete Zeus completo (`metadata.json` + `main.lua` + `icon.png` +
+`textures/tnt_side.png`, `tnt_top.png`, `tnt_bottom.png` de 16x16). La carpeta
+`tnt-texturas/` de este repo es el contenido fuente del zip.
+
+Instalar:
+
+1. En la pestaña **26.2** de `/play`, menú principal del juego → **Mods** →
+   **Import mod** → elige `zeus-mods/tnt-texturas.zip`.
+2. Actívalo. Zeus avisa de que necesita recargar la página para registrar el
+   bloque nuevo: recarga (también tras activarlo/desactivarlo).
+3. En creativo aparece en la pestaña **Redstone** como «TNT (texturas propias)».
+   También `/give @s tnt-texturas:tnt` o `/setblock ~ ~ ~ tnt-texturas:tnt`.
+
+Comportamiento:
+
+- **Clic derecho sin agacharte**: lo enciende (retira el bloque e invoca un TNT
+  primado real con mecha de 80 ticks, como el de vainilla).
+- **Agachado + clic derecho**: no enciende, para colocar bloques contra él.
+- **Receta**: la clásica del TNT de vainilla (5 de pólvora y 4 de arena en
+  damero). Romperlo normal lo devuelve como bloque, como el TNT de siempre.
+
+Límites: los bloques de mods solo funcionan en **tus mundos** (un jugador o LAN
+abierta por ti); en un servidor ajeno el servidor no conoce el bloque y el mod
+no puede ejecutar comandos. El permiso que pide al instalar es `commands`,
+porque el encendido usa `commands.run` en tu propio mundo.
