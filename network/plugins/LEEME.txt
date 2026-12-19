@@ -20,4 +20,4 @@ Instalación:
 
 También puedes copiar el JAR directamente en la carpeta plugins de una instancia generada, con Paper detenido. El instalador no sobrescribe componentes base ni versiones distintas de un plugin.
 
-No se incluye ningún plugin adicional de Modrinth sin que el administrador indique nombre/enlace, revise su licencia y lo pruebe. Los JAR base de EaglerXServer, ViaVersion y AuthMe están reservados; no los copies como plugins de usuario.
+No se incluye ningún plugin adicional de Modrinth sin que el administrador indique nombre/enlace, revise su licencia y lo pruebe. Los JAR base de EaglerXServer, ViaVersion y AuthMe están reservados; no los copies como plugins de usuario. También son base/reservados en el perfil 1.12.2: EssentialsX.jar, EssentialsXChat.jar, EssentialsXSpawn.jar y SkinsRestorer.jar (llegan con el manifiesto network/manifest.json; no los dupliques desde esta carpeta).

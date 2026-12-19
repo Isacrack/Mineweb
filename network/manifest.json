@@ -57,14 +57,42 @@
           "size": 18511518,
           "sha256": "5be8f17784baf3e373f71e4a8fd3d73e65661ca48803a02e0bdd6dc4aca0e074"
         },
-        {
-          "source": "plugins/AuthMe/config.yml",
-          "dest": "plugins/AuthMe/config.yml",
-          "mutable": true,
-          "size": 26451,
-          "sha256": "302dc11f6d9b6c8ae7128191fb0bb0fe0884fe5e8b21e59734f94143b1532112"
-        }
-      ]
+    {
+     "source": "plugins/AuthMe/config.yml",
+     "dest": "plugins/AuthMe/config.yml",
+     "mutable": true,
+     "size": 26451,
+     "sha256": "302dc11f6d9b6c8ae7128191fb0bb0fe0884fe5e8b21e59734f94143b1532112"
+    },
+    {
+     "url": "https://github.com/EssentialsX/Essentials/releases/download/2.22.0/EssentialsX-2.22.0.jar",
+     "cacheName": "EssentialsX-2.22.0.jar",
+     "dest": "plugins/EssentialsX.jar",
+     "size": 4861125,
+     "sha256": "bda4685105977fca2e209820a9f0ad24275bd103390a03236f38e59bfdac58e6"
+    },
+    {
+     "url": "https://github.com/EssentialsX/Essentials/releases/download/2.22.0/EssentialsXChat-2.22.0.jar",
+     "cacheName": "EssentialsXChat-2.22.0.jar",
+     "dest": "plugins/EssentialsXChat.jar",
+     "size": 21800,
+     "sha256": "e5b0211f98af1eaba712d9294997639a39209db1fc842394a0923820073ec65a"
+    },
+    {
+     "url": "https://github.com/EssentialsX/Essentials/releases/download/2.22.0/EssentialsXSpawn-2.22.0.jar",
+     "cacheName": "EssentialsXSpawn-2.22.0.jar",
+     "dest": "plugins/EssentialsXSpawn.jar",
+     "size": 18661,
+     "sha256": "dd5377c4c921b9b67814209f4f6646ffbb959729003e721ec5e63c47c7c010b8"
+    },
+    {
+     "url": "https://github.com/SkinsRestorer/SkinsRestorer/releases/download/15.12.6/SkinsRestorer.jar",
+     "cacheName": "SkinsRestorer-15.12.6.jar",
+     "dest": "plugins/SkinsRestorer.jar",
+     "size": 8016648,
+     "sha256": "a85b4a370f988741c9a38f4d0498262edacbf3220314790ac1c127461996359c"
+    }
+   ]
     },
     "paper188": {
       "label": "Paper 1.8.8 + EaglerXServer (experimental)",

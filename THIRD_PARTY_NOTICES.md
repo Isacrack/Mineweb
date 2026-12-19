@@ -38,6 +38,13 @@ Paper, ViaVersion y AuthMe pertenecen a sus respectivos proyectos:
 
 No se afirma que sus licencias permitan toda redistribución. El instalador de descarga bajo demanda no sustituye la revisión de licencias del responsable del centro.
 
+## EssentialsX 2.22.0 y SkinsRestorer 15.12.6 (perfil Paper 1.12.2)
+
+- EssentialsX: https://github.com/EssentialsX/Essentials/releases/tag/2.22.0 — se descargan EssentialsX, EssentialsXChat y EssentialsXSpawn.
+- SkinsRestorer: https://github.com/SkinsRestorer/SkinsRestorer/releases/tag/15.12.6 — se descarga `SkinsRestorer.jar` (plugin Bukkit; los artefactos Fabric/NeoForge de esa release no se usan).
+
+El ZIP no incorpora estos JAR. El instalador los descarga bajo demanda desde las URL fijadas en `network/manifest.json` y verifica tamaño y SHA-256 publicados por las releases. EssentialsX declara Vault como `softdepend`, por lo que Vault no forma parte de la descarga por defecto. Revisa las licencias GPL de ambos proyectos y sus condiciones antes de redistribuirlos o usarlos en producción.
+
 ## Paper 1.8.8
 
 - Metadatos oficiales: https://fill.papermc.io/v3/projects/paper/versions/1.8.8/builds

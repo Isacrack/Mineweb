@@ -50,6 +50,26 @@ test('el manifiesto rechaza rutas de salida inseguras', () => {
   assert.throws(() => safeRelative('plugins/../paper.jar'), SetupError);
 });
 
+test('el manifiesto admite descargas URL dentro de un perfil con archivo', () => {
+  const copy = structuredClone(manifest);
+  copy.profiles.paper1122.files.push({
+    url: 'https://example.com/Extra.jar',
+    cacheName: 'Extra.jar',
+    dest: 'plugins/Extra.jar',
+    size: 3,
+    sha256: 'a'.repeat(64)
+  });
+  assert.doesNotThrow(() => validateManifest(copy));
+
+  const mixed = structuredClone(copy);
+  mixed.profiles.paper1122.files.at(-1).source = 'plugins/Extra.jar';
+  assert.throws(() => validateManifest(mixed), SetupError);
+
+  const noCache = structuredClone(copy);
+  delete noCache.profiles.paper1122.files.at(-1).cacheName;
+  assert.throws(() => validateManifest(noCache), SetupError);
+});
+
 test('las propiedades mantienen backends privados, whitelist y límites conservadores', () => {
   const properties = serverProperties(manifest.instances[0]);
   assert.match(properties, /server-ip=127\.0\.0\.1/);
@@ -213,6 +233,49 @@ test('prepara una plantilla ZIP desde caché y verifica cada archivo interno', a
   };
   await preparePayload(profile, cache, payload);
   assert.deepEqual(await fsp.readFile(path.join(payload, 'plugins', 'Ejemplo.jar')), data);
+});
+
+test('preparePayload mezcla archivos del paquete y descargas URL verificadas', async (t) => {
+  const root = await temporaryDirectory(t);
+  const cache = path.join(root, 'cache');
+  const payload = path.join(root, 'payload');
+  await fsp.mkdir(cache);
+  const data = Buffer.from('contenido del archivo');
+  const zip = new AdmZip();
+  zip.addFile('paquete/plugins/Base.jar', data);
+  const archive = zip.toBuffer();
+  await fsp.writeFile(path.join(cache, 'template.zip'), archive);
+  const remote = Buffer.from('contenido remoto verificado');
+  const originalFetch = globalThis.fetch;
+  t.after(() => { globalThis.fetch = originalFetch; });
+  globalThis.fetch = async () => new Response(remote);
+  const profile = {
+    archive: {
+      url: 'https://example.com/template.zip',
+      cacheName: 'template.zip',
+      prefix: 'paquete/',
+      size: archive.length,
+      sha256: sha256Buffer(archive)
+    },
+    files: [
+      {
+        source: 'plugins/Base.jar',
+        dest: 'plugins/Base.jar',
+        size: data.length,
+        sha256: sha256Buffer(data)
+      },
+      {
+        url: 'https://example.com/Extra.jar',
+        cacheName: 'Extra.jar',
+        dest: 'plugins/Extra.jar',
+        size: remote.length,
+        sha256: sha256Buffer(remote)
+      }
+    ]
+  };
+  await preparePayload(profile, cache, payload);
+  assert.deepEqual(await fsp.readFile(path.join(payload, 'plugins', 'Base.jar')), data);
+  assert.deepEqual(await fsp.readFile(path.join(payload, 'plugins', 'Extra.jar')), remote);
 });
 
 test('verifica tamaño y SHA-256, y omite solo los archivos mutables declarados', async (t) => {
