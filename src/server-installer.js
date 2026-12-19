@@ -44,14 +44,19 @@ function validateFile(file, label, hasArchive) {
   if (!Number.isSafeInteger(file.size) || file.size <= 0 || !validHash(file.sha256)) {
     throw new SetupError(`${label} necesita size y SHA-256 válidos.`);
   }
-  if (hasArchive) {
-    safeRelative(file.source, `${label}.source`);
-    if (file.url) throw new SetupError(`${label} no debe tener URL propia dentro de un archivo.`);
-  } else {
+  const hasUrl = typeof file.url === 'string' && file.url.length > 0;
+  if (hasUrl && file.source) {
+    throw new SetupError(`${label} no debe tener source y url a la vez.`);
+  }
+  if (hasUrl) {
     validateUrl(file.url, `${label}.url`);
     if (typeof file.cacheName !== 'string' || path.basename(file.cacheName) !== file.cacheName || file.cacheName.includes('\\')) {
       throw new SetupError(`${label}.cacheName debe ser un nombre de archivo simple.`);
     }
+  } else if (hasArchive) {
+    safeRelative(file.source, `${label}.source`);
+  } else {
+    throw new SetupError(`${label} necesita una url de descarga.`);
   }
 }
 
@@ -387,6 +392,16 @@ export async function preparePayload(profile, cacheDir, payloadDir) {
     console.log(`${downloaded.cached ? 'Caché verificada' : 'Descarga verificada'}: ${profile.archive.cacheName}`);
     const zip = new AdmZip(archivePath);
     for (const file of profile.files) {
+      if (file.url) {
+        const cachedPath = path.join(cacheDir, file.cacheName);
+        const downloaded = await downloadVerified(file.url, cachedPath, file);
+        console.log(`${downloaded.cached ? 'Caché verificada' : 'Descarga verificada'}: ${file.cacheName}`);
+        const destination = path.join(payloadDir, ...file.dest.split('/'));
+        await fsp.mkdir(path.dirname(destination), { recursive: true });
+        await fsp.copyFile(cachedPath, destination, fs.constants.COPYFILE_EXCL);
+        await verifyFile(destination, file);
+        continue;
+      }
       const entryName = `${profile.archive.prefix}${file.source}`;
       const entry = zip.getEntry(entryName);
       if (!entry || entry.isDirectory) throw new SetupError(`Falta ${entryName} en el archivo verificado.`);

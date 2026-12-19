@@ -68,7 +68,7 @@ El instalador de los dos perfiles se ha ejecutado en carpetas temporales con art
 El ZIP no contiene `node_modules`, cachés, mundos generados ni JAR de Paper. El instalador descarga artefactos fijados en [`network/manifest.json`](network/manifest.json), verifica tamaño/SHA-256 y crea la instancia privada de Supervivencia. No arranca Java durante la instalación ni activa la EULA sin confirmación expresa en CMD.
 
 ```bash
-# Perfil recomendado: Paper 1.12.2 + EaglerXServer/Via/AuthMe
+# Perfil recomendado: Paper 1.12.2 + EaglerXServer/Via/AuthMe/EssentialsX/SkinsRestorer
 npm run server:setup -- --profile paper1122
 
 # Perfil nativo experimental: Paper 1.8.8 + EaglerXServer
