@@ -38,7 +38,7 @@ El código usa solo funciones documentadas de la API de Zeus
 `textField/canvas/button/label`, `files.open`, `textures.fromData/release`,
 `camera.project` y `hud.add`. No comprueba red ni carga nada externo.
 
-## `espanol.zip` — Español (pack de idioma)
+## `español (1.1.0).zip` — Español (pack de idioma)
 
 Paquete Zeus con el idioma **Español (España)** para la 26.2: el cliente zeus
 oficial solo trae inglés (en_us) y chino (zh_cn), así que sin este pack el
@@ -53,7 +53,7 @@ solo como este zip (los idiomas fuente están en `../lang-es/`).
 Instalar:
 
 1. En la pestaña **26.2** de `/play`, menú principal del juego → **Mods** →
-   **Import mod** → elige `zeus-mods/espanol.zip`.
+   **Import mod** → elige `zeus-mods/español (1.1.0).zip`.
 2. Actívalo y **recarga la página** (F5): los archivos de idioma se cargan al
    arrancar el juego, igual que los bloques del mod de TNT.
 3. En **Options → Language** elige **Español (España)**. Queda guardado.
