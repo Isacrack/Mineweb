@@ -46,8 +46,9 @@ español ni siquiera aparece en la lista. Los archivos van en
 `assets/minecraft/lang/es_es.json` (el `es_es.json` de Mojang, tal cual),
 `assets/eagler/lang/es_es.json` e `assets/iris/lang/es_es.json` (traducción
 completa de los textos propios de eagler e iris); Zeus los carga como un
-resource pack. Se distribuye solo como este zip (los idiomas fuente
-están en `../lang-es/`).
+resource pack, y registra el idioma en el `pack.mcmeta` del paquete
+(el índice del que sale la lista de idiomas del juego). Se distribuye
+solo como este zip (los idiomas fuente están en `../lang-es/`).
 
 Instalar:
 
