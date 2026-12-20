@@ -17,7 +17,9 @@ EPKCompiler.java): cabecera "EAGPKG$$" + u8 ver + u8 nombre + u16 comentario
 contenido + ':>'), terminando en "END$" y el trailer ":::YEE:>".
 Todos los enteros son big-endian. Requiere el modulo brotli (pip install brotli).
 
-Idempotente: si las entradas ya existen no toca el archivo. Tras escribir,
+Idempotente: si las entradas ya existen no toca el archivo (salvo que el
+bloque embebido no tenga el formato troceado original, ver mas abajo).
+Tras escribir,
 relee el HTML y valida el EPK completo (CRC de cada fichero, conteo,
 final exacto) antes de darlo por bueno.
 
@@ -153,7 +155,7 @@ def extraer_payload(html: str):
 
 def main():
     html = HTML.read_text(encoding="utf-8")
-    bloque, _crudo, data = extraer_payload(html)
+    bloque, crudo, data = extraer_payload(html)
     epk = parsear_epk(data)
     if epk["comp"] != "0":
         sys.exit(f"EPK con compresion '{epk['comp']}': este script solo "
@@ -190,29 +192,42 @@ def main():
             print(f"ya presente, se omite: {destino}")
         else:
             por_anadir.append((destino, (LANG_ES / origen).read_bytes()))
-    if not por_anadir and data_trabajo == data:
-        print("es_es ya estaba en el EPK; sin cambios.")
-        return
-    for destino, contenido in por_anadir:
-        print(f"añadiendo {destino} ({len(contenido)} bytes)")
-
-    registros = b"".join(registro_file(r, c) for r, c in por_anadir)
     nuevo_count = epk_trabajo["count"] + len(por_anadir)
-    data2 = bytearray(data_trabajo[:epk_trabajo["end_off"]] + registros
-                      + data_trabajo[epk_trabajo["end_off"]:])
-    data2[epk_trabajo["count_off"]:epk_trabajo["count_off"] + 4] = struct.pack(">I", nuevo_count)
-    data2 = bytes(data2)
+    if por_anadir or data_trabajo != data:
+        for destino, contenido in por_anadir:
+            print(f"añadiendo {destino} ({len(contenido)} bytes)")
+        registros = b"".join(registro_file(r, c) for r, c in por_anadir)
+        data2 = bytearray(data_trabajo[:epk_trabajo["end_off"]] + registros
+                          + data_trabajo[epk_trabajo["end_off"]:])
+        data2[epk_trabajo["count_off"]:epk_trabajo["count_off"] + 4] = struct.pack(">I", nuevo_count)
+        data2 = bytes(data2)
+        t0 = time.time()
+        comprimido = brotli.compress(data2, quality=11)
+        print(f"brotli: {len(data)} -> {len(data2)} bytes crudos, "
+              f"{len(comprimido)} comprimidos ({time.time() - t0:.1f}s)")
+    else:
+        data2 = data
+        comprimido = crudo
 
-    t0 = time.time()
-    comprimido = brotli.compress(data2, quality=11)
-    print(f"brotli: {len(data)} -> {len(data2)} bytes crudos, "
-          f"{len(comprimido)} comprimidos ({time.time() - t0:.1f}s)")
+    # El bloque original va troceado en lineas de 262144 caracteres, con
+    # salto inicial y final. El Web Worker del servidor integrado decodifica
+    # su copia del payload esperando ese troceado: con todo el base64 en una
+    # sola linea falla al cargar el mundo ("Could not download EPK file
+    # eagler-inline-payload://assets.epk"). Se reproduce el formato exacto
+    # (y se normaliza un bloque ya escrito en una linea).
     b64 = base64.b64encode(comprimido).decode("ascii")
+    cuerpo = "\n" + "\n".join(
+        b64[i:i + 262144] for i in range(0, len(b64), 262144)) + "\n"
 
     etiqueta = bloque.group(1)
     etiqueta = re.sub(r'data-size="\d+"', f'data-size="{len(comprimido)}"', etiqueta)
     etiqueta = re.sub(r'data-raw-size="\d+"', f'data-raw-size="{len(data2)}"', etiqueta)
-    html2 = (html[:bloque.start()] + etiqueta + b64 + bloque.group(3)
+    if (data2 == data and bloque.group(2) == cuerpo
+            and etiqueta == bloque.group(1)):
+        print("es_es ya estaba en el EPK y el troceado es el correcto; "
+              "sin cambios.")
+        return
+    html2 = (html[:bloque.start()] + etiqueta + cuerpo + bloque.group(3)
              + html[bloque.end():])
 
     tmp = HTML.with_suffix(".html.tmp")
