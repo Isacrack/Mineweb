@@ -48,7 +48,10 @@ español ni siquiera aparece en la lista. Los archivos van en
 completa de los textos propios de eagler e iris); Zeus los carga como un
 resource pack, y registra el idioma en el `pack.mcmeta` del paquete
 (el índice del que sale la lista de idiomas del juego). Se distribuye
-solo como este zip (los idiomas fuente están en `../lang-es/`).
+solo como este zip, llamado `español (X.Y.Z).zip` con la version
+actual (tras subir la version en su `metadata.json`, `npm run rename:espanol`
+lo renombra; el test del paquete falla si nombre y version no coinciden).
+Los idiomas fuente están en `../lang-es/`.
 
 Instalar:
 
