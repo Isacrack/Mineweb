@@ -290,6 +290,34 @@ byId('singleplayer-button').addEventListener('click', () => {
 });
 byId('copy-current').addEventListener('click', copyCurrentAddress);
 byId('copy-zeus-address').addEventListener('click', copyZeusAddress);
+// Subir la skin desde la pagina del juego: se lee el PNG elegido en el
+// navegador y el portal lo deja en la carpeta del plugin del servidor 26.2;
+// dentro del juego se aplica con /skin («Usar mi PNG de la carpeta»).
+byId('skin-upload-button')?.addEventListener('click', async () => {
+  const nombreUsuario = byId('skin-username')?.value.trim() || '';
+  const file = byId('skin-file')?.files?.[0] || null;
+  if (!nombreUsuario) { showToast('Escribe tu nombre del juego.'); return; }
+  if (!file) { showToast('Elige primero tu PNG de skin (plantilla 64x64).'); return; }
+  if (file.size > 1048576) { showToast('Ese PNG supera 1 MB.'); return; }
+  const pngBase64 = await new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',', 2)[1] || '');
+    reader.onerror = () => resolve('');
+    reader.readAsDataURL(file);
+  });
+  if (!pngBase64) { showToast('No pude leer ese archivo.'); return; }
+  try {
+    const response = await fetch('/api/skins/subir', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ nombreUsuario, pngBase64 })
+    });
+    const data = await response.json().catch(() => ({}));
+    showToast(response.ok ? (data.mensaje || 'Skin subida al servidor.') : (data.error || `Error ${response.status} al subir.`) );
+  } catch {
+    showToast('No pude subir la skin: revisa que el portal de este PC esté encendido.');
+  }
+});
 byId('retry-button').addEventListener('click', () => playState.config ? loadClient() : init());
 byId('help-button').addEventListener('click', () => byId('help-dialog').showModal());
 byId('fullscreen-button').addEventListener('click', async () => {

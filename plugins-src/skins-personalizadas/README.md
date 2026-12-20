@@ -30,6 +30,23 @@ Al aplicar, el plugin valida el PNG, lo guarda como `skins\<uuid>.png` y lo
 recuerda en `skins.yml` para tus siguientes entradas. La primera línea del
 chat te explica todo si escribes solo `/skin`.
 
+## Desde el juego: el menú `/skin`
+
+Escribiendo **`/skin`** en el chat se abre un menú dentro del juego (un cofre), pensado para meter y elegir la skin sin salir del juego:
+
+- **Primera fila — skins preparadas del servidor:** cada PNG que el admin deje en `plugins/SkinsPersonalizadas/presets/` sale como una cabeza; un clic y te la pones (se guarda como tu skin). El nombre del archivo es el título que se ve.
+- **«Usar mi PNG de la carpeta»:** aplica el PNG que ya subiste y está en `skins/<TuNombre>.png` (subido desde el portal de `/play` o copiado en el PC servidor).
+- **«Pegar la URL de mi PNG»:** se cierra el menú y pegas en el chat el enlace directo a tu imagen; ese mensaje **no se publica** en el chat y solo se usa para descargar tu skin. Escribiendo `cancelar` (o `/skin cancelar`) se aborta.
+- **«Modelo de brazos»:** alterna clásico/slim con un clic. **«Quitar mi skin»:** vuelve a la skin por defecto.
+
+Y tu PNG llega al servidor de tres formas (todas se aplican luego con un clic en el menú):
+
+1. **Desde la página del juego:** en `/play`, pestaña 26.2, la caja «Servidor 26.2 de este PC» tiene «Subir mi skin al servidor»: eliges el archivo con el selector del navegador, escribes tu nombre del juego y el portal lo deja en `skins/<TuNombre>.png`.
+2. Pegando la URL directa al PNG en el chat: `/skin <url-del-png>`.
+3. Copiándolo a mano en el PC servidor (lo de siempre).
+
+Nota honesta: un servidor de Minecraft no puede abrir el selector de archivos de tu dispositivo dentro del cliente (el protocolo no tiene subida de archivos), por eso el archivo se elige en la página del portal —a un clic, con el juego abierto— y dentro del juego todo son clics en el menú.
+
 ## Comandos
 
 | Comando | Qué hace |

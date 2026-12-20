@@ -6,6 +6,7 @@ import express from 'express';
 import compression from 'compression';
 import { attachGateway } from './src/gateway.js';
 import { createStatusChecker } from './src/status.js';
+import { guardarSkinEnCarpeta } from './src/skin-upload.js';
 import { buildNetworkInfo, detectPublicIp, formatAccessLines } from './src/network.js';
 import {
   buildClientOptions,
@@ -19,6 +20,9 @@ import {
 } from './src/config.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
+// Carpeta del plugin SkinsPersonalizadas (Paper 26.2): el PNG subido desde el
+// portal queda aqui como <TuNombre>.png, listo para /skin en el juego.
+const SKINS_PORTAL_DIR = path.join(ROOT, 'server262', 'plugins', 'SkinsPersonalizadas', 'skins');
 const configPath = process.env.CONFIG_PATH || path.join(ROOT, 'config', 'servers.json');
 const clientPath = process.env.CLIENT_PATH || path.join(ROOT, 'public', 'client', 'index.html');
 const config = loadConfig(configPath);
@@ -199,6 +203,24 @@ app.get('/api/config', (req, res) => {
     zeusBridgeAddress: getZeusBridgeAddress(req),
     servers: config.servers.map((server) => toPublicServer(req, server))
   });
+});
+
+// Subir la skin desde la pagina del juego: el navegador manda el PNG en
+// base64 y queda en la carpeta del plugin; en el juego se aplica con el
+// menu /skin («Usar mi PNG de la carpeta»). Solo se aceptan plantillas
+// 64x64/64x32 de usuarios reales (nada de Guest_... ni rutas raras).
+app.post('/api/skins/subir', express.json({ limit: '2mb' }), (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const resultado = guardarSkinEnCarpeta({
+    nombreUsuario: req.body?.nombreUsuario,
+    pngBase64: req.body?.pngBase64,
+    carpetaSkins: SKINS_PORTAL_DIR
+  });
+  if (resultado.ok) {
+    res.json({ ok: true, mensaje: 'Skin subida al servidor. En el juego abre /skin y pulsa «Usar mi PNG de la carpeta».' });
+  } else {
+    res.status(resultado.status).json({ ok: false, error: resultado.error });
+  }
 });
 
 app.get('/api/status', async (req, res, next) => {
