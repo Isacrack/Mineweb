@@ -75,4 +75,12 @@ jobs:
             exit 0
           fi
           git commit -m "Jar SkinsPersonalizadas (build de CI)"
-          git push origin HEAD:main
+          for intento in 1 2 3 4; do
+            if git push origin HEAD:main; then exit 0; fi
+            echo "La rama main se movio; reintentando sobre el nuevo main..."
+            git fetch origin main
+            git rebase origin/main
+            sleep 5
+          done
+          echo "::error::No se pudo publicar el jar tras reintentos"
+          exit 1

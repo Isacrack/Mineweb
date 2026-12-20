@@ -53,11 +53,13 @@ public final class NombreVisiblePlugin extends JavaPlugin implements Listener, C
     private final Set<UUID> pendientes = ConcurrentHashMap.newKeySet();
     private File datosFile;
     private int maxLen = 20;
+    private boolean ocultarGuest = true;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         maxLen = Math.max(3, Math.min(24, getConfig().getInt("longitud-maxima", 20)));
+        ocultarGuest = getConfig().getBoolean("ocultar-usuarios-guest", true);
         datosFile = new File(getDataFolder(), "nombres.yml");
         cargarDatos();
         if (getCommand("nombre") != null) {
@@ -111,7 +113,10 @@ public final class NombreVisiblePlugin extends JavaPlugin implements Listener, C
             event.joinMessage(Component.text(nombre, NamedTextColor.GOLD)
                     .append(Component.text(" ha entrado en el servidor")));
         } else {
-            event.joinMessage(Component.text(player.getName() + " ha entrado en el servidor"));
+            event.joinMessage(Component.text(nombreMostrado(player) + " ha entrado en el servidor"));
+            if (ocultarGuest && esGuest(player.getName())) {
+                aplicarInvitado(player);
+            }
             if (getConfig().getBoolean("pedir-al-entrar", true)
                     && player.hasPermission("nombrevisible.usar")) {
                 pendientes.add(player.getUniqueId());
@@ -132,16 +137,25 @@ public final class NombreVisiblePlugin extends JavaPlugin implements Listener, C
         if (nombre != null) {
             event.quitMessage(Component.text(nombre, NamedTextColor.GOLD)
                     .append(Component.text(" ha salido del servidor")));
+        } else if (ocultarGuest && esGuest(event.getPlayer().getName())) {
+            event.quitMessage(Component.text("Jugador ha salido del servidor"));
         }
     }
 
     @EventHandler
     public void onDeath(PlayerDeathEvent event) {
         String nombre = nombres.get(event.getPlayer().getUniqueId());
-        if (nombre == null) return;
+        String visible;
+        if (nombre != null) {
+            visible = nombre;
+        } else if (ocultarGuest && esGuest(event.getPlayer().getName())) {
+            visible = "Jugador";
+        } else {
+            return;
+        }
         Component original = event.deathMessage();
         if (original == null) return;
-        event.deathMessage(reemplazarTexto(original, event.getPlayer().getName(), nombre));
+        event.deathMessage(reemplazarTexto(original, event.getPlayer().getName(), visible));
     }
 
     /** Sustituye un texto dentro de un Component (para el mensaje de muerte). */
@@ -182,24 +196,63 @@ public final class NombreVisiblePlugin extends JavaPlugin implements Listener, C
     @EventHandler(priority = EventPriority.NORMAL)
     public void onChatRender(AsyncChatEvent event) {
         event.renderer((source, sourceDisplayName, message, viewer) -> {
-            String nombre = nombres.get(source.getUniqueId());
-            Component quien = nombre != null ? Component.text(nombre) : sourceDisplayName;
+            Component quien = Component.text(nombreMostrado(source));
             return quien.append(Component.text(": ")).append(message);
         });
     }
 
     // ---------- Aplicar el nombre en todas partes ----------
 
-    private void aplicar(Player player, String nombre) {
-        Component comp = Component.text(nombre);
-        player.displayName(comp);
-        player.playerListName(comp);
-        // Sobre la cabeza: prefijo del equipo (el usuario no se puede cambiar).
+    private static boolean esGuest(String name) {
+        return name != null && name.length() >= 6 && name.regionMatches(true, 0, "Guest_", 0, 6);
+    }
+
+    /**
+     * Nombre a enseñar de un jugador: su nombre elegido si lo tiene; si es un
+     * usuario automatico Guest_... y hay que ocultarlo, "Jugador" (que el
+     * Guest_... no salga: un servidor no puede renombrar la cuenta del cliente,
+     * pero si puede dejar de mostrar ese nombre en chat, Tab y mensajes).
+     */
+    private String nombreMostrado(Player player) {
+        String saved = nombres.get(player.getUniqueId());
+        if (saved != null) return saved;
+        if (ocultarGuest && esGuest(player.getName())) return "Jugador";
+        return player.getName();
+    }
+
+    private Team equipoDe(Player player) {
         Scoreboard sb = Bukkit.getScoreboardManager().getMainScoreboard();
         String teamName = "nv" + player.getUniqueId().toString().replace("-", "").substring(0, 12);
         Team team = sb.getTeam(teamName);
         if (team == null) team = sb.registerNewTeam(teamName);
-        team.prefix(Component.text(nombre + " ", NamedTextColor.GOLD));
+        return team;
+    }
+
+    private void aplicar(Player player, String nombre) {
+        Component comp = Component.text(nombre);
+        player.displayName(comp);
+        player.playerListName(comp);
+        Team team = equipoDe(player);
+        // Sobre la cabeza: prefijo del equipo (el usuario no se puede cambiar).
+        // En usuarios Guest_... la etiqueta se oculta a proposito, para que el
+        // nombre automatico Guest_... no salga sobre la cabeza: el nombre
+        // elegido se ve en el chat, la lista Tab y los mensajes del servidor.
+        if (ocultarGuest && esGuest(player.getName())) {
+            team.setOption(Team.Option.NAME_TAG_VISIBILITY, Team.OptionStatus.NEVER);
+        } else {
+            team.setOption(Team.Option.NAME_TAG_VISIBILITY, Team.OptionStatus.ALWAYS);
+            team.prefix(Component.text(nombre + " ", NamedTextColor.GOLD));
+        }
+        team.addEntry(player.getName());
+    }
+
+    /** Usuario Guest_... aun sin nombre elegido: como "Jugador" y sin etiqueta Guest_... */
+    private void aplicarInvitado(Player player) {
+        Component comp = Component.text(nombreMostrado(player));
+        player.displayName(comp);
+        player.playerListName(comp);
+        Team team = equipoDe(player);
+        team.setOption(Team.Option.NAME_TAG_VISIBILITY, Team.OptionStatus.NEVER);
         team.addEntry(player.getName());
     }
 
