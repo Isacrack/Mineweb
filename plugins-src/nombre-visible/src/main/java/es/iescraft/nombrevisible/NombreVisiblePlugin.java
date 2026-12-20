@@ -17,8 +17,10 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.server.ServerCommandEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.Team;
@@ -26,6 +28,7 @@ import org.bukkit.scoreboard.Team;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Locale;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -54,12 +57,14 @@ public final class NombreVisiblePlugin extends JavaPlugin implements Listener, C
     private File datosFile;
     private int maxLen = 20;
     private boolean ocultarGuest = true;
+    private boolean comandosConNombre = true;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         maxLen = Math.max(3, Math.min(24, getConfig().getInt("longitud-maxima", 20)));
         ocultarGuest = getConfig().getBoolean("ocultar-usuarios-guest", true);
+        comandosConNombre = getConfig().getBoolean("comandos-con-nombre-visible", true);
         datosFile = new File(getDataFolder(), "nombres.yml");
         cargarDatos();
         if (getCommand("nombre") != null) {
@@ -309,6 +314,78 @@ public final class NombreVisiblePlugin extends JavaPlugin implements Listener, C
                     .append(Component.text(nombre, NamedTextColor.GOLD)));
         }
         return true;
+    }
+
+    // ---------- Comandos con tu nombre elegido (/tp Isacrack, /op Isacrack...) ----------
+    //
+    // Los comandos de jugador del servidor se escriben con el nombre de la
+    // cuenta (p. ej. un Guest_321945), pero todo el mundo conoce al jugador
+    // por su nombre elegido (Isacrack). Aqui se traducen los dos primeros
+    // argumentos de los comandos que apuntan a un jugador cuando coinciden
+    // con un nombre elegido, para que valga /tp Isacrack tanto en el chat
+    // del jugador como en la consola del servidor.
+
+    private static final Set<String> COMANDOS_CON_JUGADOR = Set.of(
+            "tp", "teleport", "give", "gamemode", "gm", "op", "deop", "kick", "ban",
+            "pardon", "tell", "msg", "whisper", "w", "kill", "clear", "effect",
+            "enchant", "title", "whitelist");
+
+    /** Usuario de la cuenta de quien eligio ese nombre visible (en linea o guardado); null si nadie. */
+    private String usuarioDeNombreVisible(String texto) {
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            String elegido = nombres.get(p.getUniqueId());
+            if (elegido != null && elegido.equalsIgnoreCase(texto)) return p.getName();
+        }
+        for (Map.Entry<UUID, String> e : nombres.entrySet()) {
+            if (e.getValue().equalsIgnoreCase(texto)) {
+                String usuario = Bukkit.getOfflinePlayer(e.getKey()).getName();
+                if (usuario != null) return usuario;
+            }
+        }
+        return null;
+    }
+
+    /** Devuelve el comando (sin la barra inicial) con los nombres elegidos ya traducidos a usuario. */
+    private String resolverNombresEnComando(String sinBarra) {
+        if (!comandosConNombre || sinBarra == null || sinBarra.isBlank()) return sinBarra;
+        String[] tokens = sinBarra.trim().split("\\s+");
+        if (tokens.length < 2) return sinBarra;
+        String etiqueta = tokens[0];
+        int dosPuntos = etiqueta.lastIndexOf(':');
+        if (dosPuntos >= 0) etiqueta = etiqueta.substring(dosPuntos + 1);
+        if (!COMANDOS_CON_JUGADOR.contains(etiqueta.toLowerCase(Locale.ROOT))) return sinBarra;
+        boolean cambio = false;
+        // Solo los dos primeros argumentos: ahi va el jugador objetivo en
+        // /tp <jugador>, /gamemode <modo> <jugador>, /tell <jugador>... Asi
+        // no se toca el resto del comando (motivos, mensajes, objetos...).
+        for (int i = 1; i < Math.min(3, tokens.length); i++) {
+            String usuario = usuarioDeNombreVisible(tokens[i]);
+            if (usuario != null && !usuario.equals(tokens[i])) {
+                tokens[i] = usuario;
+                cambio = true;
+            }
+        }
+        return cambio ? String.join(" ", tokens) : sinBarra;
+    }
+
+    @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
+    public void onComandoJugador(PlayerCommandPreprocessEvent event) {
+        String mensaje = event.getMessage();
+        if (mensaje == null || !mensaje.startsWith("/")) return;
+        String sinBarra = mensaje.substring(1);
+        String resuelto = resolverNombresEnComando(sinBarra);
+        if (!resuelto.equals(sinBarra)) {
+            event.setMessage("/" + resuelto);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
+    public void onComandoConsola(ServerCommandEvent event) {
+        String comando = event.getCommand();
+        String resuelto = resolverNombresEnComando(comando);
+        if (!resuelto.equals(comando)) {
+            event.setCommand(resuelto);
+        }
     }
 
     // ---------- Comando /nombre ----------
