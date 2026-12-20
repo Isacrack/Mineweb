@@ -64,8 +64,7 @@ jobs:
           name: SkinsPersonalizadas
           path: plugins-src/skins-personalizadas/target/skins-personalizadas-1.0.0.jar
 
-      - name: Publicar el jar en el repo (solo al lanzarlo a mano)
-        if: github.event_name == 'workflow_dispatch'
+      - name: Publicar el jar en el repo
         run: |
           cp plugins-src/skins-personalizadas/target/skins-personalizadas-1.0.0.jar plugins-src/skins-personalizadas/SkinsPersonalizadas.jar
           git config user.name "github-actions[bot]"
