@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+"""Añade el idioma español (es_es) al EPK de assets del cliente zeus 26.2.
+
+El cliente oficial solo trae en_us y zh_cn (assets/*/lang/), por lo que el
+español ni siquiera aparece en la lista de idiomas del juego. Este script
+inserta tres registros FILE en el payload EAGP embebido en
+public/client/v262/index.html (bloque eag-inline-assets-br):
+
+  lang-es/minecraft.json -> assets/minecraft/lang/es_es.json
+  lang-es/eagler.json    -> assets/eagler/lang/es_es.json
+  lang-es/iris.json      -> assets/iris/lang/es_es.json
+
+Formato EAGP v2.0 (verificable en el compilador oficial de lax1dude,
+EPKCompiler.java): cabecera "EAGPKG$$" + u8 ver + u8 nombre + u16 comentario
++ u64 timestamp + u32 registros + u8 compresión, seguida de registros HEAD
+(u8 clave + u32 valor + '>') y FILE (u8 ruta + u32 tam+5 + u32 CRC32 +
+contenido + ':>'), terminando en "END$" y el trailer ":::YEE:>".
+Todos los enteros son big-endian. Requiere el modulo brotli (pip install brotli).
+
+Idempotente: si las entradas ya existen no toca el archivo. Tras escribir,
+relee el HTML y valida el EPK completo (CRC de cada fichero, conteo,
+final exacto) antes de darlo por bueno.
+
+Procedencia de lang-es/minecraft.json: es_es.json vanilla de Mojang tal cual
+(espejo Blu3Smoke/minecraft-language-files), con las comillas sin escapar y
+saltos de linea literales que ya trae el original y que el parser tolerante
+del juego acepta. Las claves ausentes caen a en_us, como en el juego real.
+eagler.json e iris.json son traducciones completas de sus en_us.
+"""
+import base64
+import re
+import struct
+import sys
+import time
+import zlib
+from pathlib import Path
+
+try:
+    import brotli
+except ImportError:
+    sys.exit("Falta el modulo brotli: pip install brotli")
+
+RAIZ = Path(__file__).resolve().parent.parent
+HTML = RAIZ / "public" / "client" / "v262" / "index.html"
+LANG_ES = RAIZ / "lang-es"
+ENTRADAS = [
+    ("minecraft.json", "assets/minecraft/lang/es_es.json"),
+    ("eagler.json", "assets/eagler/lang/es_es.json"),
+    ("iris.json", "assets/iris/lang/es_es.json"),
+]
+BLOQUE_RE = re.compile(
+    r'(<script[^>]*id="eag-inline-assets-br"[^>]*>)(.*?)(</script>)', re.S
+)
+
+
+def parsear_epk(data: bytes):
+    """Parseo estricto del EAGP. Devuelve dict con campos y offsets clave."""
+    if data[:8] != b"EAGPKG$$":
+        raise ValueError("magic EAGPKG$$ no encontrado")
+    off = 8
+
+    def take(n):
+        nonlocal off
+        chunk = data[off:off + n]
+        if len(chunk) != n:
+            raise ValueError(f"EOF inesperado en {off}")
+        off += n
+        return chunk
+
+    def u8():
+        return take(1)[0]
+
+    def u16():
+        return struct.unpack(">H", take(2))[0]
+
+    def u32():
+        return struct.unpack(">I", take(4))[0]
+
+    def u64():
+        return struct.unpack(">Q", take(8))[0]
+
+    version = take(u8())
+    nombre = take(u8())
+    comentario = take(u16())
+    timestamp = u64()
+    count_off = off
+    count = u32()
+    comp = chr(u8())
+
+    ficheros = []  # (ruta, contenido)
+    heads = 0
+    while True:
+        tag = data[off:off + 4]
+        if tag == b"HEAD":
+            off += 4
+            clave = take(u8())
+            valor = take(u32())
+            if take(1) != b">":
+                raise ValueError(f"HEAD mal cerrado en {off}")
+            heads += 1
+        elif tag == b"FILE":
+            off += 4
+            ruta = take(u8()).decode("utf-8")
+            tam = u32()
+            crc = u32()
+            contenido = take(tam - 5)
+            if take(2) != b":>":
+                raise ValueError(f"FILE {ruta} sin cierre ':>'")
+            if zlib.crc32(contenido) & 0xFFFFFFFF != crc:
+                raise ValueError(f"CRC32 no coincide en {ruta}")
+            ficheros.append((ruta, contenido))
+        elif tag == b"END$":
+            end_off = off
+            off += 4
+            break
+        else:
+            raise ValueError(f"registro desconocido {tag!r} en {off}")
+    if take(8) != b":::YEE:>":
+        raise ValueError("trailer :::YEE:> no encontrado")
+    if off != len(data):
+        raise ValueError(f"sobran {len(data) - off} bytes tras el trailer")
+    return {
+        "version": version, "nombre": nombre, "comentario": comentario,
+        "timestamp": timestamp, "count": count, "count_off": count_off,
+        "comp": comp, "heads": heads, "ficheros": ficheros, "end_off": end_off,
+    }
+
+
+def registro_file(ruta: str, contenido: bytes) -> bytes:
+    rb = ruta.encode("utf-8")
+    if len(rb) > 255:
+        raise ValueError(f"ruta demasiado larga: {ruta}")
+    crc = zlib.crc32(contenido) & 0xFFFFFFFF
+    return (
+        b"FILE" + bytes([len(rb)]) + rb
+        + struct.pack(">I", len(contenido) + 5)
+        + struct.pack(">I", crc) + contenido + b":>"
+    )
+
+
+def extraer_payload(html: str):
+    m = BLOQUE_RE.search(html)
+    if not m:
+        raise ValueError("bloque eag-inline-assets-br no encontrado")
+    crudo = base64.b64decode(re.sub(r"\s+", "", m.group(2)))
+    return m, crudo, brotli.decompress(crudo)
+
+
+def main():
+    html = HTML.read_text(encoding="utf-8")
+    bloque, _crudo, data = extraer_payload(html)
+    epk = parsear_epk(data)
+    if epk["comp"] != "0":
+        sys.exit(f"EPK con compresion '{epk['comp']}': este script solo "
+                 f"soporta EPK sin compresion interna (comp='0').")
+    presentes = {ruta for ruta, _ in epk["ficheros"]}
+    por_anadir = []
+    for origen, destino in ENTRADAS:
+        if destino in presentes:
+            print(f"ya presente, se omite: {destino}")
+        else:
+            por_anadir.append((destino, (LANG_ES / origen).read_bytes()))
+    if not por_anadir:
+        print("es_es ya estaba en el EPK; sin cambios.")
+        return
+    for destino, contenido in por_anadir:
+        print(f"añadiendo {destino} ({len(contenido)} bytes)")
+
+    registros = b"".join(registro_file(r, c) for r, c in por_anadir)
+    nuevo_count = epk["count"] + len(por_anadir)
+    data2 = bytearray(data[:epk["end_off"]] + registros + data[epk["end_off"]:])
+    data2[epk["count_off"]:epk["count_off"] + 4] = struct.pack(">I", nuevo_count)
+    data2 = bytes(data2)
+
+    t0 = time.time()
+    comprimido = brotli.compress(data2, quality=11)
+    print(f"brotli: {len(data)} -> {len(data2)} bytes crudos, "
+          f"{len(comprimido)} comprimidos ({time.time() - t0:.1f}s)")
+    b64 = base64.b64encode(comprimido).decode("ascii")
+
+    etiqueta = bloque.group(1)
+    etiqueta = re.sub(r'data-size="\d+"', f'data-size="{len(comprimido)}"', etiqueta)
+    etiqueta = re.sub(r'data-raw-size="\d+"', f'data-raw-size="{len(data2)}"', etiqueta)
+    html2 = (html[:bloque.start()] + etiqueta + b64 + bloque.group(3)
+             + html[bloque.end():])
+
+    tmp = HTML.with_suffix(".html.tmp")
+    tmp.write_text(html2, encoding="utf-8")
+    tmp.replace(HTML)
+    print(f"escrito {HTML.relative_to(RAIZ)}")
+
+    # Verificacion completa del resultado escrito.
+    html3 = HTML.read_text(encoding="utf-8")
+    _b, crudo3, data3 = extraer_payload(html3)
+    if crudo3 != comprimido or data3 != data2:
+        sys.exit("VERIFICACION FALLO: el payload releido no coincide")
+    epk3 = parsear_epk(data3)
+    if epk3["count"] != nuevo_count:
+        sys.exit("VERIFICACION FALLO: conteo de la cabecera incorrecto")
+    por_ruta = dict(epk3["ficheros"])
+    for destino, contenido in por_anadir:
+        if por_ruta.get(destino) != contenido:
+            sys.exit(f"VERIFICACION FALLO: contenido incorrecto en {destino}")
+    print(f"verificado: {len(epk3['ficheros'])} ficheros, "
+          f"{epk3['heads']} HEAD, count={epk3['count']}, CRCs y trailer OK")
+
+
+if __name__ == "__main__":
+    main()
