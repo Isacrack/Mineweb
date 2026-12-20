@@ -11,6 +11,8 @@ test('el paquete espanol trae el idioma es_es completo para zeus', () => {
   assert.equal(meta.id, 'espanol');
   assert.equal(meta.main, 'main.lua');
   assert.equal(meta.version, '1.1.0');
+  const versionEnNombre = ruta.match(/\(([^)]+)\).zip$/)?.[1];
+  assert.equal(versionEnNombre, meta.version, 'el nombre del zip debe llevar la version actual entre parentesis');
   const lua = zip.readAsText('main.lua');
   assert.ok(lua.includes('commands.register("espanol"'));
   assert.ok(lua.includes('settings.toggle("activo"'));
