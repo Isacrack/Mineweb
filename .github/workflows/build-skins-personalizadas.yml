@@ -20,6 +20,10 @@ permissions:
 
 jobs:
   compilar:
+    # write solo para poder publicar el jar en el repo cuando se lanza a mano
+    # (paso final); en push a main el workflow no escribe nada.
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -59,3 +63,17 @@ jobs:
         with:
           name: SkinsPersonalizadas
           path: plugins-src/skins-personalizadas/target/skins-personalizadas-1.0.0.jar
+
+      - name: Publicar el jar en el repo (solo al lanzarlo a mano)
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          cp plugins-src/skins-personalizadas/target/skins-personalizadas-1.0.0.jar plugins-src/skins-personalizadas/SkinsPersonalizadas.jar
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add plugins-src/skins-personalizadas/SkinsPersonalizadas.jar
+          if git diff --cached --quiet; then
+            echo "El jar publicado ya estaba actualizado."
+            exit 0
+          fi
+          git commit -m "Jar SkinsPersonalizadas (build de CI)"
+          git push origin HEAD:main
