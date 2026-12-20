@@ -75,9 +75,10 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Compilar el plugin NombreVisible (26.2)
+      - name: Compilar los plugins NombreVisible y SkinsPersonalizadas (26.2)
         run: |
           bash scripts/build-nombre-visible.sh stage/IES-Craft/server262/plugins/NombreVisible.jar
+          bash scripts/build-skins-personalizadas.sh stage/IES-Craft/server262/plugins/SkinsPersonalizadas.jar
 
       - name: Instalar el servidor Paper 1.12.2 ya preparado
         working-directory: stage/IES-Craft
@@ -123,7 +124,7 @@ jobs:
             echo ''
             echo 'Para detener el portal: Ctrl+C en su ventana.'
             echo ''
-            echo 'La 26.2 tambien viene preinstalada: cliente zeus listo en el portal (pestana 26.2) y servidor Paper 26.2 en `server262\` con su puente `bridge262\` (sin dependencias: solo Node). Para arrancar ese servidor se usa el Java 25 portable incluido (carpeta `java25\`); si defines IES_CRAFT_JAVA en la ventana, manda tu ruta. Y hay que aceptar su EULA la primera vez (Paper crea eula.txt: pon eula=true y vuelve a arrancar). El paquete tambien trae el plugin NombreVisible ya compilado en `server262\plugins\`: la primera vez te pregunta en el chat que nombre quieres mostrar a todos y sale en el chat, la lista Tab, sobre tu cabeza y al entrar/salir (cambialo con /nombre <texto>). Deja el puente abierto con `bridge262\start-bridge.bat`; en el juego, los jugadores anaden el servidor ws://IP-DE-ESTE-PC:8081. Si solo quieres jugar en individual o en Mundo compartido, no necesitas arrancar nada de esto.'
+            echo 'La 26.2 tambien viene preinstalada: cliente zeus listo en el portal (pestana 26.2) y servidor Paper 26.2 en `server262\` con su puente `bridge262\` (sin dependencias: solo Node). Para arrancar ese servidor se usa el Java 25 portable incluido (carpeta `java25\`); si defines IES_CRAFT_JAVA en la ventana, manda tu ruta. Y hay que aceptar su EULA la primera vez (Paper crea eula.txt: pon eula=true y vuelve a arrancar). El paquete tambien trae el plugin NombreVisible ya compilado en `server262\plugins\`: la primera vez te pregunta en el chat que nombre quieres mostrar a todos y sale en el chat, la lista Tab, sobre tu cabeza y al entrar/salir (cambialo con /nombre <texto>). Tambien trae el plugin SkinsPersonalizadas ya compilado en `server262/plugins/`: sube tu skin PNG 64x64 (a la carpeta `skins` del servidor con tu nombre, o con /skin <url> en el chat) y se guarda por tu UUID y se aplica en cada entrada; la zona Guest_ esta quitada, solo usuarios reales. Deja el puente abierto con `bridge262\start-bridge.bat`; en el juego, los jugadores anaden el servidor ws://IP-DE-ESTE-PC:8081. Si solo quieres jugar en individual o en Mundo compartido, no necesitas arrancar nada de esto.'
             echo ''
             echo 'Tambien trae el servidor Supervivencia (Paper 1.12.2) ya instalado en `network\instances\paper1122\supervivencia`, con sus plugins (EaglerXServer, Via, AuthMe, EssentialsX, SkinsRestorer, Multiverse-Core, Vault, LuckPerms y WorldEdit) y hashes verificados: no hay que descargarlo en CMD. Los mundos extra se crean con Multiverse (/mv create NOMBRE normal). El Java 17 portable viene incluido (carpeta `java17\`) y se detecta solo; falta solo, la primera vez, leer y aceptar la EULA al arrancar (opcion 5 de `SERVIDORES-WINDOWS.bat` o el `start.bat` de esa carpeta); la EULA viene en false a proposito. La whitelist viene DESACTIVADA: en la consola del servidor, `whitelist add NOMBRE` y despues `whitelist on` para activarla (`whitelist off` la quita); `op NOMBRE` da la administracion. Para salir, `stop`.'
             echo ''

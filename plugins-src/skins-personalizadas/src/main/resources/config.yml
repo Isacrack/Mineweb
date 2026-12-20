@@ -1,0 +1,27 @@
+# SkinsPersonalizadas - configuracion (servidor 26.2)
+#
+# Hay dos formas de que el cliente de los demas jugadores descargue tu skin:
+#
+# modo: local
+#   El propio plugin sirve los PNG guardados en su puerto local y tu perfil
+#   apunta a esa URL (sin firma). En modo offline (online-mode=false, como
+#   nuestro server262) los clientes la aceptan. NO necesita Internet.
+#   OJO: url-publica debe ser una direccion que el navegador de CADA jugador
+#   pueda abrir (la IP del PC servidor en tu LAN, p. ej.
+#   http://192.168.1.50:8092), NO 127.0.0.1 salvo que juegues en el mismo PC.
+modo: local
+url-publica: "http://127.0.0.1:8092"
+puerto-local: 8092
+
+# modo: mineskin
+#   El plugin sube el PNG a MineSkin (api.mineskin.org/v2/generate) y guarda
+#   el par firmado (valor + firma de Mojang) para tu UUID: los clientes lo
+#   descargan de textures.minecraft.net, funciona tambien con HTTPS/tunel.
+#   Necesita salida a Internet del servidor. La clave API es opcional
+#   (https://account.mineskin.org/keys); sin clave hay menos prioridad/limite.
+# mineskin-api-key: ""
+
+# Zona Guest_ quitada: si es true, el plugin no crea ni aplica skins a
+# perfiles automaticos Guest_... (ni guarda entradas con ese nombre). Usa
+# siempre tu nombre de usuario real. Ponlo a false solo si quieres permitirlos.
+saltar-usuarios-guest: true
