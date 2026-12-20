@@ -92,14 +92,23 @@ test('la dirección del puente 26.2 de este PC se calcula según cómo se abre e
 test('la página zeus lleva español por defecto, menú de arranque y F4 como perspectiva', () => {
   const plantilla = '<!doctype html><html><body><script>window.eaglercraftXOpts = {\n\t\t\tcontainer: "game_frame",\n\t\t\tallowBootMenu: false,\n\t\t\tworldsDB: "worlds"\n\t\t};</script></body></html>';
   const html = buildZeusHtml(plantilla);
-  assert.match(html, /window\.eaglercraftXOpts = \{ lang: "es_ES",/);
+  assert.match(html, /window\.eaglercraftXOpts = \{ lang: "es_es",/);
   assert.match(html, /allowBootMenu: true/);
   assert.equal(html.includes('allowBootMenu: false'), false);
   // El script de F4 va dentro del body y traduce F4 -> F5.
   assert.ok(html.indexOf('__iesCraftF4toF5') < html.lastIndexOf('</body>'));
-  assert.match(html, /"F4"/);
-  assert.match(html, /"F5"/);
+  assert.match(html, /['"]F4['"]/);
+  assert.match(html, /['"]F5['"]/);
   assert.match(html, /keydown/);
+  assert.ok(html.includes('__iesCraftF4toF5v2'));
+  assert.ok(html.includes('Persp.'));
+  assert.ok(html.includes('es-ES'));
+  // La v1 (es_ES + script antiguo) se actualiza a la v2 sin acumularse.
+  const v1 = buildZeusHtml(plantilla).replaceAll('__iesCraftF4toF5v2', '__iesCraftF4toF5').replace('lang: "es_es"', 'lang: "es_ES"');
+  const actualizada = buildZeusHtml(v1);
+  assert.match(actualizada, /window\.eaglercraftXOpts = \{ lang: "es_es",/);
+  assert.equal(actualizada.includes('window.__iesCraftF4toF5 = true'), false);
+  assert.equal(actualizada.split('__iesCraftF4toF5v2').length - 1, 2);
   // Idempotente: un HTML ya modificado (el versionado en el repo) no se duplica al servirlo.
   assert.equal(buildZeusHtml(html), html);
   // Sin anclas (otro build de cliente): no rompe y el script va al final.

@@ -1285,7 +1285,7 @@ Z12aSGrXHoYwXux247w3UelvBftWMZo0Wlbr3iVBUh8E3CfkL+41ZHFc3Qbaqn8YqSFHaWIH21A2KQEL
 		// The hosted release may point this at a signed bundle on a separate
 		// large-file origin. An empty value keeps the preview download disabled.
 		window.eaglercraftXIwaBundleURL = "";
-		window.eaglercraftXOpts = { lang: "es_ES",
+		window.eaglercraftXOpts = { lang: "es_es",
 			container: "game_frame",
 			assetsURI: [
 				{ url: "assets.epk?v=5c66d02fc999a4a1", path: "" },
@@ -1764,23 +1764,46 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
 		<div class="phone" aria-hidden="true"></div>
 		<div><strong>Rotate your device</strong>Eaglercraft requires landscape mode on phones.</div>
 	</div>
+
 <script>
 (function () {
-  if (window.__iesCraftF4toF5) return;
-  window.__iesCraftF4toF5 = true;
-  function teclaF5(tipo) {
-    var destino = document.querySelector("canvas") || document.body || document;
-    var evento = new KeyboardEvent(tipo, { key: "F5", code: "F5", keyCode: 116, which: 116, bubbles: true, cancelable: true, composed: true });
-    try { Object.defineProperty(evento, "keyCode", { value: 116 }); } catch (e) {}
-    destino.dispatchEvent(evento);
+  if (window.__iesCraftF4toF5v2) return;
+  window.__iesCraftF4toF5v2 = true;
+  try {
+    Object.defineProperty(window.navigator, 'language', { value: 'es-ES', configurable: true });
+    Object.defineProperty(window.navigator, 'languages', { value: ['es-ES', 'es'], configurable: true });
+  } catch (e) {}
+  function crearEvento(tipo) {
+    var evento = new KeyboardEvent(tipo, { key: 'F5', code: 'F5', keyCode: 116, which: 116, bubbles: true, cancelable: true, composed: true });
+    try { Object.defineProperty(evento, 'keyCode', { value: 116 }); } catch (e) {}
+    return evento;
   }
-  window.addEventListener("keydown", function (evento) {
-    if (evento.code === "F4" || evento.key === "F4" || evento.keyCode === 115) {
+  function teclaF5(tipo) {
+    var destinos = [document.querySelector('canvas'), document.activeElement, document.body, document, window];
+    for (var i = 0; i < destinos.length; i++) {
+      if (destinos[i]) destinos[i].dispatchEvent(crearEvento(tipo));
+    }
+  }
+  function perspectiva() {
+    teclaF5('keydown');
+    setTimeout(function () { teclaF5('keyup'); }, 40);
+  }
+  window.addEventListener('keydown', function (evento) {
+    if (evento.code === 'F4' || evento.key === 'F4' || evento.keyCode === 115) {
       evento.preventDefault();
-      teclaF5("keydown");
-      setTimeout(function () { teclaF5("keyup"); }, 40);
+      perspectiva();
     }
   }, true);
+  if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) {
+    var boton = document.createElement('button');
+    boton.type = 'button';
+    boton.textContent = 'Persp.';
+    boton.setAttribute('aria-label', 'Cambiar perspectiva');
+    boton.style.cssText = 'position:fixed;right:14px;bottom:170px;z-index:999999;width:56px;height:56px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(20,40,30,.75);color:#fff;font-size:12px;font-weight:700;touch-action:manipulation;';
+    boton.addEventListener('touchstart', function (e) { e.preventDefault(); perspectiva(); }, { passive: false });
+    boton.addEventListener('click', function () { perspectiva(); });
+    document.body.appendChild(boton);
+  }
 })();
 </script>
 </body>
