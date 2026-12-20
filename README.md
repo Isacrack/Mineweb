@@ -20,7 +20,7 @@ Portal web propio para un instituto, con **EaglercraftX 1.8.8 en el navegador**,
 
 Lee **[`LEEME-WINDOWS.txt`](LEEME-WINDOWS.txt)** o la [guía completa](docs/WINDOWS.md).
 
-**Sin instalar nada (Windows):** descarga `IES-Craft-Windows-completo.zip` desde la última [Release](https://github.com/Isacrack/Quenq-server/releases) (trae Node.js portable en la carpeta `node\`, las dependencias ya instaladas, la 26.2 preinstalada (cliente zeus en `public\client\v262\` y Paper 26.2 en `server262\` con su puente `bridge262\`) y el servidor Supervivencia Paper 1.12.2 ya preparado en `network\instances\paper1122\supervivencia`, con la EULA en `false` hasta que la aceptes al arrancar), descomprime y haz doble clic en `INICIAR-WINDOWS.bat`. Solo sigue haciendo falta Java 17+ para el servidor Minecraft (y Java 25 solo si arrancas el servidor Paper 26.2 propio). En el código git eso no va incluido para no inflar el historial; ese ZIP lo genera el workflow [`paquete-windows`](.github/workflows/paquete-windows.yml).
+**Sin instalar nada (Windows):** descarga `IES-Craft-Windows-completo.zip` desde la última [Release](https://github.com/Isacrack/Quenq-server/releases) (trae Node.js portable en la carpeta `node\`, las dependencias ya instaladas, la 26.2 preinstalada (cliente zeus en `public\client\v262\` y Paper 26.2 en `server262\` con su puente `bridge262\`) y el servidor Supervivencia Paper 1.12.2 ya preparado en `network\instances\paper1122\supervivencia`, con la EULA en `false` hasta que la aceptes al arrancar), descomprime y haz doble clic en `INICIAR-WINDOWS.bat`. Java viene tambien incluido y portable (JRE 17 en `java17\` para los Paper 1.12.2/1.8.8 y JRE 25 en `java25\` para el Paper 26.2): no hay que instalar Java en el PC del paquete; los lanzadores lo detectan solos (y `IES_CRAFT_JAVA` sigue mandando si lo defines). En el código git eso no va incluido para no inflar el historial; ese ZIP lo genera el workflow [`paquete-windows`](.github/workflows/paquete-windows.yml).
 
 En resumen:
 
@@ -29,7 +29,7 @@ En resumen:
 3. Para Minecraft multijugador, instala Java 17+ y ejecuta `SERVIDORES-WINDOWS.bat`.
 4. Prepara el perfil 1.12.2 recomendado o el 1.8.8 experimental y revisa la seguridad.
 
-Al iniciar los backends, CMD mostrará los mundos que todavía tienen `eula=false` y el enlace de la EULA. Escribe **`SI ACEPTO LA EULA`** solo si la has leído, eres responsable autorizado y la aceptas. Pulsa Enter o escribe otra cosa para cancelar: **no se modificará ningún `eula.txt`**. Después de confirmar, se conserva una copia como `eula.txt.before-acceptance`. También puedes seguir editando el archivo manualmente. Para activar la EULA **sin iniciar los servidores**, usa la opción **11** (mundos 1.12.2) o **12** (mundos 1.8.8) de `SERVIDORES-WINDOWS.bat`; ambas exigen la misma confirmación expresa. La 26.2 propia se arranca desde ese mismo menú: opción **13** para Paper 26.2 (Java 25, pregunta la EULA la primera vez), **14** para el puente y **10** para instalar el cliente/Paper si faltan.
+Al iniciar los backends, CMD mostrará los mundos que todavía tienen `eula=false` y el enlace de la EULA. Escribe **`SI ACEPTO LA EULA`** solo si la has leído, eres responsable autorizado y la aceptas. Pulsa Enter o escribe otra cosa para cancelar: **no se modificará ningún `eula.txt`**. Después de confirmar, se conserva una copia como `eula.txt.before-acceptance`. También puedes seguir editando el archivo manualmente. Para activar la EULA **sin iniciar los servidores**, usa la opción **11** (mundos 1.12.2) o **12** (mundos 1.8.8) de `SERVIDORES-WINDOWS.bat`; ambas exigen la misma confirmación expresa. La 26.2 propia se arranca desde ese mismo menú: opción **13** para Paper 26.2 (Java 25 portable incluido, pregunta la EULA la primera vez), **14** para el puente y **10** para instalar el cliente/Paper si faltan.
 
 Si aparece `ERR_MODULE_NOT_FOUND: Cannot find package 'express'`, ejecuta en CMD desde esta carpeta:
 
@@ -43,7 +43,7 @@ Si `npm ci` falla por la red, revisa el proxy autorizado; como alternativa puede
 
 ## Inicio manual
 
-Requisitos del portal: **Node.js 20 o superior**. Los instaladores de cliente usan Node (`adm-zip`); solo regenerar la 1.8.8 necesita Python 3 para `prepare_client.py` (busca `python3`/`python`/`py`; en Windows `python3` no existe). Java 17+ y conexión de descarga autorizada son necesarios para preparar los backends.
+Requisitos del portal: **Node.js 20 o superior**. Los instaladores de cliente usan Node (`adm-zip`); solo regenerar la 1.8.8 necesita Python 3 para `prepare_client.py` (busca `python3`/`python`/`py`; en Windows `python3` no existe). Java 17+ y conexión de descarga autorizada son necesarios para preparar los backends desde el código (el paquete de Windows ya trae JRE 17 y 25 portables).
 
 ```bash
 npm ci

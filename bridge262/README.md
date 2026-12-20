@@ -32,9 +32,9 @@ LAN de confianza.
 ## Requisitos
 
 - Node.js (el del resto del repo) en el PC servidor: `start-bridge.bat` detecta solo la carpeta `node\` portable del ZIP completo.
-- **Java 25 o superior** para Paper 26.2 (Paper 26.1+ lo exige). En el PC del
-  operador ya está el JDK 25 de Adoptium; se elige con `IES_CRAFT_JAVA` en la
-  ventana, como con el Paper 1.12.2 (que sigue usando Java 17 en su propia ventana).
+- **Java 25 o superior** para Paper 26.2 (Paper 26.1+ lo exige). El ZIP completo trae un JRE 25 portable de Temurin en `java25\` que
+  `start.bat` usa si existe (y un JRE 17 en `java17\` para el Paper 1.12.2);
+  si no, o si prefieres otro, se elige con `IES_CRAFT_JAVA` en la ventana.
 - El cliente 26.2 en el portal: ya viene instalado en el ZIP completo de Releases; desde git, `npm run client:update:v262`.
 
 ## Puesta en marcha (PC servidor, Windows)

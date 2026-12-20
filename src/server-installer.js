@@ -280,7 +280,7 @@ export function windowsStartScript(instance, experimental = false) {
     'exit /b 1',
     '',
     ':start_java',
-    'if defined IES_CRAFT_JAVA (set "JAVA_BIN=%IES_CRAFT_JAVA%") else if defined JAVA_HOME (set "JAVA_BIN=%JAVA_HOME%\\bin\\java.exe") else (set "JAVA_BIN=java")',
+    'if defined IES_CRAFT_JAVA (set "JAVA_BIN=%IES_CRAFT_JAVA%") else if exist "%~dp0..\\..\\..\\..\\java17\\bin\\java.exe" (set "JAVA_BIN=%~dp0..\\..\\..\\..\\java17\\bin\\java.exe") else if defined JAVA_HOME (set "JAVA_BIN=%JAVA_HOME%\\bin\\java.exe") else (set "JAVA_BIN=java")',
     `"%JAVA_BIN%" -Xms512M -Xmx${instance.memoryMB}M -jar "paper.jar" nogui`,
     'set "CODE=%ERRORLEVEL%"',
     'echo.',

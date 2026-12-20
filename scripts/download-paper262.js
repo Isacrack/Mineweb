@@ -56,7 +56,7 @@ async function main() {
   if (fs.existsSync(OUT_JAR)) fs.copyFileSync(OUT_JAR, `${OUT_JAR}.prev`);
   fs.renameSync(tmpJar, OUT_JAR);
   console.log(`Guardado ${OUT_JAR} (${(bytes / 1024 / 1024).toFixed(1)} MB, SHA-256 ${sha256}${expected ? ' verificado' : ''}).`);
-  console.log('Siguiente paso: server262\\start.bat con Java 25 (IES_CRAFT_JAVA), aceptar la EULA la primera vez.');
+  console.log('Siguiente paso: server262\\start.bat con Java 25 (portable java25\\ del paquete o IES_CRAFT_JAVA), aceptar la EULA la primera vez.');
 }
 
 main().catch((error) => {

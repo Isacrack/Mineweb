@@ -118,6 +118,7 @@ test('los arrancadores exigen confirmación EULA y leen UTF-8/UTF-16 sin activar
   assert.ok(windows.includes(':eula_cancelled'));
   assert.ok(windows.includes('eula.txt.before-acceptance'));
   assert.ok(windows.includes('goto start_java'));
+  assert.ok(windows.includes('..\\..\\..\\..\\java17\\bin\\java.exe'));
   assert.match(unixStartScript(instance), /grep -qx 'eula=true'/);
 
   const launcher = await fsp.readFile(path.join(ROOT, 'SERVIDORES-WINDOWS.bat'), 'utf8');
@@ -141,6 +142,8 @@ test('los arrancadores exigen confirmación EULA y leen UTF-8/UTF-16 sin activar
   const start262 = await fsp.readFile(path.join(ROOT, 'server262', 'start.bat'), 'utf8');
   assert.ok(start262.includes('^(version 26.2^) guardado como server.jar'));
   assert.ok(launcher.includes('ws://IP-del-PC:8081'));
+  assert.ok(start262.includes('..\\java25\\bin\\java.exe'));
+  assert.ok(launcher.includes('java25\\bin\\java.exe'));
   const block11 = launcher.split(':eula1122')[1]?.split(':eula188')[0] || '';
   const block12 = launcher.split(':eula188')[1]?.split(':verify')[0] || '';
   assert.ok(block11.includes('call :askprofile paper1122'));
@@ -328,4 +331,10 @@ test('el paquete de la Release instala todas las versiones en el ZIP de Windows'
     assert.ok(workflow.includes(`--variant ${id}`), id);
     assert.ok(workflow.includes(`public/client/${id}/index.html`), id);
   }
+  // Java portable dentro del ZIP: JRE 17/25 de Temurin verificados por SHA-256.
+  assert.ok(workflow.includes('api.adoptium.net/v3/assets/feature_releases/'));
+  assert.ok(workflow.includes('sha256sum -c'));
+  assert.ok(workflow.includes('stage/IES-Craft/java17/bin/java.exe'));
+  assert.ok(workflow.includes('stage/IES-Craft/java25/bin/java.exe'));
+  assert.ok(workflow.includes('Node y Java incluidos'));
 });
