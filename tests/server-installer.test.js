@@ -343,10 +343,18 @@ test('el respaldo de GitHub Pages publica el HTML de cada versión sin servidor 
   const workflow = await fsp.readFile(path.join(ROOT, '.github', 'workflows', 'github-pages.yml'), 'utf8');
   assert.ok(workflow.includes('actions/upload-pages-artifact'));
   assert.ok(workflow.includes('actions/deploy-pages'));
-  for (const id of ['v262', 'v152', 'v188w', 'v1122', 'v1122w']) {
-    assert.ok(workflow.includes(`--variant ${id}`), id);
+  const htmlPaths = {
+    v188: 'public/client/index.html',
+    v262: 'public/client/v262/index.html',
+    v152: 'public/client/v152/index.html',
+    v188w: 'public/client/v188w/index.html',
+    v1122: 'public/client/v1122/index.html',
+    v1122w: 'public/client/v1122w/index.html'
+  };
+  for (const [id, ruta] of Object.entries(htmlPaths)) {
+    assert.ok(workflow.includes(`test -f ${ruta}`), id);
+    assert.ok(workflow.includes(`cp ${ruta} _site/${id}/index.html`), id);
   }
-  assert.ok(workflow.includes('cp public/client/index.html _site/v188/index.html'));
   const landing = await fsp.readFile(path.join(ROOT, 'pages', 'index.html'), 'utf8');
   for (const id of ['v188', 'v262', 'v152', 'v188w', 'v1122', 'v1122w']) {
     assert.ok(landing.includes(`href="${id}/"`), id);
