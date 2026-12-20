@@ -59,7 +59,14 @@
         <strong>Servidor 26.2 de este PC</strong>
         <span id="zeus-bridge-address">ws://…:8081</span>
         <button type="button" id="copy-zeus-address">Copiar dirección</button>
-        <p>En el juego: Multijugador → Añadir servidor → pega la dirección. La lista la guarda el propio juego, por eso se añade una sola vez. Tu nombre y aspecto: Edit Profile en la pantalla inicial del juego. Perspectiva: F4 o F5.</p>
+        <p>En el juego: Multijugador → Añadir servidor → pega la dirección. La lista la guarda el propio juego, por eso se añade una sola vez. Tu skin: súbela aquí abajo y luego, dentro del juego, abre /skin. Perspectiva: F4 o F5.</p>
+        <div class="zeus-skin-upload">
+          <strong>Tu skin, desde el juego</strong>
+          <span>Elige tu PNG de skin (plantilla 64x64) y escribe tu nombre del juego. Luego, dentro del juego, abre /skin y pulsa «Usar mi PNG de la carpeta».</span>
+          <input id="skin-username" type="text" maxlength="16" placeholder="Tu nombre del juego" autocomplete="username">
+          <input id="skin-file" type="file" accept=".png,image/png">
+          <button type="button" id="skin-upload-button">Subir mi skin al servidor</button>
+        </div>
       </div>
       <button class="singleplayer-button" id="singleplayer-button" type="button"><svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-game"/></svg><span><strong>Menú principal</strong><small>Modo individual y ajustes</small></span><svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrow"/></svg></button>
       <div class="play-server-list" id="play-server-list"><div class="sidebar-loading">Cargando redes…</div></div>

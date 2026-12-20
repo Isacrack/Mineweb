@@ -2,6 +2,7 @@ package es.iescraft.skins;
 
 import com.destroystokyo.paper.profile.PlayerProfile;
 import com.destroystokyo.paper.profile.ProfileProperty;
+import io.papermc.paper.event.player.AsyncChatEvent;
 import com.sun.net.httpserver.HttpServer;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
@@ -18,7 +19,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -31,7 +35,9 @@ import java.util.regex.Pattern;
 import javax.imageio.ImageIO;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -41,14 +47,27 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /**
  * SkinsPersonalizadas (IES Craft, servidor 26.2).
  *
  * Cada jugador puede tener SU skin personalizada, guardada por su UUID:
- *  - Subes el PNG: lo copias a {@code plugins/SkinsPersonalizadas/skins/<TuNombre>.png}
+ *  - Desde el juego: /skin abre un menu (cofre) clicable con las skins
+ *    preparadas del servidor (carpeta presets/), tu PNG de la carpeta
+ *    skins/ (el que subiste desde el portal de /play o copio el admin),
+ *    pegar la URL de tu PNG por el chat (mensaje privado, no se publica),
+ *    cambiar el modelo clasico/slim y quitar la skin. Asi la skin se mete
+ *    y se elige dentro del juego, sin salir a copiar archivos.
+ *  - O subes el PNG a mano: lo copias a {@code plugins/SkinsPersonalizadas/skins/<TuNombre>.png}
  *    en el PC servidor y luego escribes {@code /skin aplicar} en el juego, o
  *    pegas su URL directa con {@code /skin <url-del-png>} (p. ej. el enlace
  *    directo a un PNG subido a cualquier alojamiento de imagenes).
@@ -90,7 +109,9 @@ public final class SkinsPersonalizadasPlugin extends JavaPlugin implements Liste
 
     private final Map<UUID, SkinData> skins = new ConcurrentHashMap<>();
     private final Set<UUID> generando = ConcurrentHashMap.newKeySet();
+    private final Set<UUID> esperandoUrl = ConcurrentHashMap.newKeySet();
     private File skinsDir;
+    private File presetsDir;
     private File datosFile;
     private HttpServer http;
     private String modo = "local";
@@ -127,9 +148,14 @@ public final class SkinsPersonalizadasPlugin extends JavaPlugin implements Liste
         if (!skinsDir.exists()) {
             skinsDir.mkdirs();
         }
+        presetsDir = new File(getDataFolder(), "presets");
+        if (!presetsDir.exists()) {
+            presetsDir.mkdirs();
+        }
         datosFile = new File(getDataFolder(), "skins.yml");
         cargarDatos();
         escribirLeemeSiFalta();
+        escribirLeemePresetsSiFalta();
 
         if (modo.equals("local")) {
             iniciarHttpLocal();
@@ -207,6 +233,21 @@ public final class SkinsPersonalizadasPlugin extends JavaPlugin implements Liste
         }
     }
 
+    private void escribirLeemePresetsSiFalta() {
+        File leeme = new File(presetsDir, "LEEME.txt");
+        if (leeme.exists()) return;
+        String texto = "Aqui van las skins PREPARADAS del servidor (plantillas PNG 64x64 o 64x32).\n"
+                + "Deja aqui los PNG que quieras ofrecer: en el juego, /skin abre un menu\n"
+                + "y cada archivo de esta carpeta sale como una cabeza clicable para ponersela.\n"
+                + "El nombre del archivo es el titulo que ve el jugador en el menu.\n"
+                + "Esto es solo para prepararlas en el PC servidor; los jugadores eligen dentro del juego.\n";
+        try {
+            Files.writeString(leeme.toPath(), texto, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            getLogger().warning("No se pudo crear presets/LEEME.txt: " + e.getMessage());
+        }
+    }
+
     // ---------- Zona Guest_ quitada ----------
 
     private static boolean esGuest(String name) {
@@ -265,7 +306,10 @@ public final class SkinsPersonalizadasPlugin extends JavaPlugin implements Liste
 
     /** Textures sin firmar para el modo local: la URL del PNG servido por este plugin. */
     private String valorLocal(UUID uuid, String modelo) {
-        String url = urlPublica + "/skins/" + uuid + ".png";
+        return valorLocalParaUrl(urlPublica + "/skins/" + uuid + ".png", modelo);
+    }
+
+    private String valorLocalParaUrl(String url, String modelo) {
         String json;
         if ("slim".equalsIgnoreCase(modelo)) {
             json = "{\"textures\":{\"SKIN\":{\"url\":\"" + url + "\",\"metadata\":{\"model\":\"slim\"}}}}";
@@ -444,38 +488,8 @@ public final class SkinsPersonalizadasPlugin extends JavaPlugin implements Liste
     private void iniciarHttpLocal() {
         try {
             http = HttpServer.create(new InetSocketAddress(puertoLocal), 0);
-            http.createContext("/skins/", exchange -> {
-                try {
-                    String path = exchange.getRequestURI().getPath();
-                    String filename = path.substring("/skins/".length());
-                    if (!filename.matches("[A-Za-z0-9-]+\\.png")) {
-                        responderTexto(exchange, 404, "no encontrada");
-                        return;
-                    }
-                    File f = new File(skinsDir, filename);
-                    if (!f.isFile()
-                            || !f.getCanonicalPath().startsWith(skinsDir.getCanonicalPath() + File.separator)) {
-                        responderTexto(exchange, 404, "no encontrada");
-                        return;
-                    }
-                    byte[] bytes = Files.readAllBytes(f.toPath());
-                    exchange.getResponseHeaders().set("Content-Type", "image/png");
-                    exchange.getResponseHeaders().set("Access-Control-Allow-Origin", "*");
-                    exchange.getResponseHeaders().set("Cache-Control", "public, max-age=3600");
-                    exchange.sendResponseHeaders(200, bytes.length);
-                    try (OutputStream os = exchange.getResponseBody()) {
-                        os.write(bytes);
-                    }
-                } catch (IOException e) {
-                    try {
-                        responderTexto(exchange, 500, "error");
-                    } catch (IOException ignored) {
-                        // La cabecera ya pudo haberse enviado.
-                    }
-                } finally {
-                    exchange.close();
-                }
-            });
+            contextoEstatico(http, "/skins/", skinsDir);
+            contextoEstatico(http, "/presets/", presetsDir);
             http.setExecutor(Executors.newCachedThreadPool());
             http.start();
             getLogger().info("HTTP local de skins en el puerto " + puertoLocal + " (url-publica: " + urlPublica + ").");
@@ -486,6 +500,41 @@ public final class SkinsPersonalizadasPlugin extends JavaPlugin implements Liste
         }
     }
 
+    private void contextoEstatico(HttpServer server, String ruta, File dir) {
+        server.createContext(ruta, exchange -> {
+            try {
+                String path = exchange.getRequestURI().getPath();
+                String filename = path.substring(ruta.length());
+                if (!filename.matches("[A-Za-z0-9_-]+\\.png")) {
+                    responderTexto(exchange, 404, "no encontrada");
+                    return;
+                }
+                File f = new File(dir, filename);
+                if (!f.isFile()
+                        || !f.getCanonicalPath().startsWith(dir.getCanonicalPath() + File.separator)) {
+                    responderTexto(exchange, 404, "no encontrada");
+                    return;
+                }
+                byte[] bytes = Files.readAllBytes(f.toPath());
+                exchange.getResponseHeaders().set("Content-Type", "image/png");
+                exchange.getResponseHeaders().set("Access-Control-Allow-Origin", "*");
+                exchange.getResponseHeaders().set("Cache-Control", "public, max-age=3600");
+                exchange.sendResponseHeaders(200, bytes.length);
+                try (OutputStream os = exchange.getResponseBody()) {
+                    os.write(bytes);
+                }
+            } catch (IOException e) {
+                try {
+                    responderTexto(exchange, 500, "error");
+                } catch (IOException ignored) {
+                    // La cabecera ya pudo haberse enviado.
+                }
+            } finally {
+                exchange.close();
+            }
+        });
+    }
+
     private void responderTexto(com.sun.net.httpserver.HttpExchange exchange, int codigo, String texto)
             throws IOException {
         byte[] bytes = texto.getBytes(StandardCharsets.UTF_8);
@@ -494,6 +543,249 @@ public final class SkinsPersonalizadasPlugin extends JavaPlugin implements Liste
         try (OutputStream os = exchange.getResponseBody()) {
             os.write(bytes);
         }
+    }
+
+    // ---------- Menu dentro del juego (/skin) ----------
+
+    private static final class MenuHolder implements InventoryHolder {
+        private Inventory inventory;
+        private final Map<Integer, String> acciones = new HashMap<>();
+
+        @Override
+        public Inventory getInventory() {
+            return inventory;
+        }
+    }
+
+    private ItemStack item(Material material, String nombre, List<String> lore) {
+        ItemStack item = new ItemStack(material);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(Component.text(nombre));
+            if (lore != null) {
+                meta.lore(lore.stream().map(linea -> Component.text(linea)).toList());
+            }
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    private ItemStack cabeza(String nombre, String valor, String firma, List<String> lore) {
+        ItemStack item = new ItemStack(Material.PLAYER_HEAD);
+        if (item.getItemMeta() instanceof SkullMeta skull) {
+            if (valor != null && !valor.isBlank()) {
+                PlayerProfile profile = Bukkit.createPlayerProfile(UUID.randomUUID(), "skin");
+                if (firma == null || firma.isBlank()) {
+                    profile.setProperty(new ProfileProperty("textures", valor));
+                } else {
+                    profile.setProperty(new ProfileProperty("textures", valor, firma));
+                }
+                skull.setPlayerProfile(profile);
+            }
+            skull.displayName(Component.text(nombre));
+            if (lore != null) {
+                skull.lore(lore.stream().map(linea -> Component.text(linea)).toList());
+            }
+            item.setItemMeta(skull);
+        }
+        return item;
+    }
+
+    private List<File> presets() {
+        List<File> out = new ArrayList<>();
+        File[] files = presetsDir.listFiles();
+        if (files != null) {
+            Arrays.sort(files, Comparator.comparing((File f) -> f.getName().toLowerCase(Locale.ROOT)));
+            for (File f : files) {
+                if (f.isFile() && f.getName().toLowerCase(Locale.ROOT).endsWith(".png")) {
+                    out.add(f);
+                }
+            }
+        }
+        return out;
+    }
+
+    /** {valor, firma} para pintar la cabeza actual en el menu; nulls si no hay skin mostrable asi. */
+    private String[] valoresDeSkin(Player player) {
+        SkinData d = skins.get(player.getUniqueId());
+        if (d == null) return new String[]{null, null};
+        if (modo.equals("mineskin")) {
+            return (d.valor != null && !d.valor.isBlank())
+                    ? new String[]{d.valor, d.firma}
+                    : new String[]{null, null};
+        }
+        return pngDe(player.getUniqueId()).isFile()
+                ? new String[]{valorLocal(player.getUniqueId(), d.modelo), null}
+                : new String[]{null, null};
+    }
+
+    private void abrirMenu(Player player) {
+        if (saltarPorGuest(player)) {
+            info(player);
+            return;
+        }
+        MenuHolder holder = new MenuHolder();
+        Inventory inv = Bukkit.createInventory(holder, 36, Component.text("Mi skin"));
+        holder.inventory = inv;
+        for (int i = 0; i < inv.getSize(); i++) {
+            inv.setItem(i, item(Material.GRAY_STAINED_GLASS_PANE, " ", null));
+        }
+        List<File> presets = presets();
+        if (presets.isEmpty()) {
+            inv.setItem(4, item(Material.PAPER, "Sin skins preparadas", List.of(
+                    "El admin del servidor puede dejar PNGs en",
+                    "plugins/SkinsPersonalizadas/presets/",
+                    "y aqui saldran para elegirlos con un clic.")));
+        } else {
+            int slot = 0;
+            for (File f : presets) {
+                if (slot > 8) break;
+                String filename = f.getName();
+                String nombre = filename.toLowerCase(Locale.ROOT).endsWith(".png")
+                        ? filename.substring(0, filename.length() - 4)
+                        : filename;
+                String valor = modo.equals("local")
+                        ? valorLocalParaUrl(urlPublica + "/presets/" + filename, null)
+                        : null;
+                inv.setItem(slot, cabeza(nombre, valor, null,
+                        List.of("Clic para ponerte esta skin", filename)));
+                holder.acciones.put(slot, "preset:" + filename);
+                slot++;
+            }
+        }
+        SkinData d = skins.get(player.getUniqueId());
+        String[] vf = valoresDeSkin(player);
+        inv.setItem(20, cabeza("Tu skin actual", vf[0], vf[1],
+                d == null
+                        ? List.of("Todavia no tienes skin guardada")
+                        : List.of("Modelo: " + d.modelo,
+                                d.origen == null || d.origen.isBlank() ? "Guardada en el servidor" : "Origen: " + d.origen)));
+        inv.setItem(21, item(Material.CHEST, "Usar mi PNG de la carpeta", List.of(
+                "El PNG que subiste desde el portal de /play",
+                "o el que esta en la carpeta skins/ del servidor.",
+                "Clic para aplicarlo")));
+        holder.acciones.put(21, "carpeta");
+        inv.setItem(22, item(Material.PAPER, "Pegar la URL de mi PNG", List.of(
+                "Clic y pega en el chat el enlace directo",
+                "a tu imagen .png. No se publica en el chat.")));
+        holder.acciones.put(22, "url");
+        inv.setItem(24, item(Material.IRON_CHESTPLATE,
+                "Modelo de brazos: " + (d == null ? "clasico" : d.modelo),
+                List.of("Clic para cambiar entre clasico y slim")));
+        holder.acciones.put(24, "modelo");
+        inv.setItem(26, item(Material.BARRIER, "Quitar mi skin", List.of(
+                "Vuelves a la skin por defecto del cliente")));
+        holder.acciones.put(26, "quitar");
+        player.openInventory(inv);
+    }
+
+    private void aplicarPreset(Player player, String filename) {
+        if (saltarPorGuest(player)) {
+            mensaje(player, "Este plugin no guarda skins de perfiles Guest_... Entra con tu nombre real.", NamedTextColor.YELLOW);
+            return;
+        }
+        if (filename == null || !filename.matches("[A-Za-z0-9._-]+") || filename.contains("..")) {
+            return;
+        }
+        File f = new File(presetsDir, filename);
+        if (!f.isFile()) {
+            mensaje(player, "Ya no esta esa skin preparada en el servidor.", NamedTextColor.RED);
+            return;
+        }
+        try {
+            byte[] bytes = Files.readAllBytes(f.toPath());
+            String error = errorPng(bytes);
+            if (error != null) {
+                mensaje(player, "Esa skin preparada no vale: " + error + ".", NamedTextColor.RED);
+                return;
+            }
+            SkinData dato = registrar(player, bytes, "preset " + filename);
+            trasRegistrar(player, dato);
+        } catch (IOException e) {
+            mensaje(player, "No pude leer esa skin preparada: " + e.getMessage(), NamedTextColor.RED);
+        }
+    }
+
+    @EventHandler
+    public void onInventoryClick(InventoryClickEvent event) {
+        if (!(event.getInventory().getHolder() instanceof MenuHolder holder)) return;
+        event.setCancelled(true);
+        if (!(event.getWhoClicked() instanceof Player player)) return;
+        String accion = holder.acciones.get(event.getSlot());
+        if (accion == null) return;
+        // Las acciones se ejecutan en el siguiente tick: cerrar/abrir inventarios
+        // durante el propio evento de clic puede comportarse raro en el cliente.
+        Bukkit.getScheduler().runTask(this, () -> {
+            if (!player.isOnline()) return;
+            switch (accion) {
+                case "carpeta" -> {
+                    player.closeInventory();
+                    comandoAplicar(player);
+                }
+                case "url" -> {
+                    player.closeInventory();
+                    esperandoUrl.add(player.getUniqueId());
+                    mensaje(player, "Pega en el chat el enlace DIRECTO a tu PNG de skin (64x64).", NamedTextColor.YELLOW);
+                    mensaje(player, "Ese mensaje solo lo usa este plugin para descargar tu skin; no se publica en el chat. "
+                            + "Escribe cancelar para abortar.", NamedTextColor.GRAY);
+                }
+                case "modelo" -> {
+                    SkinData dato = skins.get(player.getUniqueId());
+                    String otro = dato != null && "slim".equalsIgnoreCase(dato.modelo) ? "clasico" : "slim";
+                    player.closeInventory();
+                    comandoModelo(player, otro);
+                }
+                case "quitar" -> {
+                    player.closeInventory();
+                    comandoQuitar(player);
+                }
+                default -> {
+                    if (accion.startsWith("preset:")) {
+                        player.closeInventory();
+                        aplicarPreset(player, accion.substring("preset:".length()));
+                    }
+                }
+            }
+        });
+    }
+
+    @EventHandler(priority = EventPriority.NORMAL)
+    public void onChatUrl(AsyncChatEvent event) {
+        Player player = event.getPlayer();
+        if (!esperandoUrl.contains(player.getUniqueId())) return;
+        String raw = PlainTextComponentSerializer.plainText().serialize(event.message()).trim();
+        if (raw.equalsIgnoreCase("cancelar")) {
+            event.setCancelled(true);
+            esperandoUrl.remove(player.getUniqueId());
+            Bukkit.getScheduler().runTask(this, () -> {
+                if (player.isOnline()) {
+                    mensaje(player, "Subida de skin por URL cancelada.", NamedTextColor.YELLOW);
+                }
+            });
+            return;
+        }
+        if (raw.startsWith("http://") || raw.startsWith("https://")) {
+            event.setCancelled(true);
+            esperandoUrl.remove(player.getUniqueId());
+            Bukkit.getScheduler().runTask(this, () -> {
+                if (player.isOnline()) {
+                    comandoSubirUrl(player, raw);
+                }
+            });
+        } else {
+            // Sin cancelar: puede ser la pregunta de NombreVisible u otro chat.
+            Bukkit.getScheduler().runTask(this, () -> {
+                if (player.isOnline()) {
+                    mensaje(player, "Eso no parecia un enlace http(s). Pega el enlace DIRECTO a tu PNG, "
+                            + "o escribe cancelar.", NamedTextColor.YELLOW);
+                }
+            });
+        }
+    }
+
+    @EventHandler
+    public void onQuitSkin(PlayerQuitEvent event) {
+        esperandoUrl.remove(event.getPlayer().getUniqueId());
     }
 
     // ---------- Comando /skin ----------
@@ -517,10 +809,12 @@ public final class SkinsPersonalizadasPlugin extends JavaPlugin implements Liste
             mensaje(player, "Todavia no tienes skin personalizada en este servidor. "
                     + "Se ve tu skin por defecto.", NamedTextColor.YELLOW);
         }
-        mensaje(player, "Sube tu PNG (plantilla Minecraft 64x64 o 64x32) de una de estas dos formas:", NamedTextColor.GOLD);
-        mensaje(player, "1) Copia el PNG en el PC servidor a plugins/SkinsPersonalizadas/skins/"
-                + player.getName() + ".png y escribe /skin aplicar", NamedTextColor.WHITE);
-        mensaje(player, "2) O pega la URL directa al PNG en el chat: /skin <url-del-png>", NamedTextColor.WHITE);
+        mensaje(player, "Todo se elige desde el juego con /skin (menu): skins preparadas del servidor, "
+                + "tu PNG subido, pegar por el chat la URL de tu PNG, el modelo y quitarla.", NamedTextColor.GOLD);
+        mensaje(player, "Tu PNG (plantilla 64x64 o 64x32) llega al servidor subiendolo desde el portal de /play "
+                + "(boton «Subir mi skin»), pegando su URL directa aqui con /skin <url-del-png>, o copiandolo a "
+                + "plugins/SkinsPersonalizadas/skins/" + player.getName() + ".png y pulsando en el menu "
+                + "«Usar mi PNG de la carpeta».", NamedTextColor.WHITE);
         mensaje(player, "/skin modelo clasico|slim  -  tu modelo de brazos.  /skin quitar  -  volver a la skin por defecto.", NamedTextColor.GRAY);
         if (modo.equals("local")) {
             mensaje(player, "Modo local: los demas jugadores descargan tu skin de " + urlPublica
@@ -668,7 +962,7 @@ public final class SkinsPersonalizadasPlugin extends JavaPlugin implements Liste
             return true;
         }
         if (args.length == 0) {
-            info(player);
+            abrirMenu(player);
             return true;
         }
         String sub = args[0].toLowerCase(Locale.ROOT);
@@ -682,12 +976,20 @@ public final class SkinsPersonalizadasPlugin extends JavaPlugin implements Liste
                     comandoModelo(player, args[1]);
                 }
             }
+            case "menu", "gui", "abrir" -> abrirMenu(player);
+            case "cancelar" -> {
+                if (esperandoUrl.remove(player.getUniqueId())) {
+                    mensaje(player, "Subida de skin por URL cancelada.", NamedTextColor.YELLOW);
+                } else {
+                    mensaje(player, "No tenias ninguna subida por URL pendiente.", NamedTextColor.GRAY);
+                }
+            }
             case "info", "estado", "ayuda" -> info(player);
             default -> {
                 if (sub.startsWith("http://") || sub.startsWith("https://")) {
                     comandoSubirUrl(player, args[0]);
                 } else {
-                    info(player);
+                    abrirMenu(player);
                 }
             }
         }
@@ -699,7 +1001,7 @@ public final class SkinsPersonalizadasPlugin extends JavaPlugin implements Liste
         List<String> out = new ArrayList<>();
         if (args.length == 1) {
             String prefix = args[0].toLowerCase(Locale.ROOT);
-            for (String opcion : new String[]{"aplicar", "quitar", "info", "modelo"}) {
+            for (String opcion : new String[]{"menu", "aplicar", "quitar", "info", "modelo", "cancelar"}) {
                 if (opcion.startsWith(prefix)) out.add(opcion);
             }
         } else if (args.length == 2 && args[0].equalsIgnoreCase("modelo")) {
