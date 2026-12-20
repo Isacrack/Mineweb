@@ -136,6 +136,8 @@ El selector de versiones del portal trae todas las versiones posibles, ademas de
 
 En el paquete de la Release vienen **preinstaladas todas las versiones** (las oficiales siempre, con su SHA-256 verificado al compilar): sus pestanas salen activas sin descargar nada en el PC. Si partes del codigo en git, quieres actualizarlas, la opcion **15** de `SERVIDORES-WINDOWS.bat` las descarga todas en Windows; en cualquier sistema, `npm run client:update:v152` (y `v188w`, `v1122`, `v1122w`). El cliente no oficial Gaius llego a estar preparado, pero su repositorio fue deshabilitado por una notificacion DMCA (respondia 451) y se retiro. Cada una deja su HTML en `public/client/<version>/index.html` (fuera de git) y la pestana se activa tras reiniciar el portal. Todas salvo 1.8.8/quenq-server tienen menu propio: no entran en las redes Paper del centro (usan sus relays/servidores; la 26.2 zeus si entra en tu Paper 26.2 con el puente, como hasta ahora). Tras actualizar el paquete, cierra el portal anterior (Ctrl+C en su ventana) y abrelo de nuevo: los cambios se aplican al servir las paginas, no en una ventana ya abierta.
 
+**Respaldo sin servidor (GitHub Pages):** https://isacrack.github.io/Quenq-server/ publica estos mismos clientes HTML tal cual (oficiales del CDN, SHA-256 verificado al publicar, workflow `github-pages`): si el PC servidor no esta encendido, el juego abre en individual en el navegador; las redes del centro siguen necesitando el servidor local. Hay que activarlo una sola vez en Ajustes -> Pages -> Source: GitHub Actions.
+
 ## Pruebas
 
 ```bash

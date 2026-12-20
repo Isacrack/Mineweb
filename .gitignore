@@ -10,6 +10,7 @@ node_modules/
 *.log
 .DS_Store
 coverage/
+_site/
 network/.cache/
 network/instances/*
 !network/instances/LEEME.txt

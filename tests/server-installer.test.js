@@ -338,3 +338,17 @@ test('el paquete de la Release instala todas las versiones en el ZIP de Windows'
   assert.ok(workflow.includes('stage/IES-Craft/java25/bin/java.exe'));
   assert.ok(workflow.includes('Node y Java incluidos'));
 });
+
+test('el respaldo de GitHub Pages publica el HTML de cada versión sin servidor local', async () => {
+  const workflow = await fsp.readFile(path.join(ROOT, '.github', 'workflows', 'github-pages.yml'), 'utf8');
+  assert.ok(workflow.includes('actions/upload-pages-artifact'));
+  assert.ok(workflow.includes('actions/deploy-pages'));
+  for (const id of ['v262', 'v152', 'v188w', 'v1122', 'v1122w']) {
+    assert.ok(workflow.includes(`--variant ${id}`), id);
+  }
+  assert.ok(workflow.includes('cp public/client/index.html _site/v188/index.html'));
+  const landing = await fsp.readFile(path.join(ROOT, 'pages', 'index.html'), 'utf8');
+  for (const id of ['v188', 'v262', 'v152', 'v188w', 'v1122', 'v1122w']) {
+    assert.ok(landing.includes(`href="${id}/"`), id);
+  }
+});
