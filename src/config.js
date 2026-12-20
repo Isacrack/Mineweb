@@ -276,14 +276,17 @@ export function serializeForInlineScript(value) {
 
 // Pagina del cliente 26.2 (zeus) con los ajustes del portal inyectados al
 // servirla (el archivo en disco no se toca):
-// - lang "es_ES": idioma por defecto del juego (la misma opcion que usa la
-//   1.8.8; si el navegador ya guardo otro idioma en los ajustes del juego,
-//   ese guardado manda y hay que cambiarlo una vez en Options -> Language).
-// - allowBootMenu: true: el cliente trae su menu de arranque desactivado
-//   (false); activado, F12 abre ese menu (perfil y ajustes del cliente). El
-//   editor de perfil del juego (Edit Profile) vive en su pantalla inicial.
+// - lang "es_es" (formato moderno de Minecraft): la zeus es un cliente nuevo
+//   (Java/WASM) y su arranque no lee allowBootMenu ni trae el menu de
+//   perfiles de la 1.8.8, asi que el idioma se fuerza por opts y por
+//   navigator.language en es-ES, para que el Locale del juego nazca en
+//   espanol. Si el navegador ya guardo otro idioma en los ajustes del
+//   juego, ese guardado manda: cambiarlo una vez en Options -> Language.
+// - allowBootMenu: true: se mantiene por compatibilidad (en la 1.8.8 si
+//   abre su menu de arranque con Edit Profile; en la zeus no tiene lector).
 // - Tecla F4 = perspectiva: un <script> anadido traduce F4 a F5 (la tecla de
-//   perspectiva de Minecraft) con un evento sintetico sobre el canvas.
+//   perspectiva de Minecraft) con eventos sinteticos en canvas, documento y
+//   ventana; en pantallas tactiles sin teclado anade un boton "Persp.".
 // Si el archivo cambiara y no aparecieran los anclajes, el idioma y el menu
 // simplemente no se inyectan; el script de F4 se anade igualmente al final.
 export function buildZeusHtml(template) {
@@ -293,32 +296,60 @@ export function buildZeusHtml(template) {
   if (!html.includes('window.eaglercraftXOpts = { lang:')) {
     html = html.replace(
       'window.eaglercraftXOpts = {',
-      'window.eaglercraftXOpts = { lang: "es_ES",'
+      'window.eaglercraftXOpts = { lang: "es_es",'
     );
+  } else {
+    // El archivo versionado llevaba la v1 con "es_ES" (formato de la 1.8.8);
+    // la zeus busca el locale moderno en minuscula y si no, cae al ingles.
+    html = html.replace('lang: "es_ES"', 'lang: "es_es"');
   }
   html = html.replace(/\ballowBootMenu\s*:\s*false\b/, 'allowBootMenu: true');
   const script = [
     '<script>',
     '(function () {',
-    '  if (window.__iesCraftF4toF5) return;',
-    '  window.__iesCraftF4toF5 = true;',
-    '  function teclaF5(tipo) {',
-    '    var destino = document.querySelector("canvas") || document.body || document;',
-    '    var evento = new KeyboardEvent(tipo, { key: "F5", code: "F5", keyCode: 116, which: 116, bubbles: true, cancelable: true, composed: true });',
-    '    try { Object.defineProperty(evento, "keyCode", { value: 116 }); } catch (e) {}',
-    '    destino.dispatchEvent(evento);',
+    '  if (window.__iesCraftF4toF5v2) return;',
+    '  window.__iesCraftF4toF5v2 = true;',
+    '  try {',
+    "    Object.defineProperty(window.navigator, 'language', { value: 'es-ES', configurable: true });",
+    "    Object.defineProperty(window.navigator, 'languages', { value: ['es-ES', 'es'], configurable: true });",
+    '  } catch (e) {}',
+    '  function crearEvento(tipo) {',
+    "    var evento = new KeyboardEvent(tipo, { key: 'F5', code: 'F5', keyCode: 116, which: 116, bubbles: true, cancelable: true, composed: true });",
+    "    try { Object.defineProperty(evento, 'keyCode', { value: 116 }); } catch (e) {}",
+    '    return evento;',
     '  }',
-    '  window.addEventListener("keydown", function (evento) {',
-    '    if (evento.code === "F4" || evento.key === "F4" || evento.keyCode === 115) {',
+    '  function teclaF5(tipo) {',
+    "    var destinos = [document.querySelector('canvas'), document.activeElement, document.body, document, window];",
+    '    for (var i = 0; i < destinos.length; i++) {',
+    '      if (destinos[i]) destinos[i].dispatchEvent(crearEvento(tipo));',
+    '    }',
+    '  }',
+    '  function perspectiva() {',
+    "    teclaF5('keydown');",
+    "    setTimeout(function () { teclaF5('keyup'); }, 40);",
+    '  }',
+    '  window.addEventListener(\'keydown\', function (evento) {',
+    '    if (evento.code === \'F4\' || evento.key === \'F4\' || evento.keyCode === 115) {',
     '      evento.preventDefault();',
-    '      teclaF5("keydown");',
-    '      setTimeout(function () { teclaF5("keyup"); }, 40);',
+    '      perspectiva();',
     '    }',
     '  }, true);',
+    "  if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) {",
+    "    var boton = document.createElement('button');",
+    "    boton.type = 'button';",
+    "    boton.textContent = 'Persp.';",
+    "    boton.setAttribute('aria-label', 'Cambiar perspectiva');",
+    "    boton.style.cssText = 'position:fixed;right:14px;bottom:170px;z-index:999999;width:56px;height:56px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(20,40,30,.75);color:#fff;font-size:12px;font-weight:700;touch-action:manipulation;';",
+    "    boton.addEventListener('touchstart', function (e) { e.preventDefault(); perspectiva(); }, { passive: false });",
+    "    boton.addEventListener('click', function () { perspectiva(); });",
+    '    document.body.appendChild(boton);',
+    '  }',
     '})();',
     '</script>'
   ].join('\n');
-  if (html.includes('__iesCraftF4toF5')) return html;
+  if (html.includes('__iesCraftF4toF5v2')) return html;
+  // Sustituye el script v1 ya horneado en el archivo versionado, si esta.
+  html = html.replace(/<script>\n\(function \(\) \{\n  if \(window\.__iesCraftF4toF5\)[\s\S]*?\n<\/script>/, '');
   const cierre = html.toLowerCase().lastIndexOf('</body>');
   if (cierre >= 0) return html.slice(0, cierre) + script + '\n' + html.slice(cierre);
   return html + '\n' + script;
