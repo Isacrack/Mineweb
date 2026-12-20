@@ -2,6 +2,9 @@ name: Probe Java portable (temporal, no publica nada)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - arena/ff7dfc64-quenq-server
 
 jobs:
   probe-java:
