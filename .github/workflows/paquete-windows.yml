@@ -112,7 +112,7 @@ jobs:
           cd stage && zip -qr ../IES-Craft-Windows-completo.zip IES-Craft
           cd ..
           SHA=$(sha256sum IES-Craft-Windows-completo.zip | awk '{print $1}')
-          JRE_NOTES="(${JRE17_NAME:-JRE 17 de Temurin} / ${JRE25_NAME:-JRE 25 de Temurin})"
+          JRE_NOTES="(${JRE17_NAME:-JRE 17 de Temurin} / ${JRE25_NAME:-JRE 25 de Temurin})."
           {
             echo '# IES Craft para Windows — paquete completo (Node y Java incluidos)'
             echo ''
