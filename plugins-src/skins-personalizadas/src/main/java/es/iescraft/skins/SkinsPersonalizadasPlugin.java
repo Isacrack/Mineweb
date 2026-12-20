@@ -46,6 +46,7 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
@@ -574,7 +575,7 @@ public final class SkinsPersonalizadasPlugin extends JavaPlugin implements Liste
         ItemStack item = new ItemStack(Material.PLAYER_HEAD);
         if (item.getItemMeta() instanceof SkullMeta skull) {
             if (valor != null && !valor.isBlank()) {
-                PlayerProfile profile = Bukkit.createPlayerProfile(UUID.randomUUID(), "skin");
+                PlayerProfile profile = Bukkit.createProfile(UUID.randomUUID(), "skin");
                 if (firma == null || firma.isBlank()) {
                     profile.setProperty(new ProfileProperty("textures", valor));
                 } else {
