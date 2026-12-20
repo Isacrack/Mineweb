@@ -1,0 +1,89 @@
+name: Respaldo en GitHub Pages (clientes HTML)
+
+# Publica en GitHub Pages los clientes HTML oficiales servidos tal cual
+# (mismos ZIP del CDN de eaglercraft.com con SHA-256 fijado que el paquete
+# de Windows), para poder abrir el juego en el navegador aunque el PC
+# servidor este apagado: es un respaldo en individual, sin las redes del
+# centro (esas siguen necesitando el portal local). La pagina principal
+# es pages/index.html y cada version va en pages/<id>/index.html.
+#
+# Activacion (una vez, solo el dueno del repo): Ajustes -> Pages ->
+# Build and deployment -> Source: GitHub Actions. Sin eso, el paso de
+# despliegue falla con "Pages site not found". URL resultante:
+# https://isacrack.github.io/Quenq-server/
+#
+# Se lanza a mano o al pushear a main cambios de la pagina, del workflow
+# o del instalador de clientes. Los HTML se generan en CI (no van en git).
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/github-pages.yml
+      - pages/index.html
+      - scripts/download-client.js
+      - scripts/prepare_client.py
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Descargar clientes oficiales (SHA-256 verificado)
+        run: |
+          npm ci --no-fund --no-audit
+          # v188 va preparada en el repo (public/client/index.html, la misma
+          # que sirve el portal); el resto se descarga del CDN oficial con
+          # el hash fijado y el paquete falla si no cuadra.
+          node scripts/download-client.js --variant v262
+          node scripts/download-client.js --variant v152
+          node scripts/download-client.js --variant v188w
+          node scripts/download-client.js --variant v1122
+          node scripts/download-client.js --variant v1122w
+          test -f public/client/index.html
+          test -f public/client/v262/index.html
+          test -f public/client/v152/index.html
+          test -f public/client/v188w/index.html
+          test -f public/client/v1122/index.html
+          test -f public/client/v1122w/index.html
+
+      - name: Montar el sitio de respaldo
+        run: |
+          rm -rf _site
+          mkdir -p _site/v188 _site/v262 _site/v152 _site/v188w _site/v1122 _site/v1122w
+          cp pages/index.html _site/index.html
+          cp public/client/index.html _site/v188/index.html
+          cp public/client/v262/index.html _site/v262/index.html
+          cp public/client/v152/index.html _site/v152/index.html
+          cp public/client/v188w/index.html _site/v188w/index.html
+          cp public/client/v1122/index.html _site/v1122/index.html
+          cp public/client/v1122w/index.html _site/v1122w/index.html
+          du -sh _site
+          ls -lh _site _site/*/index.html
+
+      - name: Publicar en GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
