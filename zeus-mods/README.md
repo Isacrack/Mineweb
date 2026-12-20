@@ -46,14 +46,13 @@ español ni siquiera aparece en la lista. Los archivos van en
 `assets/minecraft/lang/es_es.json` (el `es_es.json` de Mojang, tal cual),
 `assets/eagler/lang/es_es.json` e `assets/iris/lang/es_es.json` (traducción
 completa de los textos propios de eagler e iris); Zeus los carga como un
-resource pack. La carpeta `espanol/` es el contenido fuente del zip y
-`espanol.ZEUS1.txt` es el mismo paquete en formato para pegar.
+resource pack. Se distribuye solo como este zip (los idiomas fuente
+están en `../lang-es/`).
 
 Instalar:
 
 1. En la pestaña **26.2** de `/play`, menú principal del juego → **Mods** →
-   **Import mod** → elige `zeus-mods/espanol.zip`. (Alternativa: pega el
-   contenido de `zeus-mods/espanol.ZEUS1.txt` en **Import pasted text**.)
+   **Import mod** → elige `zeus-mods/espanol.zip`.
 2. Actívalo y **recarga la página** (F5): los archivos de idioma se cargan al
    arrancar el juego, igual que los bloques del mod de TNT.
 3. En **Options → Language** elige **Español (España)**. Queda guardado.
