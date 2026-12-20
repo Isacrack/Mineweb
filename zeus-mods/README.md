@@ -58,6 +58,10 @@ Instalar:
    arrancar el juego, igual que los bloques del mod de TNT.
 3. En **Options → Language** elige **Español (España)**. Queda guardado.
 
+El mod tiene el ajuste **Activar español** (Mods → Español → Settings):
+activado intenta poner el idioma al cargar; desactivado intenta volver a
+inglés. También puedes usar `/espanol on` y `/espanol off` en el chat.
+
 Si no aparece «Español (España)», recarga la página con el mod activado (sin
 recargar, el pack de idioma no se ha aplicado) y comprueba en
 **Mods → Español → Log** que cargó sin error (imprime «Mod Español cargado»).
