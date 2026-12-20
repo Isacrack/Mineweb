@@ -4,8 +4,8 @@ import { existsSync } from 'node:fs';
 import AdmZip from 'adm-zip';
 
 test('el paquete espanol trae el idioma es_es completo para zeus', () => {
-  const ruta = 'zeus-mods/espanol.zip';
-  assert.ok(existsSync(ruta), 'falta zeus-mods/espanol.zip');
+  const ruta = 'zeus-mods/español (1.1.0).zip';
+  assert.ok(existsSync(ruta), 'falta zeus-mods/español (1.1.0).zip');
   const zip = new AdmZip(ruta);
   const meta = JSON.parse(zip.readAsText('metadata.json'));
   assert.equal(meta.id, 'espanol');
