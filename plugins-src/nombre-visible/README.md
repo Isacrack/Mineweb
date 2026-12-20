@@ -21,6 +21,26 @@ Si tu cliente entra con un perfil automático `Guest_…`, ese nombre **ya no sa
 
 Un servidor no puede renombrar la cuenta/perfil del cliente, pero sí puede dejar de mostrar ese nombre automático en todo lo que controla el servidor.
 
+## Comandos con tu nombre elegido
+
+Los comandos de jugador se escriben con tu **nombre elegido**, no con el de la
+cuenta. Ejemplo: si tu cuenta entra como `Guest_321945` y elegiste llamarte
+**Isacrack**, el comando es **`/tp Isacrack`** (y `/op Isacrack`, `/give Isacrack …`),
+tanto en tu chat como en la consola del servidor. Funcionan con los nombres
+guardados de jugadores que jugaron antes, aunque ahora estén desconectados
+(para `/op` y similares).
+
+Cómo funciona: el plugin mira los dos primeros argumentos de los comandos
+`/tp`, `/teleport`, `/give`, `/gamemode`, `/op`, `/deop`, `/kick`, `/ban`,
+`/pardon`, `/tell`, `/msg`, `/whisper`, `/kill`, `/clear`, `/effect`,
+`/enchant`, `/title` y `/whitelist`; si coinciden con el nombre elegido de
+alguien, los traduce a su nombre de cuenta antes de ejecutar el comando (el
+resto del comando —motivos, mensajes, objetos— no se toca). Ajuste
+`comandos-con-nombre-visible: true` en `config.yml` para apagarlo.
+
+Ojo: esto cambia **cómo se escribe** el comando, no quién lo ejecuta: los
+permisos siguen siendo los de siempre (hacer `/op` sigue exigiendo ser OP).
+
 ## Comandos
 
 | Comando | Qué hace |

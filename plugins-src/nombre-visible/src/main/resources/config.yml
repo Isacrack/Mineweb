@@ -11,5 +11,12 @@ pedir-al-entrar: true
 # ahi se ve su nombre elegido en chat, Tab y mensajes.
 ocultar-usuarios-guest: true
 
+# Comandos con tu nombre elegido: si es true, los comandos de jugador
+# (/tp, /op, /give, /kick...) aceptan tu nombre VISIBLE en vez del de la
+# cuenta. Ejemplo: Guest_321945 eligio llamarse Isacrack; el comando es
+# /tp Isacrack (y /op Isacrack), tanto en el chat como en la consola.
+# Solo se traduce el nombre en los dos primeros argumentos de esos comandos.
+comandos-con-nombre-visible: true
+
 # Longitud maxima del nombre visible (caracteres, entre 3 y 24).
 longitud-maxima: 20
