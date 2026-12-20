@@ -358,5 +358,7 @@ test('el respaldo de GitHub Pages publica el HTML de cada versión sin servidor 
   const landing = await fsp.readFile(path.join(ROOT, 'pages', 'index.html'), 'utf8');
   for (const id of ['v188', 'v262', 'v152', 'v188w', 'v1122', 'v1122w']) {
     assert.ok(landing.includes(`href="${id}/"`), id);
+    // La URL completa visible en la tarjeta, lista para copiar.
+    assert.ok(landing.includes(`https://isacrack.github.io/Quenq-server/${id}/`), id);
   }
 });
