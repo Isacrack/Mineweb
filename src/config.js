@@ -288,10 +288,14 @@ export function serializeForInlineScript(value) {
 // simplemente no se inyectan; el script de F4 se anade igualmente al final.
 export function buildZeusHtml(template) {
   let html = String(template);
-  html = html.replace(
-    'window.eaglercraftXOpts = {',
-    'window.eaglercraftXOpts = { lang: "es_ES",'
-  );
+  // Idempotente: el HTML versionado en public/client/v262 ya lleva estos
+  // cambios metidos en el archivo; al servirlo desde el portal no se duplican.
+  if (!html.includes('window.eaglercraftXOpts = { lang:')) {
+    html = html.replace(
+      'window.eaglercraftXOpts = {',
+      'window.eaglercraftXOpts = { lang: "es_ES",'
+    );
+  }
   html = html.replace(/\ballowBootMenu\s*:\s*false\b/, 'allowBootMenu: true');
   const script = [
     '<script>',
@@ -314,6 +318,7 @@ export function buildZeusHtml(template) {
     '})();',
     '</script>'
   ].join('\n');
+  if (html.includes('__iesCraftF4toF5')) return html;
   const cierre = html.toLowerCase().lastIndexOf('</body>');
   if (cierre >= 0) return html.slice(0, cierre) + script + '\n' + html.slice(cierre);
   return html + '\n' + script;

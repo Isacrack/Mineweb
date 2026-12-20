@@ -100,6 +100,8 @@ test('la página zeus lleva español por defecto, menú de arranque y F4 como pe
   assert.match(html, /"F4"/);
   assert.match(html, /"F5"/);
   assert.match(html, /keydown/);
+  // Idempotente: un HTML ya modificado (el versionado en el repo) no se duplica al servirlo.
+  assert.equal(buildZeusHtml(html), html);
   // Sin anclas (otro build de cliente): no rompe y el script va al final.
   const sinAnclas = buildZeusHtml('<html><p>otro cliente</p></html>');
   assert.equal(sinAnclas.includes('es_ES'), false);
