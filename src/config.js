@@ -304,15 +304,50 @@ export function buildZeusHtml(template) {
     html = html.replace('lang: "es_ES"', 'lang: "es_es"');
   }
   html = html.replace(/\ballowBootMenu\s*:\s*false\b/, 'allowBootMenu: true');
-  const script = [
+  // El idioma hay que forzarlo en el <head>, antes de que arranque el cliente
+  // (WASM): al final del body ya ha decidido el locale y sale en ingles. Se
+  // fuerza navigator/Intl a es-ES y se parchea una preferencia en_us ya
+  // guardada en localStorage (opciones de sesiones anteriores), si la hay.
+  const headScript = [
     '<script>',
     '(function () {',
-    '  if (window.__iesCraftF4toF5v2) return;',
-    '  window.__iesCraftF4toF5v2 = true;',
+    '  if (window.__iesCraftLangEsV3) return;',
+    '  window.__iesCraftLangEsV3 = true;',
     '  try {',
     "    Object.defineProperty(window.navigator, 'language', { value: 'es-ES', configurable: true });",
     "    Object.defineProperty(window.navigator, 'languages', { value: ['es-ES', 'es'], configurable: true });",
+    "    Object.defineProperty(window.navigator, 'userLanguage', { value: 'es-ES', configurable: true });",
     '  } catch (e) {}',
+    "  try { document.documentElement.lang = 'es-ES'; } catch (e) {}",
+    '  try {',
+    '    var fmt = window.Intl && window.Intl.DateTimeFormat;',
+    '    if (fmt && !fmt.__iesCraft) {',
+    '      var parche = function (locale, opciones) {',
+    "        try { return new fmt('es-ES', opciones); } catch (e2) { return new fmt(locale, opciones); }",
+    '      };',
+    '      parche.supportedLocalesOf = function (locales, opciones) {',
+    "        try { return fmt.supportedLocalesOf('es-ES', opciones); } catch (e3) { return fmt.supportedLocalesOf(locales, opciones); }",
+    '      };',
+    '      parche.__iesCraft = true;',
+    '      window.Intl.DateTimeFormat = parche;',
+    '    }',
+    '  } catch (e) {}',
+    '  try {',
+    '    for (var i = 0; i < localStorage.length; i++) {',
+    '      var clave = localStorage.key(i);',
+    "      if (!clave || !/opcion|option|lang|config|eagler/i.test(clave)) continue;",
+    '      var valor = localStorage.getItem(clave);',
+    "      if (valor && valor.indexOf('en_us') !== -1) localStorage.setItem(clave, valor.replace(/en_us/g, 'es_es'));",
+    '    }',
+    '  } catch (e) {}',
+    '})();',
+    '</script>'
+  ].join('\n');
+  const script = [
+    '<script>',
+    '(function () {',
+    '  if (window.__iesCraftF4toF5v3) return;',
+    '  window.__iesCraftF4toF5v3 = true;',
     '  function crearEvento(tipo) {',
     "    var evento = new KeyboardEvent(tipo, { key: 'F5', code: 'F5', keyCode: 116, which: 116, bubbles: true, cancelable: true, composed: true });",
     "    try { Object.defineProperty(evento, 'keyCode', { value: 116 }); } catch (e) {}",
@@ -339,7 +374,7 @@ export function buildZeusHtml(template) {
     "    boton.type = 'button';",
     "    boton.textContent = 'Persp.';",
     "    boton.setAttribute('aria-label', 'Cambiar perspectiva');",
-    "    boton.style.cssText = 'position:fixed;right:14px;bottom:170px;z-index:999999;width:56px;height:56px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(20,40,30,.75);color:#fff;font-size:12px;font-weight:700;touch-action:manipulation;';",
+    "    boton.style.cssText = 'position:fixed;right:14px;bottom:230px;z-index:999999;width:56px;height:56px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(20,40,30,.75);color:#fff;font-size:12px;font-weight:700;touch-action:manipulation;';",
     "    boton.addEventListener('touchstart', function (e) { e.preventDefault(); perspectiva(); }, { passive: false });",
     "    boton.addEventListener('click', function () { perspectiva(); });",
     '    document.body.appendChild(boton);',
@@ -347,10 +382,26 @@ export function buildZeusHtml(template) {
     '})();',
     '</script>'
   ].join('\n');
-  if (html.includes('__iesCraftF4toF5v2')) return html;
-  // Sustituye el script v1 ya horneado en el archivo versionado, si esta.
-  html = html.replace(/<script>\n\(function \(\) \{\n  if \(window\.__iesCraftF4toF5\)[\s\S]*?\n<\/script>/, '');
-  const cierre = html.toLowerCase().lastIndexOf('</body>');
-  if (cierre >= 0) return html.slice(0, cierre) + script + '\n' + html.slice(cierre);
-  return html + '\n' + script;
+  // Retira los bloques inyectados por versiones anteriores (v1/v2 al final
+  // del body; v3 en el head y al final del body) y reinsertar la v3 una sola
+  // vez: el HTML versionado se actualiza sin acumular scripts y la funcion
+  // sigue siendo idempotente: cada bloque insertado lleva un \n final
+  // que la retirada consume, sin tocar el contenido vecino.
+  html = html.replace(/<script>\n\(function \(\) \{\n  if \(window\.__iesCraft(?:F4toF5|LangEs)[\s\S]*?\n<\/script>\n?/g, '');
+  let salida = html;
+  const hayHead = /<head[^>]*>/i.test(salida);
+  let cuerpo = script;
+  if (hayHead) {
+    if (!salida.includes('__iesCraftLangEsV3')) {
+      salida = salida.replace(/<head[^>]*>/i, (m) => m + headScript + '\n');
+    }
+  } else {
+    cuerpo = headScript + '\n' + script;
+  }
+  if (!salida.includes('__iesCraftF4toF5v3')) {
+    const cierre = salida.toLowerCase().lastIndexOf('</body>');
+    const bloque = cuerpo + '\n';
+    salida = cierre >= 0 ? salida.slice(0, cierre) + bloque + salida.slice(cierre) : salida + bloque;
+  }
+  return salida;
 }

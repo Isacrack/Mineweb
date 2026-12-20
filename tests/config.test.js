@@ -100,15 +100,28 @@ test('la página zeus lleva español por defecto, menú de arranque y F4 como pe
   assert.match(html, /['"]F4['"]/);
   assert.match(html, /['"]F5['"]/);
   assert.match(html, /keydown/);
-  assert.ok(html.includes('__iesCraftF4toF5v2'));
+  assert.ok(html.includes('__iesCraftF4toF5v3'));
+  assert.ok(html.includes('__iesCraftLangEsV3'));
   assert.ok(html.includes('Persp.'));
+  assert.ok(html.includes('bottom:230px'));
   assert.ok(html.includes('es-ES'));
-  // La v1 (es_ES + script antiguo) se actualiza a la v2 sin acumularse.
-  const v1 = buildZeusHtml(plantilla).replaceAll('__iesCraftF4toF5v2', '__iesCraftF4toF5').replace('lang: "es_es"', 'lang: "es_ES"');
-  const actualizada = buildZeusHtml(v1);
+  // Una version anterior (v2: es_ES y script solo al final del body) se
+  // actualiza a la v3 (idioma en el head + F4) sin acumularse.
+  const v2 = buildZeusHtml(plantilla)
+    .replaceAll('__iesCraftF4toF5v3', '__iesCraftF4toF5v2')
+    .replaceAll('__iesCraftLangEsV3', '__iesCraftLangEsV2')
+    .replace('lang: "es_es"', 'lang: "es_ES"');
+  const actualizada = buildZeusHtml(v2);
   assert.match(actualizada, /window\.eaglercraftXOpts = \{ lang: "es_es",/);
-  assert.equal(actualizada.includes('window.__iesCraftF4toF5 = true'), false);
-  assert.equal(actualizada.split('__iesCraftF4toF5v2').length - 1, 2);
+  assert.equal(actualizada.includes('__iesCraftF4toF5v2'), false);
+  assert.equal(actualizada.includes('__iesCraftLangEsV2'), false);
+  assert.equal(actualizada.split('__iesCraftF4toF5v3').length - 1, 2);
+  assert.equal(actualizada.split('__iesCraftLangEsV3').length - 1, 2);
+  // Con <head>: el forzado de idioma va en la cabecera, antes del arranque.
+  const conHead = buildZeusHtml('<html><head><title>x</title></head><body><script>window.eaglercraftXOpts = {};</script></body></html>');
+  assert.ok(conHead.indexOf('__iesCraftLangEsV3') < conHead.indexOf('</head>'));
+  assert.ok(conHead.indexOf('__iesCraftF4toF5v3') < conHead.lastIndexOf('</body>'));
+  assert.equal(buildZeusHtml(conHead), conHead);
   // Idempotente: un HTML ya modificado (el versionado en el repo) no se duplica al servirlo.
   assert.equal(buildZeusHtml(html), html);
   // Sin anclas (otro build de cliente): no rompe y el script va al final.
