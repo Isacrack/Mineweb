@@ -163,12 +163,14 @@ async function main() {
   }
 
   if (PLUGIN_MODE) {
-    const pluginJar = path.join(SERVER_DIR, 'plugins', 'NombreVisible.jar');
-    if (!fs.existsSync(pluginJar)) {
-      report('plugin-jar', 'FAIL', 'SMOKE_PLUGIN_JAR activo pero falta server262/plugins/NombreVisible.jar');
-      process.exit(1);
+    for (const jar of ['NombreVisible.jar', 'SkinsPersonalizadas.jar']) {
+      const pluginJar = path.join(SERVER_DIR, 'plugins', jar);
+      if (!fs.existsSync(pluginJar)) {
+        report('plugin-jar', 'FAIL', `SMOKE_PLUGIN_JAR activo pero falta server262/plugins/${jar}`);
+        process.exit(1);
+      }
     }
-    report('plugin-jar', 'PASS', 'NombreVisible.jar presente en server262/plugins/');
+    report('plugin-jar', 'PASS', 'NombreVisible.jar y SkinsPersonalizadas.jar presentes en server262/plugins/');
   }
 
   let paper = null; let bridge = null; const paperState = { log: '' };
@@ -191,8 +193,9 @@ async function main() {
     await waitForLine(() => paperState.log, /Done \(/, BOOT_TIMEOUT_MS, { isExited: paperExited });
     report('paper-boot', 'PASS', 'Paper 26.2 llegó a Done');
     if (PLUGIN_MODE) {
-      const ok = /NombreVisible/.test(paperState.log) && /Enabling NombreVisible/.test(paperState.log);
-      report('plugin-cargado', ok ? 'PASS' : 'FAIL', ok ? 'Paper habilitó NombreVisible sin errores' : 'no se vio "Enabling NombreVisible" en el log');
+      const ok = /NombreVisible/.test(paperState.log) && /Enabling NombreVisible/.test(paperState.log)
+        && /SkinsPersonalizadas/.test(paperState.log) && /Enabling SkinsPersonalizadas/.test(paperState.log);
+      report('plugin-cargado', ok ? 'PASS' : 'FAIL', ok ? 'Paper habilitó NombreVisible y SkinsPersonalizadas sin errores' : 'no se vio "Enabling NombreVisible" en el log');
     }
 
     const status = await tcpStatusPing(MC_PORT);

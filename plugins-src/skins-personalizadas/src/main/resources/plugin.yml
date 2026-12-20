@@ -1,0 +1,17 @@
+name: SkinsPersonalizadas
+version: 1.0.0
+main: es.iescraft.skins.SkinsPersonalizadasPlugin
+api-version: '1.21'
+author: IES Craft
+description: "Skins personalizadas: sube tu PNG 64x64/64x32 (a la carpeta skins del servidor o con /skin <url>) y se aplica a tu perfil en el servidor 26.2."
+
+commands:
+  skin:
+    description: "Muestra, aplica, cambia o quita tu skin personalizada."
+    usage: /skin [aplicar|quitar|info|modelo clasico|slim|<url-del-png>]
+    aliases: [piel]
+
+permissions:
+  skins.usar:
+    description: "Permite usar /skin y guardar tu skin personalizada."
+    default: true

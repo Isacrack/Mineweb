@@ -21,6 +21,7 @@ on:
       - "scripts/download-paper262.js"
       - "plugins-src/**"
       - "scripts/build-nombre-visible.sh"
+      - "scripts/build-skins-personalizadas.sh"
       - ".github/workflows/smoke-262.yml"
 
 permissions:
@@ -48,8 +49,10 @@ jobs:
       - name: Descargar Paper 26.2 (hash verificado)
         run: node scripts/download-paper262.js
 
-      - name: Compilar e instalar el plugin NombreVisible
-        run: bash scripts/build-nombre-visible.sh server262/plugins/NombreVisible.jar
+      - name: Compilar e instalar los plugins NombreVisible y SkinsPersonalizadas
+        run: |
+          bash scripts/build-nombre-visible.sh server262/plugins/NombreVisible.jar
+          bash scripts/build-skins-personalizadas.sh server262/plugins/SkinsPersonalizadas.jar
 
       - name: Arrancar Paper 26.2 + puente y comprobar login
         run: |
