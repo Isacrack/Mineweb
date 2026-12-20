@@ -1,7 +1,8 @@
 @echo off
 REM Servidor Paper 26.2 (LAN, modo offline) para el puente bridge262. Necesita Java 25 o superior.
 REM Se usa la variable IES_CRAFT_JAVA de esta misma ventana si esta definida;
-REM si no, JAVA_HOME, y si tampoco, un JDK 25 de Adoptium si se encuentra.
+REM si no, el Java 25 portable del paquete (..\java25), si no JAVA_HOME,
+REM y si tampoco, un JDK 25 de Adoptium si se encuentra.
 setlocal
 cd /d "%~dp0"
 rem Node en zip (portable): se usa si existe junto al proyecto (para preguntar la EULA).
@@ -16,12 +17,13 @@ if not exist server.jar (
   exit /b 1
 )
 if not exist server.properties if exist server.properties.example copy /y server.properties.example server.properties >nul
-if not defined IES_CRAFT_JAVA if not defined JAVA_HOME (
+if not defined IES_CRAFT_JAVA if not defined JAVA_HOME if not exist "%~dp0..\java25\bin\java.exe" (
   for /d %%D in ("C:\Program Files\Eclipse Adoptium\jdk-25*-hotspot") do if exist "%%D\bin\java.exe" set "IES_CRAFT_JAVA=%%D\bin\java.exe"
 )
 set "JAVA_EXE=java"
 if defined IES_CRAFT_JAVA set "JAVA_EXE=%IES_CRAFT_JAVA%"
-if not defined IES_CRAFT_JAVA if defined JAVA_HOME set "JAVA_EXE=%JAVA_HOME%\bin\java.exe"
+if not defined IES_CRAFT_JAVA if exist "%~dp0..\java25\bin\java.exe" set "JAVA_EXE=%~dp0..\java25\bin\java.exe"
+if not defined IES_CRAFT_JAVA if not exist "%~dp0..\java25\bin\java.exe" if defined JAVA_HOME set "JAVA_EXE=%JAVA_HOME%\bin\java.exe"
 echo Usando Java: %JAVA_EXE%
 "%JAVA_EXE%" -version
 

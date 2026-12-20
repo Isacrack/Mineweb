@@ -3,6 +3,9 @@ node_modules/
 /node/
 /nodejs/
 /node-v*-win-x64/
+# Java portable en el ZIP (JRE 17 y 25 de Temurin): no va en git.
+/java17/
+/java25/
 .env
 *.log
 .DS_Store

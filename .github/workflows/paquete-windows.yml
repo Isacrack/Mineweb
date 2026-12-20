@@ -1,8 +1,8 @@
 name: Paquete Windows completo
 
-# Publica en Releases un ZIP listo para Windows con Node portable incluido,
-# para que en el PC no haya que instalar Node.js: descargar, descomprimir y
-# doble clic en INICIAR-WINDOWS.bat. Se lanza a mano (workflow_dispatch,
+# Publica en Releases un ZIP listo para Windows con Node y Java portables
+# incluidos: en el PC no hay que instalar ni Node.js ni Java. Descargar,
+# descomprimir y doble clic en INICIAR-WINDOWS.bat. Se lanza a mano (workflow_dispatch,
 # indicando la etiqueta) o al pushear una etiqueta v*.
 
 on:
@@ -41,6 +41,34 @@ jobs:
           cp -a /tmp/node-win/node-v22.14.0-win-x64 stage/IES-Craft/node
           cd stage/IES-Craft && npm ci --no-fund --no-audit
           find node_modules -name '*.node' -delete || true
+
+      - name: Descargar JRE 17 y 25 portables (Temurin Windows x64, SHA-256 verificado)
+        run: |
+          install_jre() {
+            ver="$1"
+            api="https://api.adoptium.net/v3/assets/feature_releases/${ver}/ga?architecture=x64&heap_size=normal&image_type=jre&jvm_impl=hotspot&os=windows&project=jdk&vendor=eclipse"
+            curl -fsSL --retry 3 "$api" -o "/tmp/jre${ver}.json"
+            url=$(jq -r '.[0].binaries[0].package.link' "/tmp/jre${ver}.json")
+            sum=$(jq -r '.[0].binaries[0].package.checksum' "/tmp/jre${ver}.json")
+            name=$(jq -r '.[0].binaries[0].package.name' "/tmp/jre${ver}.json")
+            if [ -z "$url" ] || [ "$url" = "null" ] || [ -z "$sum" ] || [ "$sum" = "null" ]; then
+              echo "::error::Adoptium no devolvio un JRE ${ver} para Windows x64" >&2
+              exit 1
+            fi
+            echo "JRE ${ver}: ${name}"
+            curl -fsSL --retry 3 "$url" -o "/tmp/jre${ver}.zip"
+            echo "${sum}  /tmp/jre${ver}.zip" | sha256sum -c -
+            rm -rf "/tmp/jre${ver}u" "stage/IES-Craft/java${ver}"
+            mkdir -p "/tmp/jre${ver}u"
+            unzip -q "/tmp/jre${ver}.zip" -d "/tmp/jre${ver}u"
+            top=$(find "/tmp/jre${ver}u" -mindepth 1 -maxdepth 1 -type d | head -n 1)
+            cp -a "$top" "stage/IES-Craft/java${ver}"
+            test -f "stage/IES-Craft/java${ver}/bin/java.exe"
+            echo "JRE${ver}_NAME=${name}" >> "$GITHUB_ENV"
+          }
+          install_jre 17
+          install_jre 25
+          ls -lh stage/IES-Craft/java17/bin/java.exe stage/IES-Craft/java25/bin/java.exe
 
       - uses: actions/setup-java@v4
         with:
@@ -84,18 +112,20 @@ jobs:
           cd stage && zip -qr ../IES-Craft-Windows-completo.zip IES-Craft
           cd ..
           SHA=$(sha256sum IES-Craft-Windows-completo.zip | awk '{print $1}')
+          JRE_NOTES="(${JRE17_NAME:-JRE 17 de Temurin} / ${JRE25_NAME:-JRE 25 de Temurin})"
           {
-            echo '# IES Craft para Windows — paquete completo (Node incluido)'
+            echo '# IES Craft para Windows — paquete completo (Node y Java incluidos)'
             echo ''
             echo 'Descarga `IES-Craft-Windows-completo.zip`, descomprime, entra en la carpeta `IES-Craft` y haz doble clic en `INICIAR-WINDOWS.bat`.'
             echo ''
             echo 'No hay que instalar Node.js: este ZIP trae Node.js 22.14.0 portable (carpeta `node\`, con su licencia) y las dependencias del portal ya instaladas (`node_modules\`). Los lanzadores detectan esa carpeta automaticamente.'
+            echo 'Tampoco hay que instalar Java: trae JRE 17 y 25 portables de Eclipse Temurin (Windows x64) en las carpetas `java17\` (para Supervivencia y el perfil 1.8.8) y `java25\` (para el Paper 26.2), con el SHA-256 de cada ZIP verificado contra la API de Adoptium' "$JRE_NOTES" 'Los lanzadores los usan automaticamente si existen; si defines IES_CRAFT_JAVA en la ventana, manda esa ruta.'
             echo ''
             echo 'Para detener el portal: Ctrl+C en su ventana.'
             echo ''
-            echo 'La 26.2 tambien viene preinstalada: cliente zeus listo en el portal (pestana 26.2) y servidor Paper 26.2 en `server262\` con su puente `bridge262\` (sin dependencias: solo Node). Para arrancar ese servidor hacen falta Java 25 (variable IES_CRAFT_JAVA en esa ventana) y aceptar su EULA la primera vez (Paper crea eula.txt: pon eula=true y vuelve a arrancar). El paquete tambien trae el plugin NombreVisible ya compilado en `server262\plugins\`: la primera vez te pregunta en el chat que nombre quieres mostrar a todos y sale en el chat, la lista Tab, sobre tu cabeza y al entrar/salir (cambialo con /nombre <texto>). Deja el puente abierto con `bridge262\start-bridge.bat`; en el juego, los jugadores anaden el servidor ws://IP-DE-ESTE-PC:8081. Si solo quieres jugar en individual o en Mundo compartido, no necesitas arrancar nada de esto.'
+            echo 'La 26.2 tambien viene preinstalada: cliente zeus listo en el portal (pestana 26.2) y servidor Paper 26.2 en `server262\` con su puente `bridge262\` (sin dependencias: solo Node). Para arrancar ese servidor se usa el Java 25 portable incluido (carpeta `java25\`); si defines IES_CRAFT_JAVA en la ventana, manda tu ruta. Y hay que aceptar su EULA la primera vez (Paper crea eula.txt: pon eula=true y vuelve a arrancar). El paquete tambien trae el plugin NombreVisible ya compilado en `server262\plugins\`: la primera vez te pregunta en el chat que nombre quieres mostrar a todos y sale en el chat, la lista Tab, sobre tu cabeza y al entrar/salir (cambialo con /nombre <texto>). Deja el puente abierto con `bridge262\start-bridge.bat`; en el juego, los jugadores anaden el servidor ws://IP-DE-ESTE-PC:8081. Si solo quieres jugar en individual o en Mundo compartido, no necesitas arrancar nada de esto.'
             echo ''
-            echo 'Tambien trae el servidor Supervivencia (Paper 1.12.2) ya instalado en `network\instances\paper1122\supervivencia`, con sus plugins (EaglerXServer, Via, AuthMe, EssentialsX, SkinsRestorer, Multiverse-Core, Vault, LuckPerms y WorldEdit) y hashes verificados: no hay que descargarlo en CMD. Los mundos extra se crean con Multiverse (/mv create NOMBRE normal). Falta solo Java 17 o superior en el PC y, la primera vez, leer y aceptar la EULA al arrancar (opcion 5 de `SERVIDORES-WINDOWS.bat` o el `start.bat` de esa carpeta); la EULA viene en false a proposito. La whitelist viene DESACTIVADA: en la consola del servidor, `whitelist add NOMBRE` y despues `whitelist on` para activarla (`whitelist off` la quita); `op NOMBRE` da la administracion. Para salir, `stop`.'
+            echo 'Tambien trae el servidor Supervivencia (Paper 1.12.2) ya instalado en `network\instances\paper1122\supervivencia`, con sus plugins (EaglerXServer, Via, AuthMe, EssentialsX, SkinsRestorer, Multiverse-Core, Vault, LuckPerms y WorldEdit) y hashes verificados: no hay que descargarlo en CMD. Los mundos extra se crean con Multiverse (/mv create NOMBRE normal). El Java 17 portable viene incluido (carpeta `java17\`) y se detecta solo; falta solo, la primera vez, leer y aceptar la EULA al arrancar (opcion 5 de `SERVIDORES-WINDOWS.bat` o el `start.bat` de esa carpeta); la EULA viene en false a proposito. La whitelist viene DESACTIVADA: en la consola del servidor, `whitelist add NOMBRE` y despues `whitelist on` para activarla (`whitelist off` la quita); `op NOMBRE` da la administracion. Para salir, `stop`.'
             echo ''
             echo "Todas las versiones del selector vienen preinstaladas en el paquete (public\\client\\<version>\\index.html): 1.8.8, quenq-server, 26.2 zeus, 1.5.2, 1.12.2 JS y WASM-GC, 1.8.8 WASM-GC. Las pestanas salen activas sin descargar nada en el PC."
             echo "SHA-256 del ZIP: $SHA"
@@ -105,6 +135,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.tag || github.ref_name }}
-          name: IES Craft Windows completo (Node incluido)
+          name: IES Craft Windows completo (Node y Java incluidos)
           body_path: /tmp/release-body.md
           files: IES-Craft-Windows-completo.zip

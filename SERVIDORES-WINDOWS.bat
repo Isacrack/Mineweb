@@ -136,10 +136,11 @@ if not exist "server262\server.jar" (
   pause
   goto menu
 )
+if not defined IES_CRAFT_JAVA if exist "%CD%\java25\bin\java.exe" set "IES_CRAFT_JAVA=%CD%\java25\bin\java.exe"
 if not defined IES_CRAFT_JAVA (
   for /d %%D in ("C:\Program Files\Eclipse Adoptium\jdk-25*-hotspot") do if exist "%%D\bin\java.exe" set "IES_CRAFT_JAVA=%%D\bin\java.exe"
 )
-echo Iniciando Paper 26.2 en su propia ventana. Necesita Java 25: si tu java no lo es, define IES_CRAFT_JAVA en esta ventana antes de ejecutar este menu.
+echo Iniciando Paper 26.2 en su propia ventana. Java 25: se usa el portable de la carpeta java25 si esta presente; si no, tu JDK 25 (IES_CRAFT_JAVA).
 echo En el juego, pestana 26.2, se anade como ws://IP-del-PC:8081 cuando el puente este abierto (opcion 14).
 start "IES Craft - Paper 26.2" /D "%CD%\server262" cmd /k start.bat
 pause
