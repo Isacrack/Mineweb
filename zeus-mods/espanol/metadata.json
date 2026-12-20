@@ -1,0 +1,11 @@
+{
+  "id": "espanol",
+  "name": "Espanol (pack de idioma)",
+  "version": "1.0.0",
+  "description": "Idioma Espanol (Espana) para la 26.2: archivos es_es de minecraft, eagler e iris cargados como resource pack. El zeus oficial solo trae en_us y zh_cn.",
+  "authors": ["Quenq-server"],
+  "icon": "icon.png",
+  "main": "main.lua",
+  "api": 1,
+  "minecraft": ["26.*"]
+}
