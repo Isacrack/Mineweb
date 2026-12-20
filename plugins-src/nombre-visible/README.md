@@ -11,6 +11,16 @@ Ese nombre se guarda (por UUID, en `plugins/NombreVisible/nombres.yml`) y sale:
 - **sobre tu cabeza**, delante de tu nombre de usuario (un servidor de Minecraft no puede cambiar el nombre de la cuenta: por eso se ve «TuNombre Usuario»),
 - en los mensajes de entrada, salida y muerte.
 
+## Usuarios Guest_...
+
+Si tu cliente entra con un perfil automático `Guest_…`, ese nombre **ya no sale** en ningún sitio visible (con `ocultar-usuarios-guest: true`, por defecto en `config.yml`):
+
+- en el chat, la lista Tab y los mensajes de entrada, salida y muerte se te muestra como **Jugador** hasta que eliges nombre;
+- sobre tu cabeza no se dibuja la etiqueta automática `Guest_…` (queda oculta a propósito);
+- en cuanto respondes a la pregunta al entrar o usas `/nombre <texto>`, tu **nombre elegido** se ve en el chat, la lista Tab y los mensajes, y sobre la cabeza sigue sin salir el `Guest_…`.
+
+Un servidor no puede renombrar la cuenta/perfil del cliente, pero sí puede dejar de mostrar ese nombre automático en todo lo que controla el servidor.
+
 ## Comandos
 
 | Comando | Qué hace |

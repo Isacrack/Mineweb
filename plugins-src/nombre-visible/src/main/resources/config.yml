@@ -4,5 +4,12 @@
 # pregunta por el chat que nombre quieres mostrar a todos.
 pedir-al-entrar: true
 
+# Usuarios Guest_... (perfiles automaticos del cliente): si es true, ese
+# nombre automatico NO sale en el chat, la lista Tab, los mensajes de
+# entrada/salida/muerte ni sobre la cabeza (la etiqueta se oculta). Se le
+# muestra como "Jugador" hasta que elige nombre con /nombre; a partir de
+# ahi se ve su nombre elegido en chat, Tab y mensajes.
+ocultar-usuarios-guest: true
+
 # Longitud maxima del nombre visible (caracteres, entre 3 y 24).
 longitud-maxima: 20

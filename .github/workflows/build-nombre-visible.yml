@@ -20,6 +20,9 @@ permissions:
 
 jobs:
   compilar:
+    # write solo para poder publicar el jar en el repo en cada build (paso final).
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -59,3 +62,24 @@ jobs:
         with:
           name: NombreVisible
           path: plugins-src/nombre-visible/target/nombre-visible-1.0.0.jar
+
+      - name: Publicar el jar en el repo
+        run: |
+          cp plugins-src/nombre-visible/target/nombre-visible-1.0.0.jar plugins-src/nombre-visible/NombreVisible.jar
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add plugins-src/nombre-visible/NombreVisible.jar
+          if git diff --cached --quiet; then
+            echo "El jar publicado ya estaba actualizado."
+            exit 0
+          fi
+          git commit -m "Jar NombreVisible (build de CI)"
+          for intento in 1 2 3 4; do
+            if git push origin HEAD:main; then exit 0; fi
+            echo "La rama main se movio; reintentando sobre el nuevo main..."
+            git fetch origin main
+            git rebase origin/main
+            sleep 5
+          done
+          echo "::error::No se pudo publicar el jar tras reintentos"
+          exit 1
