@@ -38,6 +38,35 @@ El código usa solo funciones documentadas de la API de Zeus
 `textField/canvas/button/label`, `files.open`, `textures.fromData/release`,
 `camera.project` y `hud.add`. No comprueba red ni carga nada externo.
 
+## `espanol.zip` — Español (pack de idioma)
+
+Paquete Zeus con el idioma **Español (España)** para la 26.2: el cliente zeus
+oficial solo trae inglés (en_us) y chino (zh_cn), así que sin este pack el
+español ni siquiera aparece en la lista. Los archivos van en
+`assets/minecraft/lang/es_es.json` (el `es_es.json` de Mojang, tal cual),
+`assets/eagler/lang/es_es.json` e `assets/iris/lang/es_es.json` (traducción
+completa de los textos propios de eagler e iris); Zeus los carga como un
+resource pack. La carpeta `espanol/` es el contenido fuente del zip y
+`espanol.ZEUS1.txt` es el mismo paquete en formato para pegar.
+
+Instalar:
+
+1. En la pestaña **26.2** de `/play`, menú principal del juego → **Mods** →
+   **Import mod** → elige `zeus-mods/espanol.zip`. (Alternativa: pega el
+   contenido de `zeus-mods/espanol.ZEUS1.txt` en **Import pasted text**.)
+2. Actívalo y **recarga la página** (F5): los archivos de idioma se cargan al
+   arrancar el juego, igual que los bloques del mod de TNT.
+3. En **Options → Language** elige **Español (España)**. Queda guardado.
+
+Si no aparece «Español (España)», recarga la página con el mod activado (sin
+recargar, el pack de idioma no se ha aplicado) y comprueba en
+**Mods → Español → Log** que cargó sin error (imprime «Mod Español cargado»).
+El comando `/espanol` en el chat repite estas instrucciones. Ten en cuenta
+que las claves muy nuevas de la 26.2 que no estén en el `es_es` de Mojang se
+verán en inglés (respaldo automático del juego). En la build de la 26.2 de
+este repo el español ya va integrado en el cliente, así que ahí el mod es
+redundante pero inofensivo; es útil en clientes zeus oficiales sin modificar.
+
 ## `tnt_texturas.zip` — TNT con texturas propias
 
 Paquete Zeus completo (`metadata.json` + `main.lua` + `icon.png` +
