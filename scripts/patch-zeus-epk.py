@@ -28,6 +28,7 @@ del juego acepta. Las claves ausentes caen a en_us, como en el juego real.
 eagler.json e iris.json son traducciones completas de sus en_us.
 """
 import base64
+import json
 import re
 import struct
 import sys
@@ -88,6 +89,7 @@ def parsear_epk(data: bytes):
     comp = chr(u8())
 
     ficheros = []  # (ruta, contenido)
+    spans = {}  # ruta -> (inicio, fin) del contenido en data
     heads = 0
     while True:
         tag = data[off:off + 4]
@@ -103,7 +105,9 @@ def parsear_epk(data: bytes):
             ruta = take(u8()).decode("utf-8")
             tam = u32()
             crc = u32()
+            ini = off
             contenido = take(tam - 5)
+            spans[ruta] = (ini, off)
             if take(2) != b":>":
                 raise ValueError(f"FILE {ruta} sin cierre ':>'")
             if zlib.crc32(contenido) & 0xFFFFFFFF != crc:
@@ -123,6 +127,7 @@ def parsear_epk(data: bytes):
         "version": version, "nombre": nombre, "comentario": comentario,
         "timestamp": timestamp, "count": count, "count_off": count_off,
         "comp": comp, "heads": heads, "ficheros": ficheros, "end_off": end_off,
+        "spans": spans,
     }
 
 
@@ -153,23 +158,49 @@ def main():
     if epk["comp"] != "0":
         sys.exit(f"EPK con compresion '{epk['comp']}': este script solo "
                  f"soporta EPK sin compresion interna (comp='0').")
-    presentes = {ruta for ruta, _ in epk["ficheros"]}
+    # 1) Registrar es_es en el indice de idiomas de pack.mcmeta: la lista de
+    #    Options -> Language sale de esa seccion "language", no del escaneo
+    #    de ficheros; sin la entrada, los es_es.json no aparecen en el juego.
+    data_trabajo = data
+    epk_trabajo = epk
+    meta_txt = dict(epk["ficheros"]).get("pack.mcmeta")
+    if meta_txt is None:
+        sys.exit("pack.mcmeta no encontrado en el EPK; abortando.")
+    meta = json.loads(meta_txt.decode("utf-8"))
+    if "es_es" not in meta.get("language", {}):
+        meta.setdefault("language", {})["es_es"] = {
+            "name": "Español", "region": "España", "bidirectional": False}
+        nuevo_meta = json.dumps(
+            meta, ensure_ascii=False, separators=(',', ':')).encode("utf-8")
+        ini, fin = epk["spans"]["pack.mcmeta"]
+        crc = zlib.crc32(nuevo_meta) & 0xFFFFFFFF
+        data_trabajo = bytearray(data[:ini] + nuevo_meta + data[fin:])
+        struct.pack_into(">I", data_trabajo, ini - 8, len(nuevo_meta) + 5)
+        struct.pack_into(">I", data_trabajo, ini - 4, crc)
+        data_trabajo = bytes(data_trabajo)
+        epk_trabajo = parsear_epk(data_trabajo)
+        print(f"pack.mcmeta: es_es registrado ({len(nuevo_meta)} bytes)")
+    else:
+        print("pack.mcmeta: es_es ya estaba registrado")
+
+    presentes = {ruta for ruta, _ in epk_trabajo["ficheros"]}
     por_anadir = []
     for origen, destino in ENTRADAS:
         if destino in presentes:
             print(f"ya presente, se omite: {destino}")
         else:
             por_anadir.append((destino, (LANG_ES / origen).read_bytes()))
-    if not por_anadir:
+    if not por_anadir and data_trabajo == data:
         print("es_es ya estaba en el EPK; sin cambios.")
         return
     for destino, contenido in por_anadir:
         print(f"añadiendo {destino} ({len(contenido)} bytes)")
 
     registros = b"".join(registro_file(r, c) for r, c in por_anadir)
-    nuevo_count = epk["count"] + len(por_anadir)
-    data2 = bytearray(data[:epk["end_off"]] + registros + data[epk["end_off"]:])
-    data2[epk["count_off"]:epk["count_off"] + 4] = struct.pack(">I", nuevo_count)
+    nuevo_count = epk_trabajo["count"] + len(por_anadir)
+    data2 = bytearray(data_trabajo[:epk_trabajo["end_off"]] + registros
+                      + data_trabajo[epk_trabajo["end_off"]:])
+    data2[epk_trabajo["count_off"]:epk_trabajo["count_off"] + 4] = struct.pack(">I", nuevo_count)
     data2 = bytes(data2)
 
     t0 = time.time()
@@ -197,6 +228,9 @@ def main():
     epk3 = parsear_epk(data3)
     if epk3["count"] != nuevo_count:
         sys.exit("VERIFICACION FALLO: conteo de la cabecera incorrecto")
+    meta3 = json.loads(dict(epk3["ficheros"])["pack.mcmeta"].decode("utf-8"))
+    if meta3.get("language", {}).get("es_es", {}).get("name") != "Español":
+        sys.exit("VERIFICACION FALLO: es_es no registrado en pack.mcmeta")
     por_ruta = dict(epk3["ficheros"])
     for destino, contenido in por_anadir:
         if por_ruta.get(destino) != contenido:

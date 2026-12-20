@@ -12,6 +12,11 @@ test('el paquete espanol trae el idioma es_es completo para zeus', () => {
   assert.equal(meta.main, 'main.lua');
   const lua = zip.readAsText('main.lua');
   assert.ok(lua.includes('commands.register("espanol"'));
+  const packMeta = JSON.parse(zip.readAsText('pack.mcmeta'));
+  assert.equal(packMeta.language.es_es.name, 'Español');
+  assert.equal(packMeta.language.es_es.region, 'España');
+  assert.ok(packMeta.language.en_us);
+  assert.ok(packMeta.language.zh_cn);
   const minecraft = zip.readAsText('assets/minecraft/lang/es_es.json');
   assert.ok(minecraft.includes('"language.name": "Español"'));
   assert.ok(minecraft.includes('"language.region": "España"'));
