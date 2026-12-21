@@ -288,7 +288,12 @@ export function serializeForInlineScript(value) {
 //   defaultUsername de eaglercraftXOpts (si falta, genera un Guest_...) y ese
 //   es el nombre de perfil con el que el cliente entra al servidor. El script
 //   del head lo pide una vez (o llega por ?nombre=TuNombre), lo guarda en
-//   localStorage y lo pone en las opciones cuando el cliente las asigna.
+//   localStorage y lo expone como window.__iesCraftNombreZeus; el literal de
+//   opciones de este servidor lo lee como defaultUsername.
+// - El bootstrap del server-worker (servidor integrado en un Web Worker)
+//   lleva los tamanos de assets.epk escritos a fuego (comprimido y raw) y
+//   el worker aborta con "inline server asset size mismatch" si no coinciden
+//   con el payload reempaquetado: se corrigen desde data-size/data-raw-size.
 // - Tecla F4 = perspectiva: un <script> anadido traduce F4 a F5 (la tecla de
 //   perspectiva de Minecraft) con eventos sinteticos en canvas, documento y
 //   ventana; en pantallas tactiles sin teclado anade un boton "Persp.".
@@ -298,15 +303,32 @@ export function buildZeusHtml(template) {
   let html = String(template);
   // Idempotente: el HTML versionado en public/client/v262 ya lleva estos
   // cambios metidos en el archivo; al servirlo desde el portal no se duplican.
+  // El archivo versionado llevaba la v1 con "es_ES" (formato de la 1.8.8);
+  // la zeus busca el locale moderno en minuscula y si no, cae al ingles.
+  html = html.replace('lang: "es_ES"', 'lang: "es_es"');
   if (!html.includes('window.eaglercraftXOpts = { lang:')) {
     html = html.replace(
       'window.eaglercraftXOpts = {',
       'window.eaglercraftXOpts = { lang: "es_es",'
     );
-  } else {
-    // El archivo versionado llevaba la v1 con "es_ES" (formato de la 1.8.8);
-    // la zeus busca el locale moderno en minuscula y si no, cae al ingles.
-    html = html.replace('lang: "es_ES"', 'lang: "es_es"');
+  }
+  // Nombre elegido como defaultUsername: el script del head lo deja en
+  // window.__iesCraftNombreZeus antes de que el shell asigne sus opciones.
+  if (!html.includes('defaultUsername: window.__iesCraftNombreZeus')) {
+    html = html.replace(
+      'window.eaglercraftXOpts = { lang: "es_es",',
+      'window.eaglercraftXOpts = { lang: "es_es", defaultUsername: window.__iesCraftNombreZeus || undefined,'
+    );
+  }
+  // Tamanos de assets.epk en el bootstrap del server-worker: van escritos a
+  // fuego en el codigo del worker y deben coincidir con el payload
+  // reempaquetado (data-size = comprimido, data-raw-size = descomprimido).
+  const mAssets = html.match(/id="eag-inline-assets-br" data-size="(\d+)" data-raw-size="(\d+)"/);
+  if (mAssets) {
+    html = html.replace(/base64Bytes\(encoded, \d+, \\"asset\\"\)/,
+      'base64Bytes(encoded, ' + mAssets[1] + ', \\"asset\\")');
+    html = html.replace(/new Uint8Array\(\d+\)\)\.buffer/,
+      'new Uint8Array(' + mAssets[2] + ')).buffer');
   }
   html = html.replace(/\ballowBootMenu\s*:\s*false\b/, 'allowBootMenu: true');
   // El idioma hay que forzarlo en el <head>, antes de que arranque el cliente
@@ -369,17 +391,7 @@ export function buildZeusHtml(template) {
     '      } catch (e) {}',
     '    }',
     '    if (nombreElegido && /^[A-Za-z0-9_]{3,16}$/.test(nombreElegido)) {',
-    '      var optsCapturados = null;',
-    '      try {',
-    "        Object.defineProperty(window, 'eaglercraftXOpts', {",
-    '          configurable: true,',
-    '          get: function () { return optsCapturados; },',
-    '          set: function (valor) {',
-    '            optsCapturados = valor;',
-    "            try { if (valor && typeof valor === 'object') valor.defaultUsername = nombreElegido; } catch (e) {}",
-    '          }',
-    '        });',
-    '      } catch (e) {}',
+    "      try { window.__iesCraftNombreZeus = nombreElegido; } catch (e) {}",
     '    }',
     '  } catch (e) {}',
     '})();',

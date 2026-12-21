@@ -160,13 +160,20 @@ test('rechaza destinos HTTP, ids duplicados y rutas públicas incoherentes', () 
 test('la página zeus entra con tu nombre elegido (defaultUsername), no con Guest_...', () => {
   const html = buildZeusHtml('<html><head></head><body><script>window.eaglercraftXOpts = {};</script></body></html>');
   assert.ok(html.includes('iesCraftNombreZeus'));
-  assert.ok(html.includes('valor.defaultUsername = nombreElegido'));
+  assert.ok(html.includes('window.__iesCraftNombreZeus = nombreElegido'));
+  assert.ok(html.includes('defaultUsername: window.__iesCraftNombreZeus || undefined,'));
   assert.ok(html.includes('¿Cómo te llamas en el juego?'));
   assert.ok(html.includes("get('nombre')"));
-  assert.ok(html.includes("Object.defineProperty(window, 'eaglercraftXOpts'"));
   assert.equal(buildZeusHtml(html), html);
   // El archivo versionado (el que publica GitHub Pages) lleva el mismo bloque.
   const versionado = fs.readFileSync(path.join(ROOT, 'public', 'client', 'v262', 'index.html'), 'utf8');
   assert.ok(versionado.includes('iesCraftNombreZeus'));
-  assert.ok(versionado.includes('valor.defaultUsername = nombreElegido'));
+  assert.ok(versionado.includes('window.__iesCraftNombreZeus = nombreElegido'));
+  assert.ok(versionado.includes('defaultUsername: window.__iesCraftNombreZeus || undefined,'));
+  // Bootstrap del server-worker: tamaños de assets.epk corregidos a los del
+  // payload reempaquetado (si no: "inline server asset size mismatch").
+  assert.ok(versionado.includes('base64Bytes(encoded, 6049456, \\"asset\\")'));
+  assert.ok(versionado.includes('new Uint8Array(15927069)).buffer'));
+  assert.equal(versionado.includes('base64Bytes(encoded, 5987706,'), false);
+  assert.equal(versionado.includes('new Uint8Array(15589048)'), false);
 });
