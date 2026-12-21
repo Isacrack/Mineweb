@@ -53,3 +53,39 @@ export function guardarSkinEnCarpeta({ nombreUsuario, pngBase64, carpetaSkins } 
   fs.writeFileSync(path.join(carpetaSkins, archivo), buf);
   return { ok: true, status: 200, archivo, bytes: buf.length };
 }
+
+/**
+ * Declaración de skin por URL ("como el nombre, al principio"): el jugador
+ * pega al entrar la URL directa de su PNG y el puente 26.2 la guarda en
+ * skins-enlace.json para inyectarla en los perfiles sin plugin de servidor.
+ * URL vacía = quitar la declaración. Archivo: { nombreMinuscula: urlPng }.
+ */
+export function guardarEnlaceSkin({ nombreUsuario, url, archivoEnlaces } = {}) {
+  const nombre = String(nombreUsuario ?? '').trim();
+  if (!NOMBRE_RE.test(nombre)) {
+    return { ok: false, status: 400, error: 'Escribe tu nombre de usuario del juego (3-16 letras, números o _).' };
+  }
+  if (/^guest_/i.test(nombre)) {
+    return { ok: false, status: 400, error: 'Los perfiles Guest_... no guardan skin: entra con tu nombre real.' };
+  }
+  const limpia = String(url ?? '').trim();
+  let enlaces = {};
+  try {
+    const leido = JSON.parse(fs.readFileSync(archivoEnlaces, 'utf8'));
+    if (leido && typeof leido === 'object' && !Array.isArray(leido)) enlaces = leido;
+  } catch {
+    enlaces = {};
+  }
+  const clave = nombre.toLowerCase();
+  if (!limpia) {
+    delete enlaces[clave];
+  } else {
+    if (limpia.length > 300 || !/^https?:\/\//i.test(limpia)) {
+      return { ok: false, status: 400, error: 'La URL de la skin debe ser http(s) y corta (máximo 300 caracteres).' };
+    }
+    enlaces[clave] = limpia;
+  }
+  fs.mkdirSync(path.dirname(archivoEnlaces), { recursive: true });
+  fs.writeFileSync(archivoEnlaces, JSON.stringify(enlaces, null, 2) + '\n');
+  return { ok: true, status: 200, clave, url: limpia || null };
+}

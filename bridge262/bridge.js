@@ -1,9 +1,12 @@
 // Puente WebSocket <-> TCP para clientes Eaglercraft 26.2/26.3 (protocolo 776/777).
 // Código vendorizado de MadanaSnake/eaglercraft-bridgetcp (MIT, ver LICENSE en esta
-// carpeta), auditado al integrarlo. Única modificación local: POST /api/config exige
-// cliente loopback (igual que /api/client y /api/browse), para que en LAN nadie pueda
-// redirigir el puente a otro host:puerto. Se ejecuta en modo offline (sin --online):
-// no se incluye el addon online-mode.js del upstream.
+// carpeta), auditado al integrarlo. Modificaciones locales: (1) POST /api/config
+// exige cliente loopback (igual que /api/client y /api/browse), para que en LAN
+// nadie pueda redirigir el puente a otro host:puerto; (2) inyeccion de la skin
+// declarada por cada jugador (skins-enlace.json + playerinfo-skin.js) en los
+// paquetes Player Info Update, para que los demas la vean sin plugin de servidor.
+// Se ejecuta en modo offline (sin --online): no se incluye el addon
+// online-mode.js del upstream.
 const fs = require('fs');
 const http = require('http');
 const https = require('https');
@@ -14,6 +17,7 @@ const os = require('os');
 const path = require('path');
 const { EventEmitter } = require('events');
 const { execFileSync } = require('child_process');
+const { inyectarTexturasSkin, valorTexturasSkin } = require('./playerinfo-skin');
 
 // --- Minimal Zero-Dependency RFC 6455 WebSocket Server ---
 function createWebSocketServer(httpServer) {
@@ -347,6 +351,50 @@ function frameMcPacket(packetId, payload = Buffer.alloc(0), compressionThreshold
     }
   }
   return Buffer.concat([writeVarInt(raw.length), raw]);
+}
+
+// --- Skins declaradas por los jugadores, sin plugin de servidor ---
+// El portal escribe skins-enlace.json ({ nombreEnMinuscula: urlPng }) cuando
+// un jugador declara su skin al entrar (prompt como el del nombre). El
+// puente inyecta esa textura en los Player Info Update que reenvia a los
+// demas clientes (ver playerinfo-skin.js): ellos ven tu PNG sin plugin.
+const SKINS_ENLACE_FILE = process.env.SKINS_ENLACE_FILE || path.join(__dirname, 'skins-enlace.json');
+const jugadoresEnLinea = new Map(); // nombreEnMinuscula -> { nombre, uuidHex }
+let enlacesCache = { mtime: -1, revisado: 0, mapa: new Map() };
+function cargarEnlacesSkin() {
+  const ahora = Date.now();
+  if (ahora - enlacesCache.revisado < 1000) return enlacesCache.mapa;
+  enlacesCache.revisado = ahora;
+  try {
+    const st = fs.statSync(SKINS_ENLACE_FILE);
+    if (st.mtimeMs !== enlacesCache.mtime) {
+      const datos = JSON.parse(fs.readFileSync(SKINS_ENLACE_FILE, 'utf8'));
+      const mapa = new Map();
+      if (datos && typeof datos === 'object' && !Array.isArray(datos)) {
+        for (const [clave, url] of Object.entries(datos)) {
+          if (typeof url === 'string' && /^https?:\/\//i.test(url) && url.length <= 300) {
+            mapa.set(String(clave).toLowerCase(), url);
+          }
+        }
+      }
+      enlacesCache.mtime = st.mtimeMs;
+      enlacesCache.mapa = mapa;
+    }
+  } catch {
+    enlacesCache.mtime = -1;
+    enlacesCache.mapa = new Map();
+  }
+  return enlacesCache.mapa;
+}
+function skinsVisibles() {
+  const enlaces = cargarEnlacesSkin();
+  const visibles = new Map();
+  if (enlaces.size === 0) return visibles;
+  for (const [clave, jug] of jugadoresEnLinea) {
+    const url = enlaces.get(clave);
+    if (url) visibles.set(jug.uuidHex, { nombre: jug.nombre, valor: valorTexturasSkin(url) });
+  }
+  return visibles;
 }
 
 function offlineUuid(username) {
@@ -900,6 +948,7 @@ function handleConnection(ws, req) {
   let decryptor = null;
 
   const cleanup = () => {
+    if (username) jugadoresEnLinea.delete(String(username).toLowerCase());
     if (tcpSocket && !tcpSocket.destroyed) tcpSocket.destroy();
     if (ws.readyState === ws.OPEN) ws.close();
   };
@@ -1021,7 +1070,7 @@ function handleConnection(ws, req) {
           }
         } else if (state === 'PLAY') {
           if (ws.readyState === ws.OPEN) {
-            ws.send(packetData);
+            ws.send(inyectarTexturasSkin(packetData, skinsVisibles(), PROTOCOL_VERSION));
           }
         }
       }
@@ -1094,6 +1143,7 @@ function handleConnection(ws, req) {
         const nameBuf = Buffer.from(parsedName, 'utf8');
         const allowPkt = Buffer.concat([Buffer.from([0x05, nameBuf.length]), nameBuf, uuid]);
         ws.send(allowPkt);
+        jugadoresEnLinea.set(parsedName.toLowerCase(), { nombre: parsedName, uuidHex: uuid.toString('hex') });
 
         state = 'MC_LOGIN';
         connectToJavaServer(parsedName);
