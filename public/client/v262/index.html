@@ -98,7 +98,7 @@
     var enlaceGuardado = '';
     try { enlaceGuardado = localStorage.getItem('iesCraftSkinEnlace') || ''; } catch (e) {}
     var enlaceElegido = String(enlaceGuardado || '').trim();
-    if (window.__iesCraftNombreZeus && window.fetch) {
+    if (window.__iesCraftNombreZeus && window.fetch && window.location.hostname.slice(-10) !== '.github.io') {
       window.fetch('/api/skins/enlace', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nombre: window.__iesCraftNombreZeus, url: enlaceElegido }) }).catch(function () {});
     }
   } catch (e) {}
@@ -2289,7 +2289,7 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
   if (window.__iesCraftPacksV3) return;
   window.__iesCraftPacksV3 = true;
 
-  var DB_PACKS = 'resourcePacks';
+  var PREFIJO_DB = '_net_lax1dude_eaglercraft_v1_8_internal_PlatformFilesystem_1_8_8_';
 
   function peticion(req) {
     return new Promise(function (resolve, reject) {
@@ -2378,20 +2378,19 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
           if (raices.indexOf(root) < 0) raices.push(root);
         }
       }
-      if (raices.indexOf('resourcepacks/') >= 0) return ['resourcepacks/'];
-      if (raices.indexOf('/resourcepacks/') >= 0) return ['/resourcepacks/'];
+      if (raices.indexOf('resourcepacks/') >= 0) return { roots: ['resourcepacks/'], precedente: true };
+      if (raices.indexOf('/resourcepacks/') >= 0) return { roots: ['/resourcepacks/'], precedente: true };
       if (raices.length) {
         raices.sort(function (a, b) { return a.length - b.length; });
-        return [raices[0]];
+        return { roots: [raices[0]], precedente: true };
       }
       for (var j = 0; j < rutas.length; j++) {
-        if (rutas[j].indexOf('resourcepacks/') === 0) return ['resourcepacks/'];
-        if (rutas[j].indexOf('/resourcepacks/') === 0) return ['/resourcepacks/'];
+        if (rutas[j].indexOf('resourcepacks/') === 0) return { roots: ['resourcepacks/'], precedente: false };
+        if (rutas[j].indexOf('/resourcepacks/') === 0) return { roots: ['/resourcepacks/'], precedente: false };
       }
-      return ['resourcepacks/', '/resourcepacks/', ''];
+      return { roots: ['resourcepacks/', '/resourcepacks/', ''], precedente: false };
     });
   }
-
   function reemplazarCarpeta(db, info, claves, root, carpeta, archivos, raizPack) {
     var prefijo = root + carpeta;
     var tx = db.transaction('filesystem', 'readwrite');
@@ -2506,7 +2505,7 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     return JSON.stringify(obj);
   }
 
-  function intentarActivar(carpeta) {
+  function intentarActivar(carpeta, nombres) {
     var ids = ['file/' + carpeta];
     var hecho = false;
     function enDB(nombre, existentes) {
@@ -2545,28 +2544,75 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
         return cadena.then(function (r) { try { db.close(); } catch (e) {} return r; });
       }).catch(function () { return false; });
     }
-    var promExistentes = Promise.resolve(null);
+    var lista = candidatos('worlds', nombres);
+    candidatos('resourcePacks', nombres).forEach(function (n) { if (lista.indexOf(n) < 0) lista.push(n); });
+    var existentes = nombres ? nombres.map(function (n) { return { name: n }; }) : null;
+    var cadena = Promise.resolve(false);
+    lista.forEach(function (nombre) {
+      cadena = cadena.then(function (ya) {
+        return enDB(nombre, existentes).then(function (r) { return ya || r; });
+      });
+    });
+    return cadena.then(function (r) {
+      hecho = !!r;
+      try {
+        for (var k = 0; k < localStorage.length; k++) {
+          var clave = localStorage.key(k);
+          var valor = clave ? localStorage.getItem(clave) : null;
+          if (valor && valor.indexOf('resourcePacks') >= 0) {
+            var nuevo2 = activarEnJson(valor, ids);
+            if (nuevo2 !== null && nuevo2 !== valor) { localStorage.setItem(clave, nuevo2); hecho = true; }
+          }
+        }
+      } catch (e) {}
+      return hecho;
+    });
+  }
+  function nombresBases() {
+    var prom = Promise.resolve(null);
     try {
-      if (typeof indexedDB !== 'undefined' && indexedDB.databases) promExistentes = indexedDB.databases().catch(function () { return null; });
+      if (typeof indexedDB !== 'undefined' && indexedDB.databases) {
+        prom = indexedDB.databases().catch(function () { return null; });
+      }
     } catch (e) {}
-    return promExistentes.then(function (existentes) {
-      return enDB(DB_PACKS, existentes).then(function (r1) {
-        return enDB('worlds', existentes).then(function (r2) {
-          hecho = !!(r1 || r2);
-          try {
-            for (var k = 0; k < localStorage.length; k++) {
-              var clave = localStorage.key(k);
-              var valor = clave ? localStorage.getItem(clave) : null;
-              if (valor && valor.indexOf('resourcePacks') >= 0) {
-                var nuevo2 = activarEnJson(valor, ids);
-                if (nuevo2 !== null && nuevo2 !== valor) { localStorage.setItem(clave, nuevo2); hecho = true; }
-              }
-            }
-          } catch (e) {}
-          return hecho;
+    return prom.then(function (lista) {
+      return lista ? lista.map(function (d) { return d && d.name; }).filter(Boolean) : null;
+    });
+  }
+
+  // El juego monta las bases como PREFIJO_DB + sufijo de las opciones
+  // (..._1_8_8_worlds, ..._1_8_8_resourcePacks), no con el nombre literal.
+  function candidatos(sufijo, nombres) {
+    var out = [];
+    var real = PREFIJO_DB + sufijo;
+    if (!nombres || nombres.indexOf(real) >= 0) out.push(real);
+    if (nombres) {
+      nombres.forEach(function (n) {
+        if (n.indexOf(sufijo) >= 0 && out.indexOf(n) < 0) out.push(n);
+      });
+    }
+    if (out.indexOf(sufijo) < 0) out.push(sufijo);
+    return out;
+  }
+
+  function abrirSiExiste(nombre, nombres) {
+    if (nombres && nombres.indexOf(nombre) < 0) return Promise.resolve(null);
+    return abrirDB(nombre, false).then(function (db) {
+      if (!db.objectStoreNames.contains('filesystem')) { try { db.close(); } catch (e) {} return null; }
+      return db;
+    }).catch(function () { return null; });
+  }
+
+  function instalarEnBase(db, info, roots, carpeta, archivos, raizPack) {
+    var cadena = Promise.resolve();
+    roots.forEach(function (root) {
+      cadena = cadena.then(function () {
+        return leerRutas(db, info).then(function (claves) {
+          return reemplazarCarpeta(db, info, claves, root, carpeta, archivos, raizPack);
         });
       });
     });
+    return cadena;
   }
 
   function instalarDesdeBytes(buf, nombreArchivo) {
@@ -2584,30 +2630,73 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
         throw new Error('Ese ZIP no es un texture pack válido: falta pack.mcmeta en su raíz.');
       }
       var carpeta = carpetaSegura(nombreArchivo);
-      var roots = null;
-      return abrirDB(DB_PACKS, true).then(function (db) {
-        var info = infoTienda(db);
-        return detectarRoots(db, info).then(function (det) {
-          roots = det;
-          var cadena = Promise.resolve();
-          det.forEach(function (root) {
-            cadena = cadena.then(function () {
-              return leerRutas(db, info).then(function (claves) {
-                return reemplazarCarpeta(db, info, claves, root, carpeta, archivos, raizPack);
+      return nombresBases().then(function (nombres) {
+        var candPacks = candidatos('resourcePacks', nombres);
+        var candWorlds = candidatos('worlds', nombres);
+        var conPrecedente = [];
+        var escaneo = Promise.resolve();
+        candPacks.concat(candWorlds).forEach(function (nombre) {
+          escaneo = escaneo.then(function () {
+            return abrirSiExiste(nombre, nombres).then(function (db) {
+              if (!db) return null;
+              var info = infoTienda(db);
+              return detectarRoots(db, info).then(function (det) {
+                if (det.precedente) conPrecedente.push({ nombre: nombre, db: db, info: info, roots: det.roots });
+                else { try { db.close(); } catch (e) {} }
+                return null;
               });
             });
           });
-          return cadena.then(function () {
-            try { db.close(); } catch (e) {}
-            return intentarActivar(carpeta).catch(function () { return false; });
+        });
+        return escaneo.then(function () {
+          var bases = [];
+          var prom;
+          if (conPrecedente.length) {
+            prom = Promise.resolve();
+            conPrecedente.forEach(function (b) {
+              prom = prom.then(function () {
+                return instalarEnBase(b.db, b.info, b.roots, carpeta, archivos, raizPack).then(function () {
+                  bases.push({ db: b.nombre, roots: b.roots });
+                });
+              });
+            });
+            prom = prom.then(function () {
+              conPrecedente.forEach(function (b) { try { b.db.close(); } catch (e) {} });
+            });
+          } else {
+            var primario = candPacks[0];
+            var rootsDef = ['resourcepacks/', '/resourcepacks/', ''];
+            prom = abrirDB(primario, true).then(function (db) {
+              var info = infoTienda(db);
+              return instalarEnBase(db, info, rootsDef, carpeta, archivos, raizPack).then(function () {
+                bases.push({ db: primario, roots: rootsDef });
+                try { db.close(); } catch (e) {}
+                var worldExistente = null;
+                if (nombres) {
+                  for (var wi = 0; wi < candWorlds.length; wi++) {
+                    if (nombres.indexOf(candWorlds[wi]) >= 0) { worldExistente = candWorlds[wi]; break; }
+                  }
+                }
+                if (!worldExistente) return null;
+                return abrirSiExiste(worldExistente, nombres).then(function (db2) {
+                  if (!db2) return null;
+                  return instalarEnBase(db2, infoTienda(db2), ['resourcepacks/'], carpeta, archivos, raizPack).then(function () {
+                    bases.push({ db: worldExistente, roots: ['resourcepacks/'] });
+                    try { db2.close(); } catch (e) {}
+                  });
+                });
+              });
+            });
+          }
+          return prom.then(function () {
+            return intentarActivar(carpeta, nombres).catch(function () { return false; }).then(function (activado) {
+              return { carpeta: carpeta, roots: bases.length ? bases[0].roots : [], bases: bases, activado: !!activado, archivos: archivos.size };
+            });
           });
-        }).then(function (activado) {
-          return { carpeta: carpeta, roots: roots, activado: !!activado, archivos: archivos.size };
         });
       });
     });
   }
-
   window.__iesCraftInstalarPackDesdeBytes = instalarDesdeBytes;
 
   function tamTexto(bytes) {
