@@ -12,7 +12,17 @@ class FakeEl {
   constructor(tag) {
     this.tagName = String(tag).toUpperCase();
     this.childNodes = [];
-    this.style = {};
+    const style = {};
+    Object.defineProperty(style, 'cssText', {
+      set(v) {
+        String(v).split(';').forEach((d) => {
+          const i = d.indexOf(':');
+          if (i > 0) style[d.slice(0, i).trim()] = d.slice(i + 1).trim();
+        });
+      },
+      get() { return ''; },
+    });
+    this.style = style;
     this.listeners = {};
     this.textContent = '';
     this.value = '';
@@ -24,6 +34,7 @@ class FakeEl {
   get firstChild() { return this.childNodes[0] || null; }
   appendChild(c) { this.childNodes.push(c); c.parentNode = this; return c; }
   removeChild(c) { this.childNodes = this.childNodes.filter((x) => x !== c); return c; }
+  contains(otro) { let n = otro; while (n) { if (n === this) return true; n = n.parentNode; } return false; }
   addEventListener(t, f) { (this.listeners[t] = this.listeners[t] || []).push(f); }
   setAttribute(k, v) { this[k] = v; }
   getAttribute(k) { return this[k]; }
@@ -187,11 +198,14 @@ function bufferDe(buffer) {
 
 let instalar = null;
 let fakeIDB = null;
+let fakeDocGuardado = null;
+let panelEl = null;
+let ventanaHandlers = [];
 
 function cargarPanel() {
   const html = fs.readFileSync(path.join(ROOT, 'public/client/v262/index.html'), 'utf8');
   const bloques = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((x) => x[1]);
-  const panel = bloques.find((b) => b.includes('__iesCraftPacksV2'));
+  const panel = bloques.find((b) => b.includes('__iesCraftPacksV3'));
   assert.ok(panel, 'bloque del panel de packs en el cliente horneado');
   const fakeDoc = {
     readyState: 'complete',
@@ -199,7 +213,12 @@ function cargarPanel() {
     createElement: (t) => new FakeEl(t),
     getElementById: () => null,
     addEventListener: () => {},
+    salidasPointerLock: 0,
+    exitPointerLock() { this.salidasPointerLock++; },
   };
+  fakeDocGuardado = fakeDoc;
+  ventanaHandlers = [];
+  globalThis.addEventListener = (tipo, fn, cap) => { ventanaHandlers.push({ tipo, fn, cap: !!cap }); };
   const lsMap = new Map();
   fakeIDB = crearFakeIDB();
   globalThis.window = globalThis;
@@ -217,6 +236,20 @@ function cargarPanel() {
   assert.equal(typeof instalar, 'function', 'el panel expone el instalador');
   assert.ok(fakeDoc.body.childNodes.some((c) => c.id === 'iesCraftPacksBtn'), 'botón de packs creado');
   assert.ok(fakeDoc.body.childNodes.some((c) => c.id === 'iesCraftPacksPanel'), 'panel creado');
+  panelEl = fakeDoc.body.childNodes.find((c) => c.id === 'iesCraftPacksPanel');
+}
+
+function buscarPorTag(raiz, tag) {
+  if (!raiz) return null;
+  if (raiz.tagName === tag) return raiz;
+  for (const h of raiz.childNodes) { const r = buscarPorTag(h, tag); if (r) return r; }
+  return null;
+}
+function textosEn(raiz) {
+  const out = [];
+  const rec = (n) => { if (n.textContent) out.push(n.textContent); n.childNodes.forEach(rec); };
+  rec(raiz);
+  return out;
 }
 
 test('el panel instala solo un pack en la IndexedDB del juego y lo activa en options.txt', async () => {
@@ -255,4 +288,45 @@ test('el instalador rechaza ZIP sin pack.mcmeta y bytes que no son ZIP', async (
   const zipMalo = zipDesde([{ nombre: 'hola.txt', datos: Buffer.from('x') }]);
   await assert.rejects(instalar(bufferDe(zipMalo), 'malo.zip'), /pack\.mcmeta/);
   await assert.rejects(instalar(new ArrayBuffer(10), 'nada.zip'), /ZIP no válido/);
+});
+
+test('con el panel abierto las teclas no llegan al juego pero el texto sí entra en el buscador', () => {
+  const boton = fakeDocGuardado.body.childNodes.find((c) => c.id === 'iesCraftPacksBtn');
+  assert.equal(panelEl.style.display, 'none', 'el panel empieza cerrado');
+  boton.listeners.click[0]({ preventDefault() {} });
+  assert.equal(panelEl.style.display, 'block', 'el panel se abre');
+  assert.equal(fakeDocGuardado.salidasPointerLock, 1, 'al abrir se sale del pointer lock');
+
+  const input = buscarPorTag(panelEl, 'INPUT');
+  assert.ok(input, 'hay caja de búsqueda');
+  const despachar = (tipo, ev) => {
+    for (const h of ventanaHandlers.filter((x) => x.tipo === tipo && x.cap)) h.fn(ev);
+  };
+  const evLetra = {
+    target: input, key: 'a', parado: false, prevenido: false,
+    stopPropagation() { this.parado = true; },
+    stopImmediatePropagation() { this.parado = true; },
+    preventDefault() { this.prevenido = true; },
+  };
+  despachar('keydown', evLetra);
+  assert.equal(evLetra.parado, true, 'la tecla se corta antes de llegar al juego');
+  assert.equal(evLetra.prevenido, false, 'sin preventDefault: el carácter sí entra en el input');
+
+  const evEnter = {
+    target: input, key: 'Enter', parado: false, prevenido: false,
+    stopPropagation() { this.parado = true; },
+    stopImmediatePropagation() { this.parado = true; },
+    preventDefault() { this.prevenido = true; },
+  };
+  despachar('keydown', evEnter);
+  assert.ok(textosEn(panelEl).some((t) => t.includes('al menos 2 letras')), 'Enter en el buscador lanza la búsqueda (validación con la caja vacía)');
+
+  const evFuera = {
+    target: fakeDocGuardado.body, key: 'a', parado: false, prevenido: false,
+    stopPropagation() { this.parado = true; },
+    stopImmediatePropagation() { this.parado = true; },
+    preventDefault() { this.prevenido = true; },
+  };
+  despachar('keydown', evFuera);
+  assert.equal(evFuera.parado, false, 'fuera del panel las teclas siguen llegando al juego');
 });
