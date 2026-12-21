@@ -25,7 +25,7 @@ test('el workflow de Pages publica packs.html, la portada enlaza y el portal la 
 
 test('el juego lleva el panel de packs que instala solo en la IndexedDB del cliente', () => {
   const html = leer('public/client/v262/index.html');
-  assert.ok(html.includes('__iesCraftPacksV3'));
+  assert.ok(html.includes('__iesCraftPacksV4'));
   assert.ok(html.includes('__iesCraftInstalarPackDesdeBytes'));
   assert.ok(html.includes('Instalar solo'));
   assert.ok(html.includes('resourcePacks'));
