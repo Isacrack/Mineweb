@@ -292,7 +292,10 @@ export function serializeForInlineScript(value) {
 //   repite el ultimo, borrar el texto entra como invitado y cancelar usa el
 //   ultimo; el nombre valido elegido se guarda como ultimo para la proxima
 //   vez. Lo expone como window.__iesCraftNombreZeus; el literal de opciones
-//   de este servidor lo lee como defaultUsername.
+//   de este servidor lo pone como defaultUsername y como username. Ademas,
+//   al elegir nombre se limpia el Guest_... que pudiera quedar guardado en
+//   el localStorage del navegador (plano, JSON o Base64), porque ese nombre
+//   guardado tiene prioridad y hacia que "Setting user" siguiera en Guest_.
 // - El bootstrap del server-worker (servidor integrado en un Web Worker)
 //   lleva los tamanos de assets.epk escritos a fuego (comprimido y raw) y
 //   el worker aborta con "inline server asset size mismatch" si no coinciden
@@ -321,6 +324,14 @@ export function buildZeusHtml(template) {
     html = html.replace(
       'window.eaglercraftXOpts = { lang: "es_es",',
       'window.eaglercraftXOpts = { lang: "es_es", defaultUsername: window.__iesCraftNombreZeus || undefined,'
+    );
+  }
+  // El nucleo tambien busca la clave generica "username" en las opciones
+  // (constante junto a "[^A-Za-z0-9]" y "Guest_" en el WASM): mismo nombre.
+  if (!html.includes('username: window.__iesCraftNombreZeus')) {
+    html = html.replace(
+      'defaultUsername: window.__iesCraftNombreZeus || undefined,',
+      'defaultUsername: window.__iesCraftNombreZeus || undefined, username: window.__iesCraftNombreZeus || undefined,'
     );
   }
   // Tamanos de assets.epk en el bootstrap del server-worker: van escritos a
@@ -397,6 +408,24 @@ export function buildZeusHtml(template) {
     '    if (nombreElegido) {',
     "      try { localStorage.setItem('iesCraftNombreZeus', nombreElegido); } catch (e) {}",
     "      try { window.__iesCraftNombreZeus = nombreElegido; } catch (e) {}",
+    '      try {',
+    '        for (var si = localStorage.length - 1; si >= 0; --si) {',
+    '          var claveS = localStorage.key(si);',
+    "          if (!claveS || claveS === 'iesCraftNombreZeus') continue;",
+    '          var valorS = localStorage.getItem(claveS);',
+    '          if (!valorS || valorS.length > 8192) continue;',
+    '          if (/Guest_\\d+/.test(valorS)) {',
+    "            try { localStorage.setItem(claveS, valorS.replace(/Guest_\\d+/, nombreElegido)); } catch (e) {}",
+    '            continue;',
+    '          }',
+    '          try {',
+    '            var decS = atob(valorS);',
+    "            if (/^[\\x20-\\x7e\\t\\r\\n]*$/.test(decS) && /Guest_\\d+/.test(decS)) {",
+    '              localStorage.setItem(claveS, btoa(decS.replace(/Guest_\\d+/, nombreElegido)));',
+    '            }',
+    '          } catch (e) {}',
+    '        }',
+    '      } catch (e) {}',
     '    }',
     '  } catch (e) {}',
     '})();',

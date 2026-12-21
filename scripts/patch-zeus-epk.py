@@ -17,16 +17,19 @@ EPKCompiler.java): cabecera "EAGPKG$$" + u8 ver + u8 nombre + u16 comentario
 contenido + ':>'), terminando en "END$" y el trailer ":::YEE:>".
 Todos los enteros son big-endian. Requiere el modulo brotli (pip install brotli).
 
-Idempotente: si las entradas ya existen no toca el archivo (salvo que el
-bloque embebido no tenga el formato troceado original, ver mas abajo).
+Idempotente: si las entradas ya existen con el mismo contenido no toca el
+archivo (salvo que el bloque embebido no tenga el formato troceado original,
+ver mas abajo); si el contenido de lang-es difiere, lo reemplaza en su span.
 Tras escribir,
 relee el HTML y valida el EPK completo (CRC de cada fichero, conteo,
 final exacto) antes de darlo por bueno.
 
-Procedencia de lang-es/minecraft.json: es_es.json vanilla de Mojang tal cual
-(espejo Blu3Smoke/minecraft-language-files), con las comillas sin escapar y
-saltos de linea literales que ya trae el original y que el parser tolerante
-del juego acepta. Las claves ausentes caen a en_us, como en el juego real.
+Procedencia de lang-es/minecraft.json: es_es.json vanilla de Mojang (espejo
+Blu3Smoke/minecraft-language-files) reparado a JSON estricto: el original
+trae comillas sin escapar dentro de los valores y saltos de linea literales,
+que el parser tolerante del EPK acepta pero el gestor de recursos vanilla
+(zeus_mods) rechaza con "Skipped language file". Reparado escapando lo crudo
+sin cambiar textos ni claves (4810). Las claves ausentes caen a en_us.
 eagler.json e iris.json son traducciones completas de sus en_us.
 """
 import base64
@@ -185,13 +188,28 @@ def main():
     else:
         print("pack.mcmeta: es_es ya estaba registrado")
 
-    presentes = {ruta for ruta, _ in epk_trabajo["ficheros"]}
+    presentes = dict(epk_trabajo["ficheros"])
     por_anadir = []
+    por_reemplazar = []
     for origen, destino in ENTRADAS:
-        if destino in presentes:
-            print(f"ya presente, se omite: {destino}")
+        contenido = (LANG_ES / origen).read_bytes()
+        if destino in presentes and presentes[destino] == contenido:
+            print(f"ya presente y al dia, se omite: {destino}")
+        elif destino in presentes:
+            por_reemplazar.append((destino, contenido))
         else:
-            por_anadir.append((destino, (LANG_ES / origen).read_bytes()))
+            por_anadir.append((destino, contenido))
+    # Reemplazar contenido en su span (mismo truco que pack.mcmeta,
+    # reparseando tras cada cambio porque los offsets se desplazan).
+    for destino, contenido in por_reemplazar:
+        ini, fin = epk_trabajo["spans"][destino]
+        crc = zlib.crc32(contenido) & 0xFFFFFFFF
+        data_trabajo = bytearray(data_trabajo[:ini] + contenido + data_trabajo[fin:])
+        struct.pack_into(">I", data_trabajo, ini - 8, len(contenido) + 5)
+        struct.pack_into(">I", data_trabajo, ini - 4, crc)
+        data_trabajo = bytes(data_trabajo)
+        epk_trabajo = parsear_epk(data_trabajo)
+        print(f"contenido actualizado: {destino} ({len(contenido)} bytes)")
     nuevo_count = epk_trabajo["count"] + len(por_anadir)
     if por_anadir or data_trabajo != data:
         for destino, contenido in por_anadir:
@@ -247,7 +265,7 @@ def main():
     if meta3.get("language", {}).get("es_es", {}).get("name") != "Español":
         sys.exit("VERIFICACION FALLO: es_es no registrado en pack.mcmeta")
     por_ruta = dict(epk3["ficheros"])
-    for destino, contenido in por_anadir:
+    for destino, contenido in por_anadir + por_reemplazar:
         if por_ruta.get(destino) != contenido:
             sys.exit(f"VERIFICACION FALLO: contenido incorrecto en {destino}")
     print(f"verificado: {len(epk3['ficheros'])} ficheros, "
