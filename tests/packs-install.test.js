@@ -1,0 +1,258 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+/* DOM falso mínimo: el panel solo usa createElement/appendChild/addEventListener. */
+class FakeEl {
+  constructor(tag) {
+    this.tagName = String(tag).toUpperCase();
+    this.childNodes = [];
+    this.style = {};
+    this.listeners = {};
+    this.textContent = '';
+    this.value = '';
+    this.id = '';
+    this.type = '';
+    this.disabled = false;
+    this.classList = { add() {}, remove() {}, toggle() {}, contains() { return false; } };
+  }
+  get firstChild() { return this.childNodes[0] || null; }
+  appendChild(c) { this.childNodes.push(c); c.parentNode = this; return c; }
+  removeChild(c) { this.childNodes = this.childNodes.filter((x) => x !== c); return c; }
+  addEventListener(t, f) { (this.listeners[t] = this.listeners[t] || []).push(f); }
+  setAttribute(k, v) { this[k] = v; }
+  getAttribute(k) { return this[k]; }
+  focus() {}
+  remove() {}
+}
+
+/* IndexedDB falsa con tienda 'filesystem' y keyPath 'path' (como la del cliente). */
+function crearFakeIDB() {
+  const dbs = new Map();
+  const ks = (k) => JSON.stringify(k);
+  function datosDB(nombre, version) {
+    let d = dbs.get(nombre);
+    if (!d) { d = { version: version || 1, stores: new Map() }; dbs.set(nombre, d); }
+    return d;
+  }
+  function tiendaDe(datos, nombre) {
+    let t = datos.stores.get(nombre);
+    if (!t) { t = { keyPath: null, rows: new Map() }; datos.stores.set(nombre, t); }
+    return t;
+  }
+  function reqAsync(fn) {
+    const req = { result: undefined, error: null, onsuccess: null, onerror: null, onupgradeneeded: null };
+    queueMicrotask(() => {
+      try { req.result = fn(req); if (req.onsuccess) req.onsuccess(); }
+      catch (e) { req.error = e; if (req.onerror) req.onerror(); }
+    });
+    return req;
+  }
+  function hacerStore(datos, nombre) {
+    const t = tiendaDe(datos, nombre);
+    return {
+      get keyPath() { return t.keyPath; },
+      get(key) { return reqAsync(() => { const r = t.rows.get(ks(key)); return r === undefined ? undefined : structuredClone(r); }); },
+      put(valor, clave) {
+        return reqAsync(() => {
+          const k = clave !== undefined ? clave : (Array.isArray(t.keyPath) ? t.keyPath.map((p) => valor[p]) : valor[t.keyPath]);
+          t.rows.set(ks(k), valor);
+          return k;
+        });
+      },
+      delete(key) { return reqAsync(() => { t.rows.delete(ks(key)); }); },
+      getAllKeys() { return reqAsync(() => [...t.rows.keys()].map((s) => JSON.parse(s))); },
+      getAll() { return reqAsync(() => [...t.rows.values()]); },
+    };
+  }
+  function hacerTx(datos, nombreTienda) {
+    const tx = { oncomplete: null, onerror: null, onabort: null, error: null };
+    tx.objectStore = (n) => hacerStore(datos, n || nombreTienda);
+    queueMicrotask(() => { if (tx.oncomplete) tx.oncomplete(); });
+    return tx;
+  }
+  function hacerDB(nombre, datos) {
+    return {
+      name: nombre,
+      get version() { return datos.version; },
+      objectStoreNames: { contains: (s) => datos.stores.has(s) },
+      createObjectStore(s, opts) {
+        const t = tiendaDe(datos, s);
+        if (opts && 'keyPath' in opts) t.keyPath = opts.keyPath;
+        return hacerStore(datos, s);
+      },
+      transaction(s) { return hacerTx(datos, s); },
+      close() {},
+    };
+  }
+  return {
+    databases() { return Promise.resolve([...dbs.keys()].map((name) => ({ name }))); },
+    open(nombre, version) {
+      return reqAsync((req) => {
+        const existia = dbs.has(nombre);
+        const datos = datosDB(nombre, version);
+        const db = hacerDB(nombre, datos);
+        req.result = db;
+        if (!existia || (version && version > datos.version)) {
+          if (version) datos.version = version;
+          if (req.onupgradeneeded) req.onupgradeneeded();
+        }
+        return db;
+      });
+    },
+    sembrar(dbNombre, ruta, buffer) {
+      const datos = datosDB(dbNombre);
+      const t = tiendaDe(datos, 'filesystem');
+      t.keyPath = 'path';
+      t.rows.set(ks(ruta), { path: ruta, data: buffer });
+    },
+    filas(dbNombre) {
+      const datos = dbs.get(dbNombre);
+      const out = new Map();
+      const t = datos && datos.stores.get('filesystem');
+      if (t) for (const [k, v] of t.rows) out.set(JSON.parse(k), v);
+      return out;
+    },
+  };
+}
+
+/* ZIP builder (store o deflate) para fabricar packs de prueba. */
+function crc32(buf) {
+  let table = crc32._t;
+  if (!table) {
+    table = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      table[n] = c >>> 0;
+    }
+    crc32._t = table;
+  }
+  let crc = 0xffffffff;
+  for (const b of buf) crc = table[(crc ^ b) & 0xff] ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
+}
+function zipDesde(entradas) {
+  const locales = [];
+  const centrales = [];
+  let offset = 0;
+  for (const e of entradas) {
+    const nombreBuf = Buffer.from(e.nombre, 'utf8');
+    const datos = Buffer.isBuffer(e.datos) ? e.datos : Buffer.from(e.datos);
+    const metodo = e.metodo || 0;
+    const comp = metodo === 8 ? zlib.deflateRawSync(datos) : datos;
+    const crc = crc32(datos);
+    const lh = Buffer.alloc(30);
+    lh.writeUInt32LE(0x04034b50, 0);
+    lh.writeUInt16LE(20, 4);
+    lh.writeUInt16LE(0x800, 6);
+    lh.writeUInt16LE(metodo, 8);
+    lh.writeUInt32LE(crc, 14);
+    lh.writeUInt32LE(comp.length, 18);
+    lh.writeUInt32LE(datos.length, 22);
+    lh.writeUInt16LE(nombreBuf.length, 26);
+    locales.push(lh, nombreBuf, comp);
+    const ch = Buffer.alloc(46);
+    ch.writeUInt32LE(0x02014b50, 0);
+    ch.writeUInt16LE(20, 4);
+    ch.writeUInt16LE(20, 6);
+    ch.writeUInt16LE(0x800, 8);
+    ch.writeUInt16LE(metodo, 10);
+    ch.writeUInt32LE(crc, 16);
+    ch.writeUInt32LE(comp.length, 20);
+    ch.writeUInt32LE(datos.length, 24);
+    ch.writeUInt16LE(nombreBuf.length, 28);
+    ch.writeUInt32LE(offset, 42);
+    centrales.push(ch, nombreBuf);
+    offset += 30 + nombreBuf.length + comp.length;
+  }
+  const cd = Buffer.concat(centrales);
+  const eo = Buffer.alloc(22);
+  eo.writeUInt32LE(0x06054b50, 0);
+  eo.writeUInt16LE(entradas.length, 8);
+  eo.writeUInt16LE(entradas.length, 10);
+  eo.writeUInt32LE(cd.length, 12);
+  eo.writeUInt32LE(offset, 16);
+  return Buffer.concat([...locales, cd, eo]);
+}
+
+function bufferDe(buffer) {
+  return buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength);
+}
+
+let instalar = null;
+let fakeIDB = null;
+
+function cargarPanel() {
+  const html = fs.readFileSync(path.join(ROOT, 'public/client/v262/index.html'), 'utf8');
+  const bloques = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((x) => x[1]);
+  const panel = bloques.find((b) => b.includes('__iesCraftPacksV2'));
+  assert.ok(panel, 'bloque del panel de packs en el cliente horneado');
+  const fakeDoc = {
+    readyState: 'complete',
+    body: new FakeEl('body'),
+    createElement: (t) => new FakeEl(t),
+    getElementById: () => null,
+    addEventListener: () => {},
+  };
+  const lsMap = new Map();
+  fakeIDB = crearFakeIDB();
+  globalThis.window = globalThis;
+  globalThis.document = fakeDoc;
+  globalThis.indexedDB = fakeIDB;
+  globalThis.localStorage = {
+    get length() { return lsMap.size; },
+    key(i) { return [...lsMap.keys()][i] ?? null; },
+    getItem(k) { return lsMap.has(k) ? lsMap.get(k) : null; },
+    setItem(k, v) { lsMap.set(k, String(v)); },
+    removeItem(k) { lsMap.delete(k); },
+  };
+  new Function(panel)();
+  instalar = globalThis.__iesCraftInstalarPackDesdeBytes;
+  assert.equal(typeof instalar, 'function', 'el panel expone el instalador');
+  assert.ok(fakeDoc.body.childNodes.some((c) => c.id === 'iesCraftPacksBtn'), 'botón de packs creado');
+  assert.ok(fakeDoc.body.childNodes.some((c) => c.id === 'iesCraftPacksPanel'), 'panel creado');
+}
+
+test('el panel instala solo un pack en la IndexedDB del juego y lo activa en options.txt', async () => {
+  cargarPanel();
+  fakeIDB.sembrar('resourcePacks', 'options.txt', Buffer.from('resourcePacks:["vanilla"]\nfoo:1\n'));
+
+  const mcmeta = JSON.stringify({ pack: { pack_format: 34, description: 'Prueba' } });
+  const metodoMcmeta = typeof DecompressionStream === 'function' ? 8 : 0;
+  const zip1 = zipDesde([
+    { nombre: 'FaithfulX/pack.mcmeta', datos: Buffer.from(mcmeta), metodo: metodoMcmeta },
+    { nombre: 'FaithfulX/assets/minecraft/textures/block/stone.png', datos: Buffer.from([1, 2, 3, 4]), metodo: 0 },
+    { nombre: '__MACOSX/._FaithfulX', datos: Buffer.from('basura'), metodo: 0 },
+  ]);
+  const r1 = await instalar(bufferDe(zip1), 'FaithfulX-32x.zip');
+  assert.equal(r1.carpeta, 'FaithfulX-32x');
+  assert.equal(r1.roots.length, 3, 'sin packs previos: raíces candidatas resourcepacks/, /resourcepacks/ y vacía');
+
+  const filas = fakeIDB.filas('resourcePacks');
+  assert.equal(Buffer.from(filas.get('resourcepacks/FaithfulX-32x/pack.mcmeta').data).toString('utf8'), mcmeta);
+  assert.ok(filas.has('/resourcepacks/FaithfulX-32x/assets/minecraft/textures/block/stone.png'));
+  assert.ok(filas.has('FaithfulX-32x/pack.mcmeta'));
+  assert.ok(![...filas.keys()].some((c) => c.includes('__MACOSX')), 'la basura __MACOSX se descarta');
+  assert.deepEqual([...Buffer.from(filas.get('resourcepacks/FaithfulX-32x/assets/minecraft/textures/block/stone.png').data)], [1, 2, 3, 4]);
+  assert.ok(Buffer.from(filas.get('options.txt').data).toString('utf8').includes('"file/FaithfulX-32x"'), 'options.txt queda con el pack activado');
+  assert.equal(r1.activado, true);
+
+  // Segunda instalación: detecta la raíz ya usada y reemplaza el contenido.
+  const mcmeta2 = JSON.stringify({ pack: { pack_format: 34, description: 'V2' } });
+  const zip2 = zipDesde([{ nombre: 'pack.mcmeta', datos: Buffer.from(mcmeta2), metodo: metodoMcmeta }]);
+  const r2 = await instalar(bufferDe(zip2), 'FaithfulX-32x.zip');
+  assert.deepEqual(r2.roots, ['resourcepacks/']);
+  assert.equal(Buffer.from(fakeIDB.filas('resourcePacks').get('resourcepacks/FaithfulX-32x/pack.mcmeta').data).toString('utf8'), mcmeta2);
+});
+
+test('el instalador rechaza ZIP sin pack.mcmeta y bytes que no son ZIP', async () => {
+  const zipMalo = zipDesde([{ nombre: 'hola.txt', datos: Buffer.from('x') }]);
+  await assert.rejects(instalar(bufferDe(zipMalo), 'malo.zip'), /pack\.mcmeta/);
+  await assert.rejects(instalar(new ArrayBuffer(10), 'nada.zip'), /ZIP no válido/);
+});

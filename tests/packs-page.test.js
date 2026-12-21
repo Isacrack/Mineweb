@@ -20,10 +20,13 @@ test('el workflow de Pages publica packs.html, la portada enlaza y el portal la 
   assert.ok(workflow.includes('cp pages/packs.html _site/packs.html'));
   assert.ok(leer('pages/index.html').includes('href="packs.html"'));
   assert.ok(leer('server.js').includes("app.get('/packs.html'"));
+  assert.ok(leer('server.js').includes('ZEUS_PACK_ORIGINS'), 'la CSP del 26.2 permite las APIs de packs');
 });
 
-test('el juego lleva el botón flotante a packs.html en la raíz relativa', () => {
+test('el juego lleva el panel de packs que instala solo en la IndexedDB del cliente', () => {
   const html = leer('public/client/v262/index.html');
-  assert.ok(html.includes('__iesCraftPacksV1'));
-  assert.ok(html.includes("../packs.html"));
+  assert.ok(html.includes('__iesCraftPacksV2'));
+  assert.ok(html.includes('__iesCraftInstalarPackDesdeBytes'));
+  assert.ok(html.includes('Instalar solo'));
+  assert.ok(html.includes('resourcePacks'));
 });

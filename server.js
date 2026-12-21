@@ -164,6 +164,11 @@ const ZEUS_LAN_RELAY_ORIGINS = [
   'wss://relay.webmc.xyz',
   'wss://relay.webmc.fun'
 ];
+// Panel de packs dentro del 26.2: busca/descarga en Modrinth y CurseForge.
+const ZEUS_PACK_ORIGINS = [
+  'https://api.modrinth.com', 'https://cdn.modrinth.com',
+  'https://api.curseforge.com', 'https://media.forgecdn.net'
+];
 
 function setClientCSP(req, res, extraConnectSources = []) {
   const connectSources = [...new Set([...getClientConnectSources(req, config), ...extraConnectSources])].join(' ');
@@ -314,7 +319,7 @@ app.get(['/client/v262', '/client/v262/', '/client/v262/index.html'], (req, res,
     return;
   }
   try {
-    setClientCSP(req, res, [...ZEUS_LAN_RELAY_ORIGINS, ...getZeusBridgeConnectSources(req)]);
+    setClientCSP(req, res, [...ZEUS_LAN_RELAY_ORIGINS, ...ZEUS_PACK_ORIGINS, ...getZeusBridgeConnectSources(req)]);
     res.set('Cache-Control', 'no-store');
     const html = zeusHtml();
     res.type('html');
