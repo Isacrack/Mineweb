@@ -355,6 +355,22 @@ app.get('/', (req, res) => {
   setPortalCSP(res);
   res.sendFile(path.join(ROOT, 'public', 'index.html'));
 });
+app.get('/packs.html', (req, res) => {
+  // La página de packs busca en Modrinth/CurseForge desde el navegador:
+  // su CSP permite inline y esas dos APIs (el resto del portal no cambia).
+  res.set('Content-Security-Policy', [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: https://cdn.modrinth.com https://media.forgecdn.net",
+    "font-src 'self' data:",
+    "connect-src 'self' https://api.modrinth.com https://api.curseforge.com",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'"
+  ].join('; '));
+  res.sendFile(path.join(ROOT, 'pages', 'packs.html'));
+});
 app.get(['/play', '/play/'], (req, res) => {
   setPortalCSP(res);
   res.sendFile(path.join(ROOT, 'public', 'play.html'));
