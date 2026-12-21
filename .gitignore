@@ -44,3 +44,5 @@ bridge262/bridge-key.pem
 bridge262/auth-accounts.json
 # Declaraciones de skin escritas por el portal en tiempo de ejecucion.
 bridge262/skins-enlace.json
+# Texture packs descargados por el portal en tiempo de ejecucion.
+packs/

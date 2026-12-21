@@ -173,10 +173,10 @@ test('la página zeus entra con tu nombre elegido (defaultUsername), no con Gues
   assert.ok(html.includes('iesCraftNombreZeus'));
   assert.ok(html.includes('window.__iesCraftNombreZeus = nombreElegido'));
   assert.ok(html.includes('defaultUsername: window.__iesCraftNombreZeus || undefined,'));
-  assert.ok(html.includes('¿Cómo te llamas en el juego?'));
+  assert.ok(!html.includes('¿Cómo te llamas en el juego?'), 'sin prompt de nombre al principio');
   assert.ok(html.includes("get('nombre')"));
-  assert.ok(html.includes('window.prompt(mensajeNombre, candidato)'));
-  assert.ok(html.includes('Último usado: '));
+  assert.ok(!html.includes('window.prompt(mensajeNombre, candidato)'));
+  assert.ok(!html.includes('Último usado: '));
   assert.ok(html.includes('username: window.__iesCraftNombreZeus || undefined,'));
   assert.ok(html.includes('valorS.replace(/Guest_'));
   assert.equal(buildZeusHtml(html), html);
@@ -185,8 +185,8 @@ test('la página zeus entra con tu nombre elegido (defaultUsername), no con Gues
   assert.ok(versionado.includes('iesCraftNombreZeus'));
   assert.ok(versionado.includes('window.__iesCraftNombreZeus = nombreElegido'));
   assert.ok(versionado.includes('defaultUsername: window.__iesCraftNombreZeus || undefined,'));
-  assert.ok(versionado.includes('window.prompt(mensajeNombre, candidato)'));
-  assert.ok(versionado.includes('Último usado: '));
+  assert.ok(!versionado.includes('window.prompt(mensajeNombre, candidato)'));
+  assert.ok(!versionado.includes('Último usado: '));
   assert.ok(versionado.includes('username: window.__iesCraftNombreZeus || undefined,'));
   assert.ok(versionado.includes('valorS.replace(/Guest_'));
   assert.ok(versionado.includes('crearJoystick'));

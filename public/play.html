@@ -62,10 +62,29 @@
         <p>En el juego: Multijugador → Añadir servidor → pega la dirección. La lista la guarda el propio juego, por eso se añade una sola vez. Tu skin: súbela aquí abajo y luego, dentro del juego, abre /skin. Perspectiva: F4 o F5. En móvil: joystick a la izquierda, arrastra para mirar, mantén pulsado en la pantalla para romper bloques y toca rápido para colocarlos.</p>
         <div class="zeus-skin-upload">
           <strong>Tu skin, desde el juego</strong>
-          <span>Elige tu PNG de skin (plantilla 64x64) y escribe tu nombre del juego. Luego, dentro del juego, abre /skin y pulsa «Usar mi PNG de la carpeta». En la 26.2 también puedes pegar la URL directa de tu PNG cuando entres (se pregunta al principio, como el nombre) y los demás la verán sin plugin.</span>
+          <span>Elige tu PNG de skin (plantilla 64x64) y escribe tu nombre del juego. Luego, dentro del juego, abre /skin y pulsa «Usar mi PNG de la carpeta». En la 26.2 también puedes declarar la URL directa de tu PNG aquí abajo («URL de tu skin») y los demás la verán sin plugin.</span>
           <input id="skin-username" type="text" maxlength="16" placeholder="Tu nombre del juego" autocomplete="username">
           <input id="skin-file" type="file" accept=".png,image/png">
           <button type="button" id="skin-upload-button">Subir mi skin al servidor</button>
+        </div>
+        <div class="zeus-packs">
+          <strong>Texture packs (Modrinth / CurseForge)</strong>
+          <span>Busca un pack, descárgalo aquí al servidor y pega su dirección donde el juego pide packs. CurseForge necesita clave en el servidor; Modrinth funciona sin nada.</span>
+          <div class="zeus-packs-row">
+            <input id="pack-q" type="text" maxlength="60" placeholder="Nombre del pack (p. ej. Faithful)">
+            <select id="pack-fuente"><option value="modrinth">Modrinth</option><option value="curseforge">CurseForge</option></select>
+            <button type="button" id="pack-buscar">Buscar</button>
+          </div>
+          <div id="pack-resultados" class="zeus-packs-list"></div>
+          <div id="pack-versiones" class="zeus-packs-list"></div>
+          <strong>Tu skin sin plugin (URL)</strong>
+          <div class="zeus-packs-row">
+            <input id="skin-enlace-url" type="url" maxlength="300" placeholder="URL directa de tu PNG de skin">
+            <button type="button" id="skin-enlace-guardar">Guardar mi skin</button>
+          </div>
+          <span>Usa tu nombre del juego de la caja de arriba. Los demás la verán en la 26.2 sin plugin.</span>
+          <strong>Ya descargados</strong>
+          <div id="pack-lista" class="zeus-packs-list"></div>
         </div>
       </div>
       <button class="singleplayer-button" id="singleplayer-button" type="button"><svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-game"/></svg><span><strong>Menú principal</strong><small>Modo individual y ajustes</small></span><svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrow"/></svg></button>

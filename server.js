@@ -7,6 +7,7 @@ import compression from 'compression';
 import { attachGateway } from './src/gateway.js';
 import { createStatusChecker } from './src/status.js';
 import { guardarSkinEnCarpeta, guardarEnlaceSkin } from './src/skin-upload.js';
+import { buscarPacks, versionesPack, descargarPack, listarPacks } from './src/pack-downloader.js';
 import { buildNetworkInfo, detectPublicIp, formatAccessLines } from './src/network.js';
 import {
   buildClientOptions,
@@ -26,6 +27,10 @@ const SKINS_PORTAL_DIR = path.join(ROOT, 'server262', 'plugins', 'SkinsPersonali
 // Declaraciones de skin por URL para el puente 26.2 (sin plugin): al entrar
 // se pregunta como el nombre y el puente inyecta la textura a los demas.
 const SKINS_ENLACE_FILE = path.join(ROOT, 'bridge262', 'skins-enlace.json');
+// Texture packs descargados desde Modrinth/CurseForge (carpeta packs/,
+// servida en /packs/ para pegarla donde el juego pide la direccion).
+const PACKS_DIR = path.join(ROOT, 'packs');
+const CURSEFORGE_API_KEY = process.env.CURSEFORGE_API_KEY || '';
 const configPath = process.env.CONFIG_PATH || path.join(ROOT, 'config', 'servers.json');
 const clientPath = process.env.CLIENT_PATH || path.join(ROOT, 'public', 'client', 'index.html');
 const config = loadConfig(configPath);
@@ -238,6 +243,39 @@ app.post('/api/skins/enlace', express.json({ limit: '16kb' }), (req, res) => {
   } else {
     res.status(resultado.status).json({ ok: false, error: resultado.error });
   }
+});
+
+app.use('/packs', express.static(PACKS_DIR, {
+  setHeaders: (res) => res.set('Access-Control-Allow-Origin', '*')
+}));
+app.get('/api/packs/buscar', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    res.json({ resultados: await buscarPacks({ fuente: String(req.query.fuente || 'modrinth'), consulta: String(req.query.q || ''), apiKey: CURSEFORGE_API_KEY }) });
+  } catch (e) {
+    res.status(e.status || 500).json({ error: e.error || 'Error buscando packs.' });
+  }
+});
+app.get('/api/packs/versiones', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    res.json({ versiones: await versionesPack({ fuente: String(req.query.fuente || 'modrinth'), id: String(req.query.id || ''), apiKey: CURSEFORGE_API_KEY }) });
+  } catch (e) {
+    res.status(e.status || 500).json({ error: e.error || 'Error leyendo versiones.' });
+  }
+});
+app.post('/api/packs/descargar', express.json({ limit: '16kb' }), async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    const pack = await descargarPack({ fuente: String(req.body?.fuente || 'modrinth'), id: String(req.body?.id || ''), versionId: String(req.body?.versionId || ''), carpetaPacks: PACKS_DIR, apiKey: CURSEFORGE_API_KEY });
+    res.json({ ok: true, ...pack });
+  } catch (e) {
+    res.status(e.status || 500).json({ ok: false, error: e.error || 'Error descargando el pack.' });
+  }
+});
+app.get('/api/packs/lista', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ packs: listarPacks(PACKS_DIR) });
 });
 
 app.get('/api/status', async (req, res, next) => {

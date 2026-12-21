@@ -293,6 +293,131 @@ byId('copy-zeus-address').addEventListener('click', copyZeusAddress);
 // Subir la skin desde la pagina del juego: se lee el PNG elegido en el
 // navegador y el portal lo deja en la carpeta del plugin del servidor 26.2;
 // dentro del juego se aplica con /skin («Usar mi PNG de la carpeta»).
+// Texture packs (Modrinth/CurseForge) + skin por URL sin plugin.
+function escaparHtmlPack(texto) {
+  return String(texto ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function tamPack(bytes) {
+  const n = Number(bytes) || 0;
+  return n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+}
+async function cargarPacksDescargados() {
+  const cont = byId('pack-lista');
+  if (!cont) return;
+  try {
+    const res = await fetch('/api/packs/lista');
+    const datos = await res.json().catch(() => ({}));
+    const packs = Array.isArray(datos.packs) ? datos.packs : [];
+    cont.innerHTML = packs.length
+      ? packs.map((p) => `<div class="pack-item"><span>${escaparHtmlPack(p.archivo)} (${tamPack(p.bytes)})</span><button type="button" data-copiar-pack="${escaparHtmlPack(location.origin + p.url)}">Copiar dirección</button></div>`).join('')
+      : '<span>Aún no hay packs descargados.</span>';
+  } catch {
+    cont.innerHTML = '<span>No pude leer la lista de packs (portal apagado).</span>';
+  }
+}
+byId('pack-buscar')?.addEventListener('click', async () => {
+  const q = byId('pack-q')?.value.trim() || '';
+  const fuente = byId('pack-fuente')?.value || 'modrinth';
+  const cont = byId('pack-resultados');
+  const vers = byId('pack-versiones');
+  if (vers) vers.innerHTML = '';
+  if (!cont) return;
+  if (q.length < 2) { cont.innerHTML = '<span>Escribe al menos 2 letras del nombre.</span>'; return; }
+  cont.innerHTML = '<span>Buscando…</span>';
+  try {
+    const res = await fetch(`/api/packs/buscar?fuente=${encodeURIComponent(fuente)}&q=${encodeURIComponent(q)}`);
+    const datos = await res.json().catch(() => ({}));
+    if (!res.ok) { cont.innerHTML = `<span>${escaparHtmlPack(datos.error || `Error ${res.status} al buscar.`)}</span>`; return; }
+    const lista = Array.isArray(datos.resultados) ? datos.resultados : [];
+    cont.innerHTML = lista.length
+      ? lista.map((r) => `<div class="pack-item"><span>${escaparHtmlPack(r.nombre)} · ${Number(r.descargas || 0).toLocaleString('es-ES')} desc.</span><button type="button" data-ver-pack="${escaparHtmlPack(r.fuente)}|${escaparHtmlPack(r.id)}">Versiones</button></div>`).join('')
+      : '<span>Sin resultados. Prueba otro nombre.</span>';
+  } catch {
+    cont.innerHTML = '<span>No pude buscar (portal apagado).</span>';
+  }
+});
+byId('pack-resultados')?.addEventListener('click', async (ev) => {
+  const boton = ev.target.closest?.('[data-ver-pack]');
+  if (!boton) return;
+  const [fuente, id] = boton.dataset.verPack.split('|');
+  const vers = byId('pack-versiones');
+  if (!vers) return;
+  vers.innerHTML = '<span>Cargando versiones…</span>';
+  try {
+    const res = await fetch(`/api/packs/versiones?fuente=${encodeURIComponent(fuente)}&id=${encodeURIComponent(id)}`);
+    const datos = await res.json().catch(() => ({}));
+    if (!res.ok) { vers.innerHTML = `<span>${escaparHtmlPack(datos.error || `Error ${res.status}.`)}</span>`; return; }
+    const lista = Array.isArray(datos.versiones) ? datos.versiones : [];
+    vers.innerHTML = lista.length
+      ? lista.slice(0, 25).map((v) => `<div class="pack-item"><span>${escaparHtmlPack(v.nombre)}${v.tam ? ` (${tamPack(v.tam)})` : ''}</span><button type="button" data-descargar-pack="${escaparHtmlPack(fuente)}|${escaparHtmlPack(id)}|${escaparHtmlPack(v.versionId)}">Descargar</button></div>`).join('')
+      : '<span>Este pack no tiene versiones ZIP.</span>';
+  } catch {
+    vers.innerHTML = '<span>No pude cargar las versiones.</span>';
+  }
+});
+byId('pack-versiones')?.addEventListener('click', async (ev) => {
+  const boton = ev.target.closest?.('[data-descargar-pack]');
+  if (!boton) return;
+  const [fuente, id, versionId] = boton.dataset.descargarPack.split('|');
+  boton.disabled = true;
+  const texto = boton.textContent;
+  boton.textContent = 'Descargando…';
+  try {
+    const res = await fetch('/api/packs/descargar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ fuente, id, versionId })
+    });
+    const datos = await res.json().catch(() => ({}));
+    if (res.ok && datos.ok) {
+      showToast(`Pack descargado: ${datos.archivo} (${tamPack(datos.bytes)}). Copia su dirección abajo para usarlo en el juego.`);
+      await cargarPacksDescargados();
+    } else {
+      showToast(datos.error || `Error ${res.status} al descargar.`);
+    }
+  } catch {
+    showToast('No pude descargar el pack: revisa que el portal esté encendido.');
+  } finally {
+    boton.disabled = false;
+    boton.textContent = texto;
+  }
+});
+document.addEventListener('click', async (ev) => {
+  const boton = ev.target.closest?.('[data-copiar-pack]');
+  if (!boton) return;
+  const url = boton.dataset.copiarPack;
+  try {
+    await navigator.clipboard.writeText(url);
+    showToast('Dirección del pack copiada.');
+  } catch {
+    showToast(`Copia esta dirección: ${url}`);
+  }
+});
+byId('skin-enlace-guardar')?.addEventListener('click', async () => {
+  const url = byId('skin-enlace-url')?.value.trim() || '';
+  const nombre = byId('skin-username')?.value.trim() || '';
+  try {
+    if (url) localStorage.setItem('iesCraftSkinEnlace', url);
+    else localStorage.removeItem('iesCraftSkinEnlace');
+  } catch {}
+  if (!nombre) { showToast('Escribe también tu nombre del juego en la caja de skin de arriba.'); return; }
+  try {
+    const res = await fetch('/api/skins/enlace', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ nombre, url })
+    });
+    const datos = await res.json().catch(() => ({}));
+    showToast(res.ok ? (url ? 'Tu skin quedó declarada: los demás la verán sin plugin.' : 'Declaración de skin quitada.') : (datos.error || `Error ${res.status}.`));
+  } catch {
+    showToast('Guardé la URL en este navegador, pero no pude avisar al servidor (portal apagado).');
+  }
+});
+try {
+  const enlacePrev = localStorage.getItem('iesCraftSkinEnlace');
+  if (enlacePrev && byId('skin-enlace-url')) byId('skin-enlace-url').value = enlacePrev;
+} catch {}
+cargarPacksDescargados();
 byId('skin-upload-button')?.addEventListener('click', async () => {
   const nombreUsuario = byId('skin-username')?.value.trim() || '';
   const file = byId('skin-file')?.files?.[0] || null;
