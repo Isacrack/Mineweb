@@ -4,7 +4,12 @@
 El cliente oficial solo trae en_us y zh_cn (assets/*/lang/), por lo que el
 español ni siquiera aparece en la lista de idiomas del juego. Este script
 inserta tres registros FILE en el payload EAGP embebido en
-public/client/v262/index.html (bloque eag-inline-assets-br):
+public/client/v262/index.html (bloque eag-inline-assets-br) y además
+sustituye el contenido de los en_us por el mismo español: inyectado sin
+mod, cualquier perfil guardado en en_us ve español directamente (en esta
+build el inglés queda sustituido; para inglés de verdad, el cliente
+oficial). El selector sigue mostrando «English», pero sus textos son
+españoles:
 
   lang-es/minecraft.json -> assets/minecraft/lang/es_es.json
   lang-es/eagler.json    -> assets/eagler/lang/es_es.json
@@ -53,6 +58,10 @@ ENTRADAS = [
     ("minecraft.json", "assets/minecraft/lang/es_es.json"),
     ("eagler.json", "assets/eagler/lang/es_es.json"),
     ("iris.json", "assets/iris/lang/es_es.json"),
+    # Inyectado sin mod: el en_us del propio cliente pasa a ser el español.
+    ("minecraft.json", "assets/minecraft/lang/en_us.json"),
+    ("eagler.json", "assets/eagler/lang/en_us.json"),
+    ("iris.json", "assets/iris/lang/en_us.json"),
 ]
 BLOQUE_RE = re.compile(
     r'(<script[^>]*id="eag-inline-assets-br"[^>]*>)(.*?)(</script>)', re.S
