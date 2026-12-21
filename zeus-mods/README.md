@@ -38,7 +38,7 @@ El código usa solo funciones documentadas de la API de Zeus
 `textField/canvas/button/label`, `files.open`, `textures.fromData/release`,
 `camera.project` y `hud.add`. No comprueba red ni carga nada externo.
 
-## `español (1.3.0).zip` — Español (pack de idioma, inyectado)
+## `español (1.3.1).zip` — Español (pack de idioma, inyectado)
 
 Paquete Zeus con el idioma **Español (España)** para la 26.2, ya inyectado:
 el cliente zeus oficial solo trae inglés (en_us) y chino (zh_cn), y la API
@@ -49,8 +49,9 @@ que aparezca «Español (España)» en la lista) y como
 `assets/<namespace>/lang/en_us.json` con el mismo contenido. Zeus carga los
 assets del mod como un resource pack por encima del juego, así que con el
 idioma por defecto (en_us) el juego **ya se ve en español nada más activar
-el mod**, sin tocar Options → Language. Namespaces: `minecraft` (el
-`es_es.json` de Mojang, tal cual), `eagler` e `iris` (traducción completa
+el mod**, sin tocar Options → Language. Namespaces: `minecraft` (el `es_es.json` de Mojang, reparado a JSON estricto
+escapando sus comillas y saltos de línea literales: el gestor vanilla de
+`zeus_mods` salta los archivos inválidos, «Skipped language file»), `eagler` e `iris` (traducción completa
 de sus textos). Se distribuye solo como este zip, llamado
 `español (X.Y.Z).zip` con la version actual (tras subir la version en su
 `metadata.json`, `npm run rename:espanol` lo renombra; el test del paquete
@@ -61,7 +62,7 @@ Instalar:
 
 1. En la pestaña **26.2** de `/play` (o en el cliente zeus oficial), menú
    principal del juego → **Mods** → **Import mod** → elige
-   `zeus-mods/español (1.3.0).zip`.
+   `zeus-mods/español (1.3.1).zip`.
 2. Actívalo y **recarga la página** (Ctrl+F5): los archivos de idioma se
    cargan al arrancar el juego. Al volver, el juego ya está en español.
    (Si tu juego tenía otro idioma guardado, como zh_cn, elige una vez

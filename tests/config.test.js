@@ -166,6 +166,8 @@ test('la página zeus entra con tu nombre elegido (defaultUsername), no con Gues
   assert.ok(html.includes("get('nombre')"));
   assert.ok(html.includes('window.prompt(mensajeNombre, candidato)'));
   assert.ok(html.includes('Último usado: '));
+  assert.ok(html.includes('username: window.__iesCraftNombreZeus || undefined,'));
+  assert.ok(html.includes('valorS.replace(/Guest_'));
   assert.equal(buildZeusHtml(html), html);
   // El archivo versionado (el que publica GitHub Pages) lleva el mismo bloque.
   const versionado = fs.readFileSync(path.join(ROOT, 'public', 'client', 'v262', 'index.html'), 'utf8');
@@ -174,10 +176,14 @@ test('la página zeus entra con tu nombre elegido (defaultUsername), no con Gues
   assert.ok(versionado.includes('defaultUsername: window.__iesCraftNombreZeus || undefined,'));
   assert.ok(versionado.includes('window.prompt(mensajeNombre, candidato)'));
   assert.ok(versionado.includes('Último usado: '));
+  assert.ok(versionado.includes('username: window.__iesCraftNombreZeus || undefined,'));
+  assert.ok(versionado.includes('valorS.replace(/Guest_'));
   // Bootstrap del server-worker: tamaños de assets.epk corregidos a los del
   // payload reempaquetado (si no: "inline server asset size mismatch").
-  assert.ok(versionado.includes('base64Bytes(encoded, 6049456, \\"asset\\")'));
-  assert.ok(versionado.includes('new Uint8Array(15927069)).buffer'));
+  const mTag = versionado.match(/id="eag-inline-assets-br" data-size="(\d+)" data-raw-size="(\d+)"/);
+  assert.ok(mTag, 'tag del payload de assets con tamaños');
+  assert.ok(versionado.includes(`base64Bytes(encoded, ${mTag[1]}, \\"asset\\")`));
+  assert.ok(versionado.includes(`new Uint8Array(${mTag[2]})).buffer`));
   assert.equal(versionado.includes('base64Bytes(encoded, 5987706,'), false);
   assert.equal(versionado.includes('new Uint8Array(15589048)'), false);
 });
