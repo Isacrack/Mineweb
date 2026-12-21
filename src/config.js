@@ -284,6 +284,11 @@ export function serializeForInlineScript(value) {
 //   juego, ese guardado manda: cambiarlo una vez en Options -> Language.
 // - allowBootMenu: true: se mantiene por compatibilidad (en la 1.8.8 si
 //   abre su menu de arranque con Edit Profile; en la zeus no tiene lector).
+// - Nombre con el que te ven los demas: el shell zeus lee la opcion
+//   defaultUsername de eaglercraftXOpts (si falta, genera un Guest_...) y ese
+//   es el nombre de perfil con el que el cliente entra al servidor. El script
+//   del head lo pide una vez (o llega por ?nombre=TuNombre), lo guarda en
+//   localStorage y lo pone en las opciones cuando el cliente las asigna.
 // - Tecla F4 = perspectiva: un <script> anadido traduce F4 a F5 (la tecla de
 //   perspectiva de Minecraft) con eventos sinteticos en canvas, documento y
 //   ventana; en pantallas tactiles sin teclado anade un boton "Persp.".
@@ -338,6 +343,43 @@ export function buildZeusHtml(template) {
     "      if (!clave || !/opcion|option|lang|config|eagler/i.test(clave)) continue;",
     '      var valor = localStorage.getItem(clave);',
     "      if (valor && valor.indexOf('en_us') !== -1) localStorage.setItem(clave, valor.replace(/en_us/g, 'es_es'));",
+    '    }',
+    '  } catch (e) {}',
+    '  try {',
+    '    var nombreElegido = null;',
+    '    try {',
+    "      var paramNombre = new URLSearchParams(window.location.search || '').get('nombre');",
+    "      if (paramNombre && /^[A-Za-z0-9_]{3,16}$/.test(paramNombre.trim())) {",
+    '        nombreElegido = paramNombre.trim();',
+    "        try { localStorage.setItem('iesCraftNombreZeus', nombreElegido); } catch (e) {}",
+    '      }',
+    '    } catch (e) {}',
+    '    if (!nombreElegido) {',
+    "      try { nombreElegido = localStorage.getItem('iesCraftNombreZeus'); } catch (e) {}",
+    '    }',
+    '    if (nombreElegido === null) {',
+    '      try {',
+    "        var respuesta = window.prompt('¿Cómo te llamas en el juego? Los demás jugadores te verán con este nombre (3-16 letras, números o _). Déjalo en blanco para entrar como invitado.', '');",
+    "        if (respuesta && /^[A-Za-z0-9_]{3,16}$/.test(respuesta.trim())) {",
+    '          nombreElegido = respuesta.trim();',
+    "          try { localStorage.setItem('iesCraftNombreZeus', nombreElegido); } catch (e) {}",
+    '        } else {',
+    "          try { localStorage.setItem('iesCraftNombreZeus', ''); } catch (e) {}",
+    '        }',
+    '      } catch (e) {}',
+    '    }',
+    '    if (nombreElegido && /^[A-Za-z0-9_]{3,16}$/.test(nombreElegido)) {',
+    '      var optsCapturados = null;',
+    '      try {',
+    "        Object.defineProperty(window, 'eaglercraftXOpts', {",
+    '          configurable: true,',
+    '          get: function () { return optsCapturados; },',
+    '          set: function (valor) {',
+    '            optsCapturados = valor;',
+    "            try { if (valor && typeof valor === 'object') valor.defaultUsername = nombreElegido; } catch (e) {}",
+    '          }',
+    '        });',
+    '      } catch (e) {}',
     '    }',
     '  } catch (e) {}',
     '})();',
