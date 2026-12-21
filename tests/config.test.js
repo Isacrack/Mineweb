@@ -164,12 +164,16 @@ test('la página zeus entra con tu nombre elegido (defaultUsername), no con Gues
   assert.ok(html.includes('defaultUsername: window.__iesCraftNombreZeus || undefined,'));
   assert.ok(html.includes('¿Cómo te llamas en el juego?'));
   assert.ok(html.includes("get('nombre')"));
+  assert.ok(html.includes('window.prompt(mensajeNombre, candidato)'));
+  assert.ok(html.includes('Último usado: '));
   assert.equal(buildZeusHtml(html), html);
   // El archivo versionado (el que publica GitHub Pages) lleva el mismo bloque.
   const versionado = fs.readFileSync(path.join(ROOT, 'public', 'client', 'v262', 'index.html'), 'utf8');
   assert.ok(versionado.includes('iesCraftNombreZeus'));
   assert.ok(versionado.includes('window.__iesCraftNombreZeus = nombreElegido'));
   assert.ok(versionado.includes('defaultUsername: window.__iesCraftNombreZeus || undefined,'));
+  assert.ok(versionado.includes('window.prompt(mensajeNombre, candidato)'));
+  assert.ok(versionado.includes('Último usado: '));
   // Bootstrap del server-worker: tamaños de assets.epk corregidos a los del
   // payload reempaquetado (si no: "inline server asset size mismatch").
   assert.ok(versionado.includes('base64Bytes(encoded, 6049456, \\"asset\\")'));

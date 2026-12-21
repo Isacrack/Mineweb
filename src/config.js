@@ -287,9 +287,12 @@ export function serializeForInlineScript(value) {
 // - Nombre con el que te ven los demas: el shell zeus lee la opcion
 //   defaultUsername de eaglercraftXOpts (si falta, genera un Guest_...) y ese
 //   es el nombre de perfil con el que el cliente entra al servidor. El script
-//   del head lo pide una vez (o llega por ?nombre=TuNombre), lo guarda en
-//   localStorage y lo expone como window.__iesCraftNombreZeus; el literal de
-//   opciones de este servidor lo lee como defaultUsername.
+//   del head lo pregunta SIEMPRE al iniciar, precargado con el ultimo usado
+//   (de localStorage, o de ?nombre=TuNombre si viene en la direccion): Enter
+//   repite el ultimo, borrar el texto entra como invitado y cancelar usa el
+//   ultimo; el nombre valido elegido se guarda como ultimo para la proxima
+//   vez. Lo expone como window.__iesCraftNombreZeus; el literal de opciones
+//   de este servidor lo lee como defaultUsername.
 // - El bootstrap del server-worker (servidor integrado en un Web Worker)
 //   lleva los tamanos de assets.epk escritos a fuego (comprimido y raw) y
 //   el worker aborta con "inline server asset size mismatch" si no coinciden
@@ -369,28 +372,30 @@ export function buildZeusHtml(template) {
     '  } catch (e) {}',
     '  try {',
     '    var nombreElegido = null;',
+    '    var candidato = \'\';',
     '    try {',
     "      var paramNombre = new URLSearchParams(window.location.search || '').get('nombre');",
-    "      if (paramNombre && /^[A-Za-z0-9_]{3,16}$/.test(paramNombre.trim())) {",
-    '        nombreElegido = paramNombre.trim();',
-    "        try { localStorage.setItem('iesCraftNombreZeus', nombreElegido); } catch (e) {}",
-    '      }',
+    "      if (paramNombre && /^[A-Za-z0-9_]{3,16}$/.test(paramNombre.trim())) candidato = paramNombre.trim();",
     '    } catch (e) {}',
-    '    if (!nombreElegido) {',
-    "      try { nombreElegido = localStorage.getItem('iesCraftNombreZeus'); } catch (e) {}",
-    '    }',
-    '    if (nombreElegido === null) {',
+    '    if (!candidato) {',
     '      try {',
-    "        var respuesta = window.prompt('¿Cómo te llamas en el juego? Los demás jugadores te verán con este nombre (3-16 letras, números o _). Déjalo en blanco para entrar como invitado.', '');",
-    "        if (respuesta && /^[A-Za-z0-9_]{3,16}$/.test(respuesta.trim())) {",
-    '          nombreElegido = respuesta.trim();',
-    "          try { localStorage.setItem('iesCraftNombreZeus', nombreElegido); } catch (e) {}",
-    '        } else {',
-    "          try { localStorage.setItem('iesCraftNombreZeus', ''); } catch (e) {}",
-    '        }',
+    "        var guardado = localStorage.getItem('iesCraftNombreZeus');",
+    "        if (guardado && /^[A-Za-z0-9_]{3,16}$/.test(guardado)) candidato = guardado;",
     '      } catch (e) {}',
     '    }',
-    '    if (nombreElegido && /^[A-Za-z0-9_]{3,16}$/.test(nombreElegido)) {',
+    "    var mensajeNombre = '¿Cómo te llamas en el juego? Los demás jugadores te verán con este nombre (3-16 letras, números o _).';",
+    "    mensajeNombre += candidato ? ' Último usado: ' + candidato + ' (Enter para repetirlo; borra el texto para entrar como invitado).' : ' Déjalo en blanco para entrar como invitado.';",
+    '    var respuestaNombre = null;',
+    '    try { respuestaNombre = window.prompt(mensajeNombre, candidato); } catch (e) {}',
+    '    if (respuestaNombre === null) {',
+    '      nombreElegido = candidato || null;',
+    '    } else if (/^[A-Za-z0-9_]{3,16}$/.test(respuestaNombre.trim())) {',
+    '      nombreElegido = respuestaNombre.trim();',
+    "    } else if (respuestaNombre.trim() !== '') {",
+    '      nombreElegido = candidato || null;',
+    '    }',
+    '    if (nombreElegido) {',
+    "      try { localStorage.setItem('iesCraftNombreZeus', nombreElegido); } catch (e) {}",
     "      try { window.__iesCraftNombreZeus = nombreElegido; } catch (e) {}",
     '    }',
     '  } catch (e) {}',
