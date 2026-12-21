@@ -102,12 +102,17 @@ test('la página zeus lleva español por defecto, menú de arranque y F4 como pe
   assert.match(html, /['"]F4['"]/);
   assert.match(html, /['"]F5['"]/);
   assert.match(html, /keydown/);
-  assert.ok(html.includes('__iesCraftF4toF5v5'));
+  assert.ok(html.includes('__iesCraftF4toF5v6'));
   assert.ok(html.includes('iesCraftControlsV1'));
   assert.ok(html.includes('Controles en pantalla'));
   assert.ok(html.includes('crearJoystick'));
   assert.ok(html.includes("id: 'joystick'"));
   assert.ok(html.includes('KeyW'));
+  assert.ok(html.includes('data-ies-ui'));
+  assert.ok(html.includes('revisarWASD'));
+  assert.ok(html.includes('rompiendo'));
+  assert.ok(html.includes('touch=1'));
+  assert.ok(html.includes('eaglerTouchControls'));
   assert.ok(html.includes('Editar posiciones'));
   assert.ok(html.includes('Restablecer'));
   assert.ok(html.includes('Inventario (E)'));
@@ -118,14 +123,14 @@ test('la página zeus lleva español por defecto, menú de arranque y F4 como pe
   // Una version anterior (v2: es_ES y script solo al final del body) se
   // actualiza a la v3 (idioma en el head + F4) sin acumularse.
   const v2 = buildZeusHtml(plantilla)
-    .replaceAll('__iesCraftF4toF5v5', '__iesCraftF4toF5v3')
+    .replaceAll('__iesCraftF4toF5v6', '__iesCraftF4toF5v3')
     .replaceAll('__iesCraftLangEsV3', '__iesCraftLangEsV2')
     .replace('lang: "es_es"', 'lang: "es_ES"');
   const actualizada = buildZeusHtml(v2);
   assert.match(actualizada, /window\.eaglercraftXOpts = \{ lang: "es_es",/);
   assert.equal(actualizada.includes('__iesCraftF4toF5v3'), false);
   assert.equal(actualizada.includes('__iesCraftLangEsV2'), false);
-  assert.equal(actualizada.split('__iesCraftF4toF5v5').length - 1, 2);
+  assert.equal(actualizada.split('__iesCraftF4toF5v6').length - 1, 2);
   assert.equal(actualizada.split('__iesCraftLangEsV3').length - 1, 2);
   // Con <head>: el forzado de idioma va en la cabecera, antes del arranque.
   const conHead = buildZeusHtml('<html><head><title>x</title></head><body><script>window.eaglercraftXOpts = {};</script></body></html>');
