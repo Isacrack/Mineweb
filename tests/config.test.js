@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import zlib from 'node:zlib';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -101,9 +102,12 @@ test('la página zeus lleva español por defecto, menú de arranque y F4 como pe
   assert.match(html, /['"]F4['"]/);
   assert.match(html, /['"]F5['"]/);
   assert.match(html, /keydown/);
-  assert.ok(html.includes('__iesCraftF4toF5v4'));
+  assert.ok(html.includes('__iesCraftF4toF5v5'));
   assert.ok(html.includes('iesCraftControlsV1'));
   assert.ok(html.includes('Controles en pantalla'));
+  assert.ok(html.includes('crearJoystick'));
+  assert.ok(html.includes("id: 'joystick'"));
+  assert.ok(html.includes('KeyW'));
   assert.ok(html.includes('Editar posiciones'));
   assert.ok(html.includes('Restablecer'));
   assert.ok(html.includes('Inventario (E)'));
@@ -114,14 +118,14 @@ test('la página zeus lleva español por defecto, menú de arranque y F4 como pe
   // Una version anterior (v2: es_ES y script solo al final del body) se
   // actualiza a la v3 (idioma en el head + F4) sin acumularse.
   const v2 = buildZeusHtml(plantilla)
-    .replaceAll('__iesCraftF4toF5v4', '__iesCraftF4toF5v3')
+    .replaceAll('__iesCraftF4toF5v5', '__iesCraftF4toF5v3')
     .replaceAll('__iesCraftLangEsV3', '__iesCraftLangEsV2')
     .replace('lang: "es_es"', 'lang: "es_ES"');
   const actualizada = buildZeusHtml(v2);
   assert.match(actualizada, /window\.eaglercraftXOpts = \{ lang: "es_es",/);
   assert.equal(actualizada.includes('__iesCraftF4toF5v3'), false);
   assert.equal(actualizada.includes('__iesCraftLangEsV2'), false);
-  assert.equal(actualizada.split('__iesCraftF4toF5v4').length - 1, 2);
+  assert.equal(actualizada.split('__iesCraftF4toF5v5').length - 1, 2);
   assert.equal(actualizada.split('__iesCraftLangEsV3').length - 1, 2);
   // Con <head>: el forzado de idioma va en la cabecera, antes del arranque.
   const conHead = buildZeusHtml('<html><head><title>x</title></head><body><script>window.eaglercraftXOpts = {};</script></body></html>');
@@ -178,6 +182,7 @@ test('la página zeus entra con tu nombre elegido (defaultUsername), no con Gues
   assert.ok(versionado.includes('Último usado: '));
   assert.ok(versionado.includes('username: window.__iesCraftNombreZeus || undefined,'));
   assert.ok(versionado.includes('valorS.replace(/Guest_'));
+  assert.ok(versionado.includes('crearJoystick'));
   // Bootstrap del server-worker: tamaños de assets.epk corregidos a los del
   // payload reempaquetado (si no: "inline server asset size mismatch").
   const mTag = versionado.match(/id="eag-inline-assets-br" data-size="(\d+)" data-raw-size="(\d+)"/);
@@ -186,4 +191,36 @@ test('la página zeus entra con tu nombre elegido (defaultUsername), no con Gues
   assert.ok(versionado.includes(`new Uint8Array(${mTag[2]})).buffer`));
   assert.equal(versionado.includes('base64Bytes(encoded, 5987706,'), false);
   assert.equal(versionado.includes('new Uint8Array(15589048)'), false);
+});
+
+test('el EPK del cliente trae el español inyectado como en_us (sin mod)', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'public', 'client', 'v262', 'index.html'), 'utf8');
+  const m = html.match(/<script[^>]*id="eag-inline-assets-br"[^>]*>([\s\S]*?)<\/script>/);
+  assert.ok(m, 'bloque payload de assets');
+  const datos = zlib.brotliDecompressSync(Buffer.from(m[1].replace(/\s+/g, ''), 'base64'));
+  let off = 8;
+  const take = (n) => { const b = datos.subarray(off, off + n); off += n; return b; };
+  const u8 = () => take(1)[0];
+  const u32 = () => { const v = datos.readUInt32BE(off); off += 4; return v; };
+  take(u8()); take(u8());
+  const clen = datos.readUInt16BE(off); off += 2; take(clen);
+  off += 8; u32(); u8();
+  const buscadas = new Set(['assets/minecraft/lang/en_us.json', 'assets/eagler/lang/en_us.json', 'assets/iris/lang/en_us.json']);
+  const halladas = {};
+  for (;;) {
+    const tag = take(4).toString('ascii');
+    if (tag === 'END$') break;
+    if (tag === 'HEAD') { take(u8()); take(u32()); take(1); continue; }
+    assert.equal(tag, 'FILE');
+    const ruta = take(u8()).toString('utf-8');
+    const tam = u32(); u32();
+    const contenido = take(tam - 5);
+    take(2);
+    if (buscadas.has(ruta)) halladas[ruta] = contenido.toString('utf-8');
+  }
+  for (const ruta of buscadas) assert.ok(halladas[ruta], 'falta ' + ruta);
+  assert.ok(halladas['assets/minecraft/lang/en_us.json'].includes('"language.name": "Español"'));
+  assert.ok(Object.keys(JSON.parse(halladas['assets/minecraft/lang/en_us.json'])).length > 1000);
+  assert.ok(Object.keys(JSON.parse(halladas['assets/eagler/lang/en_us.json'])).length > 50);
+  assert.ok(Object.keys(JSON.parse(halladas['assets/iris/lang/en_us.json'])).length > 50);
 });
