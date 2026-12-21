@@ -31,6 +31,43 @@
       if (valor && valor.indexOf('en_us') !== -1) localStorage.setItem(clave, valor.replace(/en_us/g, 'es_es'));
     }
   } catch (e) {}
+  try {
+    var nombreElegido = null;
+    try {
+      var paramNombre = new URLSearchParams(window.location.search || '').get('nombre');
+      if (paramNombre && /^[A-Za-z0-9_]{3,16}$/.test(paramNombre.trim())) {
+        nombreElegido = paramNombre.trim();
+        try { localStorage.setItem('iesCraftNombreZeus', nombreElegido); } catch (e) {}
+      }
+    } catch (e) {}
+    if (!nombreElegido) {
+      try { nombreElegido = localStorage.getItem('iesCraftNombreZeus'); } catch (e) {}
+    }
+    if (nombreElegido === null) {
+      try {
+        var respuesta = window.prompt('¿Cómo te llamas en el juego? Los demás jugadores te verán con este nombre (3-16 letras, números o _). Déjalo en blanco para entrar como invitado.', '');
+        if (respuesta && /^[A-Za-z0-9_]{3,16}$/.test(respuesta.trim())) {
+          nombreElegido = respuesta.trim();
+          try { localStorage.setItem('iesCraftNombreZeus', nombreElegido); } catch (e) {}
+        } else {
+          try { localStorage.setItem('iesCraftNombreZeus', ''); } catch (e) {}
+        }
+      } catch (e) {}
+    }
+    if (nombreElegido && /^[A-Za-z0-9_]{3,16}$/.test(nombreElegido)) {
+      var optsCapturados = null;
+      try {
+        Object.defineProperty(window, 'eaglercraftXOpts', {
+          configurable: true,
+          get: function () { return optsCapturados; },
+          set: function (valor) {
+            optsCapturados = valor;
+            try { if (valor && typeof valor === 'object') valor.defaultUsername = nombreElegido; } catch (e) {}
+          }
+        });
+      } catch (e) {}
+    }
+  } catch (e) {}
 })();
 </script>
 

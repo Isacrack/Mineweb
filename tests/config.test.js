@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -154,4 +155,18 @@ test('rechaza destinos HTTP, ids duplicados y rutas públicas incoherentes', () 
   const badPath = copy();
   badPath.servers[0].publicPath = '/gateway/otro';
   assert.throws(() => validateConfig(badPath), /publicPath/);
+});
+
+test('la página zeus entra con tu nombre elegido (defaultUsername), no con Guest_...', () => {
+  const html = buildZeusHtml('<html><head></head><body><script>window.eaglercraftXOpts = {};</script></body></html>');
+  assert.ok(html.includes('iesCraftNombreZeus'));
+  assert.ok(html.includes('valor.defaultUsername = nombreElegido'));
+  assert.ok(html.includes('¿Cómo te llamas en el juego?'));
+  assert.ok(html.includes("get('nombre')"));
+  assert.ok(html.includes("Object.defineProperty(window, 'eaglercraftXOpts'"));
+  assert.equal(buildZeusHtml(html), html);
+  // El archivo versionado (el que publica GitHub Pages) lleva el mismo bloque.
+  const versionado = fs.readFileSync(path.join(ROOT, 'public', 'client', 'v262', 'index.html'), 'utf8');
+  assert.ok(versionado.includes('iesCraftNombreZeus'));
+  assert.ok(versionado.includes('valor.defaultUsername = nombreElegido'));
 });
