@@ -231,6 +231,7 @@ function cargarPanel() {
     setItem(k, v) { lsMap.set(k, String(v)); },
     removeItem(k) { lsMap.delete(k); },
   };
+  delete globalThis.__iesCraftPacksV3; // página nueva en el mismo proceso
   new Function(panel)();
   instalar = globalThis.__iesCraftInstalarPackDesdeBytes;
   assert.equal(typeof instalar, 'function', 'el panel expone el instalador');
@@ -329,4 +330,25 @@ test('con el panel abierto las teclas no llegan al juego pero el texto sí entra
   };
   despachar('keydown', evFuera);
   assert.equal(evFuera.parado, false, 'fuera del panel las teclas siguen llegando al juego');
+});
+
+test('descubre la base real del juego (prefijo PlatformFilesystem) por el pack previo', async () => {
+  cargarPanel();
+  const prefijo = '_net_lax1dude_eaglercraft_v1_8_internal_PlatformFilesystem_1_8_8_';
+  const packsReal = prefijo + 'resourcePacks';
+  const worldsReal = prefijo + 'worlds';
+  fakeIDB.sembrar(packsReal, 'resourcepacks/OldPack/pack.mcmeta', Buffer.from('{"pack":{}}'));
+  fakeIDB.sembrar(worldsReal, 'options.txt', Buffer.from('resourcePacks:["vanilla"]\n'));
+
+  const zip = zipDesde([{ nombre: 'pack.mcmeta', datos: Buffer.from('{"pack":{"description":"Nuevo"}}'), metodo: 0 }]);
+  const r = await instalar(bufferDe(zip), 'NewPack.zip');
+  assert.equal(r.carpeta, 'NewPack');
+  assert.equal(r.bases.length, 1, 'instala solo en la base con precedente');
+  assert.equal(r.bases[0].db, packsReal);
+  assert.deepEqual(r.bases[0].roots, ['resourcepacks/']);
+  assert.ok(fakeIDB.filas(packsReal).has('resourcepacks/NewPack/pack.mcmeta'));
+  assert.equal(fakeIDB.filas('resourcePacks').size, 0, 'no se crea ni se usa la base literal equivocada');
+  const opciones = Buffer.from(fakeIDB.filas(worldsReal).get('options.txt').data).toString('utf8');
+  assert.ok(opciones.includes('"file/NewPack"'), 'el options.txt de la base worlds real queda activado');
+  assert.equal(r.activado, true);
 });
