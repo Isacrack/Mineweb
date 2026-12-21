@@ -20,7 +20,9 @@ el flujo en ambas direcciones. Eso es exactamente `bridge.js`.
 
 | Archivo | Qué es |
 |---|---|
-| `bridge.js` | El puente (Node, sin dependencias). Vendorizado del proyecto MIT de MadanaSnake (ver `LICENSE`); auditado al integrarlo, con un único parche local documentado en su cabecera. |
+| `bridge.js` | El puente (Node, sin dependencias). Vendorizado del proyecto MIT de MadanaSnake (ver `LICENSE`); auditado al integrarlo, con parches locales documentados en su cabecera (loopback en `/api/config` y la inyección de skins de abajo). |
+| `playerinfo-skin.js` | Inyecta la textura de la skin declarada por cada jugador en los paquetes Player Info Update que el puente reenvía, para que los demás la vean **sin plugin de servidor**. Solo reescribe si el paquete parsea exactamente como PlayerInfo (protocolo ≥768); ante cualquier duda lo deja intacto. |
+| `skins-enlace.json` | (Se crea en tiempo de ejecución) `{ nombre: urlPng }` que escribe el portal cuando un jugador declara su skin al entrar. Está en `.gitignore`. |
 | `package.json` | Marca esta carpeta como CommonJS: el repo raíz es ESM (`"type": "module"`) y el puente usa `require`. Sin esto no arranca. |
 | `start-bridge.bat` / `start-bridge.sh` | Lanzadores con los valores de esta instalación (escucha LAN `0.0.0.0:8081` → `127.0.0.1:25565`, protocolo 776). |
 | `LICENSE` | Licencia MIT del código original. |

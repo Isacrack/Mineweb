@@ -6,7 +6,7 @@ import express from 'express';
 import compression from 'compression';
 import { attachGateway } from './src/gateway.js';
 import { createStatusChecker } from './src/status.js';
-import { guardarSkinEnCarpeta } from './src/skin-upload.js';
+import { guardarSkinEnCarpeta, guardarEnlaceSkin } from './src/skin-upload.js';
 import { buildNetworkInfo, detectPublicIp, formatAccessLines } from './src/network.js';
 import {
   buildClientOptions,
@@ -23,6 +23,9 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url));
 // Carpeta del plugin SkinsPersonalizadas (Paper 26.2): el PNG subido desde el
 // portal queda aqui como <TuNombre>.png, listo para /skin en el juego.
 const SKINS_PORTAL_DIR = path.join(ROOT, 'server262', 'plugins', 'SkinsPersonalizadas', 'skins');
+// Declaraciones de skin por URL para el puente 26.2 (sin plugin): al entrar
+// se pregunta como el nombre y el puente inyecta la textura a los demas.
+const SKINS_ENLACE_FILE = path.join(ROOT, 'bridge262', 'skins-enlace.json');
 const configPath = process.env.CONFIG_PATH || path.join(ROOT, 'config', 'servers.json');
 const clientPath = process.env.CLIENT_PATH || path.join(ROOT, 'public', 'client', 'index.html');
 const config = loadConfig(configPath);
@@ -218,6 +221,20 @@ app.post('/api/skins/subir', express.json({ limit: '2mb' }), (req, res) => {
   });
   if (resultado.ok) {
     res.json({ ok: true, mensaje: 'Skin subida al servidor. En el juego abre /skin y pulsa «Usar mi PNG de la carpeta».' });
+  } else {
+    res.status(resultado.status).json({ ok: false, error: resultado.error });
+  }
+});
+
+app.post('/api/skins/enlace', express.json({ limit: '16kb' }), (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const resultado = guardarEnlaceSkin({
+    nombreUsuario: req.body?.nombreUsuario,
+    url: req.body?.url,
+    archivoEnlaces: SKINS_ENLACE_FILE
+  });
+  if (resultado.ok) {
+    res.json({ ok: true });
   } else {
     res.status(resultado.status).json({ ok: false, error: resultado.error });
   }

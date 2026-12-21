@@ -113,6 +113,8 @@ test('la página zeus lleva español por defecto, menú de arranque y F4 como pe
   assert.ok(html.includes('rompiendo'));
   assert.ok(html.includes('touch=1'));
   assert.ok(html.includes('eaglerTouchControls'));
+  assert.ok(html.includes('iesCraftSkinEnlace'));
+  assert.ok(html.includes('/api/skins/enlace'));
   assert.ok(html.includes('Editar posiciones'));
   assert.ok(html.includes('Restablecer'));
   assert.ok(html.includes('Inventario (E)'));
