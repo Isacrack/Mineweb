@@ -205,7 +205,7 @@ let ventanaHandlers = [];
 function cargarPanel() {
   const html = fs.readFileSync(path.join(ROOT, 'public/client/v262/index.html'), 'utf8');
   const bloques = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((x) => x[1]);
-  const panel = bloques.find((b) => b.includes('__iesCraftPacksV3'));
+  const panel = bloques.find((b) => b.includes('__iesCraftPacksV4'));
   assert.ok(panel, 'bloque del panel de packs en el cliente horneado');
   const fakeDoc = {
     readyState: 'complete',
@@ -231,7 +231,7 @@ function cargarPanel() {
     setItem(k, v) { lsMap.set(k, String(v)); },
     removeItem(k) { lsMap.delete(k); },
   };
-  delete globalThis.__iesCraftPacksV3; // página nueva en el mismo proceso
+  delete globalThis.__iesCraftPacksV4; // página nueva en el mismo proceso
   new Function(panel)();
   instalar = globalThis.__iesCraftInstalarPackDesdeBytes;
   assert.equal(typeof instalar, 'function', 'el panel expone el instalador');

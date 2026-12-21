@@ -115,8 +115,10 @@ test('la página zeus lleva español por defecto, menú de arranque y F4 como pe
   assert.ok(html.includes('eaglerTouchControls'));
   assert.ok(html.includes('iesCraftSkinEnlace'));
   assert.ok(html.includes('/api/skins/enlace'));
+  assert.ok(html.includes('__iesCraftCopiarErrores'));
+  assert.ok(html.includes('__iesCraftErrores'));
   assert.ok(html.includes("'.github.io'"), 'en GitHub Pages no se anuncia la skin (sin 405 en consola)');
-  assert.ok(html.includes('__iesCraftPacksV3'));
+  assert.ok(html.includes('__iesCraftPacksV4'));
   assert.ok(html.includes('iesCraftPacksBtn'));
   assert.ok(html.includes('__iesCraftInstalarPackDesdeBytes'));
   assert.ok(html.includes('Editar posiciones'));
@@ -232,6 +234,7 @@ test('el EPK del cliente trae el español inyectado como en_us (sin mod)', () =>
   for (const ruta of buscadas) assert.ok(halladas[ruta], 'falta ' + ruta);
   assert.ok(halladas['assets/minecraft/lang/en_us.json'].includes('"language.name": "Español"'));
   assert.ok(Object.keys(JSON.parse(halladas['assets/minecraft/lang/en_us.json'])).length > 1000);
+  assert.equal(JSON.parse(halladas['assets/minecraft/lang/en_us.json'])['title.credits'], 'Copyright Mojang AB. Prohibida su distribución.');
   assert.ok(Object.keys(JSON.parse(halladas['assets/eagler/lang/en_us.json'])).length > 50);
   assert.ok(Object.keys(JSON.parse(halladas['assets/iris/lang/en_us.json'])).length > 50);
 });
