@@ -882,21 +882,49 @@ export function buildZeusHtml(template) {
     '})();',
     '</script>'
   ].join('\n');
+  // Boton flotante a la pagina de texture packs (relativa: sirve igual en
+  // GitHub Pages ../packs.html que en el portal /packs.html).
+  const packsBtnScript = [
+    '<script>',
+    '(function () {',
+    '  if (window.__iesCraftPacksV1) return;',
+    '  window.__iesCraftPacksV1 = true;',
+    '  function crearBotonPacks() {',
+    "    if (document.getElementById('iesCraftPacksBtn')) return;",
+    "    var enlace = document.createElement('a');",
+    "    enlace.id = 'iesCraftPacksBtn';",
+    "    enlace.href = '../packs.html';",
+    "    enlace.target = '_blank';",
+    "    enlace.rel = 'noopener';",
+    "    enlace.setAttribute('aria-label', 'Texture packs');",
+    "    enlace.textContent = '🎨 Packs';",
+    "    enlace.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:999990;padding:8px 12px;border-radius:999px;border:2px solid rgba(255,255,255,.7);background:rgba(20,40,30,.85);color:#fff;font:700 13px system-ui,sans-serif;text-decoration:none;';",
+    '    document.body.appendChild(enlace);',
+    '  }',
+    "  if (document.readyState === 'loading') {",
+    "    document.addEventListener('DOMContentLoaded', crearBotonPacks);",
+    '  } else {',
+    '    crearBotonPacks();',
+    '  }',
+    '})();',
+    '</script>'
+  ].join('\n');
+  const scriptCompleto = script + '\n' + packsBtnScript;
   // Retira los bloques inyectados por versiones anteriores (v1/v2 al final
   // del body; v3 en el head y al final del body) y reinsertar la v3 una sola
   // vez: el HTML versionado se actualiza sin acumular scripts y la funcion
   // sigue siendo idempotente: cada bloque insertado lleva un \n final
   // que la retirada consume, sin tocar el contenido vecino.
-  html = html.replace(/<script>\n\(function \(\) \{\n  if \(window\.__iesCraft(?:F4toF5|LangEs)[\s\S]*?\n<\/script>\n?/g, '');
+  html = html.replace(/<script>\n\(function \(\) \{\n  if \(window\.__iesCraft(?:F4toF5|LangEs|Packs)[\s\S]*?\n<\/script>\n?/g, '');
   let salida = html;
   const hayHead = /<head[^>]*>/i.test(salida);
-  let cuerpo = script;
+  let cuerpo = scriptCompleto;
   if (hayHead) {
     if (!salida.includes('__iesCraftLangEsV3')) {
       salida = salida.replace(/<head[^>]*>/i, (m) => m + headScript + '\n');
     }
   } else {
-    cuerpo = headScript + '\n' + script;
+    cuerpo = headScript + '\n' + scriptCompleto;
   }
   if (!salida.includes('__iesCraftF4toF5v3')) {
     const cierre = salida.toLowerCase().lastIndexOf('</body>');

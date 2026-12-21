@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Texture packs · IES Craft</title>
+<meta name="description" content="Busca y descarga texture packs de Modrinth para la 26.2 (zeus), sin el portal del PC.">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #08130e; color: #eef7f1; }
+  main { max-width: 860px; margin: 0 auto; padding: 28px 18px 56px; }
+  h1 { font-size: 26px; margin: 0 0 6px; }
+  .sub { color: rgba(238,247,241,.72); margin: 0 0 18px; line-height: 1.5; }
+  .volver { display: inline-block; margin-bottom: 16px; color: #8fe3b0; text-decoration: none; font-weight: 600; }
+  .volver:hover { text-decoration: underline; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  input[type="text"], input[type="password"], select {
+    padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.25);
+    background: rgba(0,0,0,.35); color: #fff; font-size: 14px;
+  }
+  input[type="text"] { flex: 1 1 260px; min-width: 0; }
+  input[type="password"] { flex: 1 1 300px; min-width: 0; }
+  button, .accion {
+    padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.25);
+    background: #175c3a; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none;
+    display: inline-block;
+  }
+  button:hover, .accion:hover { background: #1e7350; }
+  .accion-sec { background: rgba(0,0,0,.35); }
+  .nota { color: rgba(238,247,241,.62); font-size: 13px; line-height: 1.55; }
+  .item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin: 6px 0; border: 1px solid rgba(255,255,255,.12); border-radius: 12px; background: rgba(255,255,255,.04); }
+  .item .info { flex: 1; min-width: 0; }
+  .item .nombre { font-weight: 700; }
+  .item .meta { color: rgba(238,247,241,.62); font-size: 12px; }
+  .item img.ico { width: 36px; height: 36px; border-radius: 8px; flex: none; }
+  .seccion-titulo { margin: 22px 0 8px; font-size: 17px; }
+  code { background: rgba(255,255,255,.08); padding: 1px 5px; border-radius: 6px; }
+</style>
+</head>
+<body>
+<main>
+  <a class="volver" href="./">← Portada de IES Craft</a>
+  <h1>🎨 Texture packs</h1>
+  <p class="sub">Busca packs en <strong>Modrinth</strong>, descarga el ZIP o copia su dirección para pegarla donde el juego pide packs. Funciona desde esta misma página, sin el portal del PC. <a href="v262/" style="color:#8fe3b0">Ir al juego (26.2 zeus) →</a></p>
+
+  <div class="row">
+    <input id="q" type="text" maxlength="60" placeholder="Nombre del pack (p. ej. Faithful)">
+    <select id="fuente" aria-label="Fuente">
+      <option value="modrinth">Modrinth</option>
+      <option value="curseforge">CurseForge</option>
+    </select>
+    <button id="buscar" type="button">Buscar</button>
+  </div>
+  <div class="row" id="fila-clave" hidden>
+    <input id="cfkey" type="password" maxlength="80" placeholder="Tu clave API de CurseForge (opcional, solo en tu navegador)" autocomplete="off">
+  </div>
+  <p class="nota" id="fila-clave-nota" hidden>CurseForge suele bloquear las búsquedas desde el navegador: si falla, usa Modrinth aquí o el portal del PC para CurseForge. Tu clave no sale de este navegador.</p>
+
+  <div id="resultados"></div>
+  <h2 class="seccion-titulo" id="versiones-titulo" hidden>Versiones</h2>
+  <div id="versiones"></div>
+
+  <p class="nota" style="margin-top:26px">Consejo: el botón <strong>Copiar dirección</strong> deja la dirección directa del ZIP (CDN de Modrinth, sin caducidad corta) para pegarla en la pantalla de packs del juego. <strong>Descargar ZIP</strong> guarda el archivo en tu dispositivo. En el portal del PC, el descargador además guarda el pack en el servidor para todos.</p>
+</main>
+<script>
+(function () {
+  var q = document.getElementById('q');
+  var fuente = document.getElementById('fuente');
+  var resultados = document.getElementById('resultados');
+  var versiones = document.getElementById('versiones');
+  var versionesTitulo = document.getElementById('versiones-titulo');
+  var filaClave = document.getElementById('fila-clave');
+  var filaClaveNota = document.getElementById('fila-clave-nota');
+  var cfkey = document.getElementById('cfkey');
+
+  try { cfkey.value = localStorage.getItem('iesCraftCfKey') || ''; } catch (e) {}
+  cfkey.addEventListener('change', function () {
+    try {
+      if (cfkey.value.trim()) localStorage.setItem('iesCraftCfKey', cfkey.value.trim());
+      else localStorage.removeItem('iesCraftCfKey');
+    } catch (e) {}
+  });
+  function sincronizarFuente() {
+    var esCf = fuente.value === 'curseforge';
+    filaClave.hidden = !esCf;
+    filaClaveNota.hidden = !esCf;
+  }
+  fuente.addEventListener('change', sincronizarFuente);
+  sincronizarFuente();
+
+  function tam(bytes) {
+    var n = Number(bytes) || 0;
+    return n >= 1024 * 1024 ? (n / 1024 / 1024).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+  }
+  function esc(t) {
+    return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function mensaje(html) { resultados.innerHTML = '<p class="nota">' + html + '</p>'; }
+  function limpiarVersiones() { versiones.innerHTML = ''; versionesTitulo.hidden = true; }
+
+  function tarjeta(nombre, meta, icono, botonHtml) {
+    var div = document.createElement('div');
+    div.className = 'item';
+    var img = icono ? '<img class="ico" alt="" loading="lazy" src="' + esc(icono) + '" onerror="this.remove()">' : '';
+    div.innerHTML = img + '<div class="info"><div class="nombre">' + esc(nombre) + '</div><div class="meta">' + esc(meta) + '</div></div>' + botonHtml;
+    return div;
+  }
+
+  function pintarResultados(lista) {
+    resultados.innerHTML = '';
+    if (!lista.length) { mensaje('Sin resultados. Prueba otro nombre.'); return; }
+    lista.forEach(function (r) {
+      var boton = '<button type="button" data-ver="' + esc(r.fuente) + '|' + esc(r.id) + '">Versiones</button>';
+      resultados.appendChild(tarjeta(r.nombre, Number(r.descargas || 0).toLocaleString('es-ES') + ' descargas', r.icono, boton));
+    });
+  }
+
+  function pintarVersiones(lista, fuenteSel, id) {
+    versiones.innerHTML = '';
+    versionesTitulo.hidden = !lista.length;
+    if (!lista.length) { versiones.innerHTML = '<p class="nota">Este pack no tiene versiones ZIP.</p>'; return; }
+    lista.slice(0, 30).forEach(function (v) {
+      var botones =
+        '<a class="accion" href="' + esc(v.url) + '" download>Descargar ZIP</a> ' +
+        '<button type="button" class="accion-sec" data-copiar="' + esc(v.url) + '">Copiar dirección</button>';
+      versiones.appendChild(tarjeta(v.nombre, (v.tam ? tam(v.tam) + ' · ' : '') + esc(v.version), null, botones));
+    });
+  }
+
+  async function buscar() {
+    var texto = q.value.trim();
+    limpiarVersiones();
+    if (texto.length < 2) { mensaje('Escribe al menos 2 letras del nombre.'); return; }
+    mensaje('Buscando…');
+    try {
+      var lista = [];
+      if (fuente.value === 'curseforge') {
+        var clave = cfkey.value.trim();
+        if (!clave) { mensaje('Pega tu clave API de CurseForge arriba (se guarda solo en tu navegador) o usa Modrinth.'); return; }
+        var resCf = await fetch('https://api.curseforge.com/v1/mods/search?gameId=4321&classId=12&searchFilter=' + encodeURIComponent(texto) + '&pageSize=20&sortField=Relevancy&sortOrder=desc', { headers: { 'x-api-key': clave } });
+        if (!resCf.ok) throw new Error('CurseForge respondió ' + resCf.status);
+        var datosCf = await resCf.json();
+        lista = (datosCf.data || []).map(function (m) {
+          return { fuente: 'curseforge', id: String(m.id), nombre: m.name, descargas: m.downloadCount, icono: m.logo && m.logo.url };
+        });
+      } else {
+        var facets = encodeURIComponent('[["project_type:resourcepack"]]');
+        var res = await fetch('https://api.modrinth.com/v2/search?query=' + encodeURIComponent(texto) + '&facets=' + facets + '&limit=20');
+        if (!res.ok) throw new Error('Modrinth respondió ' + res.status);
+        var datos = await res.json();
+        lista = (datos.hits || []).map(function (h) {
+          return { fuente: 'modrinth', id: h.project_id, nombre: h.title, descargas: h.downloads, icono: h.icon_url };
+        });
+      }
+      pintarResultados(lista);
+    } catch (e) {
+      mensaje('No pude buscar: ' + esc(e && e.message ? e.message : e) + '. Si es CurseForge, puede que bloquee el navegador; prueba Modrinth.');
+    }
+  }
+
+  async function verVersiones(fuenteSel, id) {
+    limpiarVersiones();
+    versionesTitulo.hidden = false;
+    versiones.innerHTML = '<p class="nota">Cargando versiones…</p>';
+    try {
+      var lista = [];
+      if (fuenteSel === 'curseforge') {
+        var clave = cfkey.value.trim();
+        var resCf = await fetch('https://api.curseforge.com/v1/mods/' + encodeURIComponent(id) + '/files?pageSize=50', { headers: { 'x-api-key': clave } });
+        if (!resCf.ok) throw new Error('CurseForge respondió ' + resCf.status);
+        var datosCf = await resCf.json();
+        lista = (datosCf.data || []).filter(function (f) { return /\.zip$/i.test(f.fileName || '') && f.downloadUrl; }).map(function (f) {
+          return { nombre: f.displayName || f.fileName, version: f.fileName, tam: f.fileLength, url: f.downloadUrl };
+        });
+      } else {
+        var res = await fetch('https://api.modrinth.com/v2/project/' + encodeURIComponent(id) + '/version');
+        if (!res.ok) throw new Error('Modrinth respondió ' + res.status);
+        var datos = await res.json();
+        (Array.isArray(datos) ? datos : []).forEach(function (v) {
+          var archivos = Array.isArray(v.files) ? v.files : [];
+          var zip = archivos.find(function (a) { return a.primary && /\.zip$/i.test(a.filename || ''); })
+            || archivos.find(function (a) { return /\.zip$/i.test(a.filename || ''); });
+          if (zip) lista.push({ nombre: v.name || v.version_number, version: v.version_number || '', tam: zip.size, url: zip.url });
+        });
+      }
+      pintarVersiones(lista, fuenteSel, id);
+    } catch (e) {
+      versiones.innerHTML = '<p class="nota">No pude cargar las versiones: ' + esc(e && e.message ? e.message : e) + '</p>';
+    }
+  }
+
+  document.getElementById('buscar').addEventListener('click', buscar);
+  q.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') buscar(); });
+  resultados.addEventListener('click', function (ev) {
+    var boton = ev.target.closest ? ev.target.closest('[data-ver]') : null;
+    if (!boton) return;
+    var partes = boton.getAttribute('data-ver').split('|');
+    verVersiones(partes[0], partes[1]);
+  });
+  versiones.addEventListener('click', async function (ev) {
+    var boton = ev.target.closest ? ev.target.closest('[data-copiar]') : null;
+    if (!boton) return;
+    var url = boton.getAttribute('data-copiar');
+    try {
+      await navigator.clipboard.writeText(url);
+      boton.textContent = 'Copiada ✓';
+      setTimeout(function () { boton.textContent = 'Copiar dirección'; }, 1600);
+    } catch (e) {
+      window.prompt('Copia esta dirección:', url);
+    }
+  });
+})();
+</script>
+</body>
+</html>

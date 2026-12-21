@@ -2284,5 +2284,28 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
   }
 })();
 </script>
+<script>
+(function () {
+  if (window.__iesCraftPacksV1) return;
+  window.__iesCraftPacksV1 = true;
+  function crearBotonPacks() {
+    if (document.getElementById('iesCraftPacksBtn')) return;
+    var enlace = document.createElement('a');
+    enlace.id = 'iesCraftPacksBtn';
+    enlace.href = '../packs.html';
+    enlace.target = '_blank';
+    enlace.rel = 'noopener';
+    enlace.setAttribute('aria-label', 'Texture packs');
+    enlace.textContent = '🎨 Packs';
+    enlace.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:999990;padding:8px 12px;border-radius:999px;border:2px solid rgba(255,255,255,.7);background:rgba(20,40,30,.85);color:#fff;font:700 13px system-ui,sans-serif;text-decoration:none;';
+    document.body.appendChild(enlace);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', crearBotonPacks);
+  } else {
+    crearBotonPacks();
+  }
+})();
+</script>
 </body>
 </html>

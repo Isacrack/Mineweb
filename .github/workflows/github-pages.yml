@@ -24,6 +24,7 @@ on:
     paths:
       - .github/workflows/github-pages.yml
       - pages/index.html
+      - pages/packs.html
       - public/client/**
       - scripts/download-client.js
       - scripts/prepare_client.py
@@ -60,6 +61,7 @@ jobs:
           rm -rf _site
           mkdir -p _site/v188 _site/v262 _site/v152 _site/v188w _site/v1122 _site/v1122w
           cp pages/index.html _site/index.html
+          cp pages/packs.html _site/packs.html
           cp public/client/index.html _site/v188/index.html
           cp public/client/v262/index.html _site/v262/index.html
           cp public/client/v152/index.html _site/v152/index.html
