@@ -6,11 +6,15 @@
 #   El propio plugin sirve los PNG guardados en su puerto local y tu perfil
 #   apunta a esa URL (sin firma). En modo offline (online-mode=false, como
 #   nuestro server262) los clientes la aceptan. NO necesita Internet.
-#   OJO: url-publica debe ser una direccion que el navegador de CADA jugador
-#   pueda abrir (la IP del PC servidor en tu LAN, p. ej.
-#   http://192.168.1.50:8092), NO 127.0.0.1 salvo que juegues en el mismo PC.
+#   url-publica: la direccion que el navegador de CADA jugador debe poder
+#   abrir para descargar el PNG. Vacia (o 127.0.0.1) = el plugin detecta
+#   solo la IP de LAN del PC servidor (http://<IP-LAN>:8092), pensado para
+#   jugar en la misma red. Si tus jugadores entran desde Internet a traves
+#   de un tunel (playit/ngrok) o desde una pagina HTTPS, pon aqui la URL
+#   publica completa del tunel hacia el puerto-local (https://...) para
+#   que los demas puedan descargar tu skin tambien fuera de la LAN.
 modo: local
-url-publica: "http://127.0.0.1:8092"
+url-publica: ""
 puerto-local: 8092
 
 # modo: mineskin

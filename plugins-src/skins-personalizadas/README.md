@@ -68,12 +68,14 @@ descarga. Hay dos modos en `plugins/SkinsPersonalizadas/config.yml`:
 - **`modo: local` (por defecto, sin Internet).** El propio plugin sirve los
   PNG guardados en su puerto local (`puerto-local: 8092`) y tu perfil apunta a
   ellos **sin firmar**; en nuestro servidor offline (`online-mode=false`) los
-  clientes lo aceptan. Ojo: **`url-publica` debe ser una dirección que el
-  navegador de cada jugador pueda abrir**, es decir la IP del PC servidor en
-  tu LAN (p. ej. `http://192.168.1.50:8092`), no `127.0.0.1` salvo que juegues
-  en el mismo PC. Si dejas `127.0.0.1`, solo funcionará en el PC servidor.
-  Además, si el portal se abre por HTTPS (p. ej. con túnel), el navegador
-  puede bloquear la descarga HTTP de la textura: en ese caso usa `mineskin`.
+  clientes lo aceptan. **`url-publica` vacía (o en `127.0.0.1`) se detecta
+  sola**: el plugin usa la IP de LAN del PC servidor (p. ej.
+  `http://192.168.1.50:8092`), que es la dirección que el navegador de cada
+  jugador de tu red puede abrir para descargar tu skin. Si tus jugadores
+  entran desde Internet (túnel), pon en `config.yml` la URL pública completa
+  del túnel (`https://...`) hacia el `puerto-local`. Además, si el portal se
+  abre por HTTPS y `url-publica` es HTTP de LAN, el navegador puede bloquear
+  la textura: en ese caso usa `mineskin` o la URL HTTPS del túnel.
 - **`modo: mineskin`.** El plugin sube el PNG a
   [MineSkin](https://api.mineskin.org/v2/generate) (integrado en el plugin)
   y guarda el par **valor + firma** que devuelve Mojang: todos los clientes

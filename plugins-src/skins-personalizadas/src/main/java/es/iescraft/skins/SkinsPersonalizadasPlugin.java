@@ -10,7 +10,10 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.net.Inet4Address;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.NetworkInterface;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -22,6 +25,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.Comparator;
+import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -81,7 +85,10 @@ import org.bukkit.plugin.java.JavaPlugin;
  * Como descarga la skin el cliente de los demas depende del {@code modo}:
  *  - {@code local} (por defecto, sin Internet): el plugin sirve los PNG en
  *    su puerto local y el perfil apunta a esa URL (modo offline, sin firma).
- *    {@code url-publica} debe ser la IP del PC servidor en tu LAN.
+ *    Con {@code url-publica} vacia (o en 127.0.0.1) el plugin detecta solo
+ *    la IP de LAN del PC servidor, para que el navegador de cada jugador
+ *    pueda descargar el PNG. Si entran desde Internet (tunel), pon la URL
+ *    publica completa (https) en config.yml o usa el modo mineskin.
  *  - {@code mineskin}: el PNG se firma con MineSkin y el perfil lleva el par
  *    valor+firma de Mojang (descarga desde textures.minecraft.net). Necesita
  *    Internet en el servidor; la clave API es opcional.
@@ -142,6 +149,20 @@ public final class SkinsPersonalizadasPlugin extends JavaPlugin implements Liste
         }
         if (urlPublica.isEmpty()) {
             urlPublica = "http://127.0.0.1:" + puertoLocal;
+        }
+        if (urlPublica.contains("127.0.0.1") || urlPublica.contains("localhost")) {
+            String ipLan = detectarIpLan();
+            if (ipLan != null) {
+                urlPublica = "http://" + ipLan + ":" + puertoLocal;
+                getLogger().info("url-publica no configurada: usando la IP de LAN detectada "
+                        + urlPublica + " para que los demas jugadores descarguen las skins. "
+                        + "Si juegan desde fuera de tu LAN (tunel), pon la URL publica completa "
+                        + "(https://...) en config.yml o usa el modo mineskin.");
+            } else {
+                getLogger().warning("No se detecto ninguna IP de LAN: url-publica queda en "
+                        + urlPublica + " y solo este PC vera las skins. Pon la IP del servidor "
+                        + "en config.yml (url-publica).");
+            }
         }
         saltarGuest = getConfig().getBoolean("saltar-usuarios-guest", true);
 
@@ -265,6 +286,10 @@ public final class SkinsPersonalizadasPlugin extends JavaPlugin implements Liste
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
         if (!skins.containsKey(player.getUniqueId())) return;
+        // Al instante: el PlayerInfo que reciben los demas ya lleva tu skin
+        // (y updatePlayerProfile si el servidor lo soporta).
+        aplicarGuardada(player);
+        // Reintento al segundo por si la conexion aun estaba entrando.
         Bukkit.getScheduler().runTaskLater(this, () -> {
             if (player.isOnline()) {
                 aplicarGuardada(player);
@@ -298,11 +323,59 @@ public final class SkinsPersonalizadasPlugin extends JavaPlugin implements Liste
                 profile.setProperty(new ProfileProperty("textures", valorLocal(player.getUniqueId(), d.modelo)));
             }
             player.setPlayerProfile(profile);
+            refrescarPerfilParaOtros(player);
             return true;
         } catch (RuntimeException e) {
             getLogger().warning("No se pudo aplicar la skin de " + player.getName() + ": " + e.getMessage());
             return false;
         }
+    }
+
+    /**
+     * Paper moderno (>= 1.16) tiene updatePlayerProfile(): reenvia el
+     * PlayerInfo a los jugadores ya conectados para que vean la skin al
+     * instante, sin esperar a que el jugador reentre. En versiones
+     * antiguas el metodo no existe y simplemente se omite.
+     */
+    private void refrescarPerfilParaOtros(Player player) {
+        try {
+            player.getClass().getMethod("updatePlayerProfile").invoke(player);
+        } catch (Throwable ignored) {
+            // sin updatePlayerProfile en esta version: nada que refrescar
+        }
+    }
+
+    /** Primera IPv4 privada (LAN) del PC servidor, o null si no hay ninguna. */
+    private String detectarIpLan() {
+        String mejor = null;
+        int mejorPuntos = -1;
+        try {
+            Enumeration<NetworkInterface> redes = NetworkInterface.getNetworkInterfaces();
+            while (redes.hasMoreElements()) {
+                NetworkInterface red = redes.nextElement();
+                if (!red.isUp() || red.isLoopback() || red.isVirtual()) continue;
+                Enumeration<InetAddress> direcciones = red.getInetAddresses();
+                while (direcciones.hasMoreElements()) {
+                    InetAddress dir = direcciones.nextElement();
+                    if (!(dir instanceof Inet4Address) || dir.isLoopbackAddress()
+                            || dir.isLinkLocalAddress() || dir.isAnyLocalAddress()) {
+                        continue;
+                    }
+                    String ip = dir.getHostAddress();
+                    int puntos = dir.isSiteLocalAddress() ? 1 : 0;
+                    if (ip.startsWith("192.168.")) puntos += 4;
+                    else if (ip.startsWith("10.")) puntos += 3;
+                    else if (ip.startsWith("172.")) puntos += 2;
+                    if (puntos > mejorPuntos) {
+                        mejorPuntos = puntos;
+                        mejor = ip;
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+            // sin interfaces legibles: se devuelve lo que haya (o null)
+        }
+        return mejor;
     }
 
     /** Textures sin firmar para el modo local: la URL del PNG servido por este plugin. */

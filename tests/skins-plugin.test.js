@@ -33,6 +33,8 @@ test('SkinsPersonalizadas: plugin Paper 26.2 con subida de PNG por UUID', () => 
   assert.ok(java.includes('player.setPlayerProfile(profile)'), 'debe aplicar la skin con setPlayerProfile');
   assert.ok(java.includes('new ProfileProperty("textures"'), 'debe poner la propiedad textures');
   assert.ok(java.includes('PlayerJoinEvent'), 'debe reaplicar la skin guardada al entrar');
+  assert.ok(java.includes('detectarIpLan'), 'debe detectar la IP de LAN si url-publica no esta puesta');
+  assert.ok(java.includes('updatePlayerProfile'), 'debe refrescar el perfil ante los demas al aplicar');
   assert.ok(java.includes('pngDe(player.getUniqueId())'), 'el PNG guardado se indexa por UUID');
 
   // Dos modos de descarga para los clientes: local (sin Internet) y MineSkin firmado.
