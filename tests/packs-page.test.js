@@ -30,3 +30,17 @@ test('el juego lleva el panel de packs que instala solo en la IndexedDB del clie
   assert.ok(html.includes('Instalar solo'));
   assert.ok(html.includes('resourcePacks'));
 });
+
+test('packs: se ve la compatibilidad con 26.2 y por defecto solo salen las compatibles', () => {
+  const pagina = leer('pages/packs.html');
+  const juego = leer('public/client/v262/index.html');
+  const portal = leer('public/play.js');
+  for (const texto of ['Compatible con', 'No marcada para', 'Juego:']) {
+    assert.ok(pagina.includes(texto), 'página de packs: ' + texto);
+    assert.ok(juego.includes(texto), 'panel en el juego: ' + texto);
+  }
+  assert.ok(pagina.includes('Solo compatibles con 26.2'), 'la página filtra por defecto a 26.2');
+  assert.ok(juego.includes('Ver todas'), 'el panel deja ver el resto sin perder el filtro');
+  assert.ok(juego.includes('juegoVersiones'), 'el panel conserva game_versions/gameVersions');
+  assert.ok(portal.includes('data-toggle-compat-pack'), 'el portal comparte el mismo filtro');
+});

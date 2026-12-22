@@ -2840,6 +2840,10 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
   var cajaResultados = null;
   var cajaVersiones = null;
   var tituloVersiones = null;
+  var VERSION_OBJETIVO = '26.2';
+  var ultimasVersiones = [];
+  var ultimoPackVersiones = null;
+  var soloCompatibles = true;
 
   function estado(msg) { if (cajaEstado) cajaEstado.textContent = msg || ''; }
 
@@ -2850,6 +2854,57 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
   function limpiarVersiones() {
     if (cajaVersiones) limpiarNodos(cajaVersiones);
     if (tituloVersiones) tituloVersiones.style.display = 'none';
+    ultimasVersiones = [];
+    ultimoPackVersiones = null;
+  }
+
+  function listaVersionesJuego(v) {
+    var origen = v && (v.juegoVersiones || v.versions || v.gameVersions || v.game_versions);
+    if (!Array.isArray(origen)) return [];
+    var vistos = {};
+    var salida = [];
+    origen.forEach(function (x) {
+      var s = String(x || '').trim();
+      if (s && !vistos[s]) { vistos[s] = true; salida.push(s); }
+    });
+    return salida;
+  }
+
+  function esVersionObjetivo(version) {
+    var s = String(version || '').trim().toLowerCase();
+    var o = VERSION_OBJETIVO.toLowerCase();
+    return s === o || s.indexOf(o + '.') === 0 || s.indexOf(o + '-') === 0;
+  }
+
+  function compatible26(lista) {
+    return (Array.isArray(lista) ? lista : []).some(esVersionObjetivo);
+  }
+
+  function textoVersionesJuego(lista) {
+    if (!lista.length) return 'sin versión del juego';
+    var cortos = lista.slice(0, 4).join(', ');
+    return lista.length > 4 ? cortos + ' +' + (lista.length - 4) : cortos;
+  }
+
+  function etiquetaCompatibilidad(lista) {
+    if (compatible26(lista)) return 'Compatible con ' + VERSION_OBJETIVO;
+    return lista.length ? 'No marcada para ' + VERSION_OBJETIVO : 'Sin versión declarada';
+  }
+
+  function metaVersion(v) {
+    var lista = listaVersionesJuego(v);
+    var partes = [];
+    if (v.tam) partes.push(tamTexto(v.tam));
+    if (v.version) partes.push(v.version);
+    partes.push('Juego: ' + textoVersionesJuego(lista));
+    partes.push(etiquetaCompatibilidad(lista));
+    return partes.join(' · ');
+  }
+
+  function compararCompatibilidad(a, b) {
+    var ac = compatible26(listaVersionesJuego(a)) ? 0 : 1;
+    var bc = compatible26(listaVersionesJuego(b)) ? 0 : 1;
+    return ac - bc;
   }
 
   function alternarPanel(abrir) {
@@ -2892,21 +2947,47 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     lista.forEach(function (r) {
       var b = botonAccion('Versiones', true);
       b.addEventListener('click', function () { verVersiones(r); });
-      cajaResultados.appendChild(filaItem(r.nombre, Number(r.descargas || 0).toLocaleString('es-ES') + ' descargas', [b]));
+      var listaJuego = listaVersionesJuego(r);
+      var meta = Number(r.descargas || 0).toLocaleString('es-ES') + ' descargas';
+      if (listaJuego.length) meta += ' · Juego: ' + textoVersionesJuego(listaJuego);
+      if (listaJuego.length) meta += ' · ' + etiquetaCompatibilidad(listaJuego);
+      cajaResultados.appendChild(filaItem(r.nombre, meta, [b]));
     });
   }
 
   function pintarVersiones(lista, pack) {
+    ultimasVersiones = Array.isArray(lista) ? lista : [];
+    ultimoPackVersiones = pack || ultimoPackVersiones;
     limpiarNodos(cajaVersiones);
-    tituloVersiones.style.display = lista.length ? 'block' : 'none';
-    if (!lista.length) {
+    tituloVersiones.style.display = ultimasVersiones.length ? 'block' : 'none';
+    if (!ultimasVersiones.length) {
       cajaVersiones.appendChild(estilo(crear('div', 'Este pack no tiene versiones ZIP.'), 'color:rgba(255,255,255,.65);font-size:13px;'));
       return;
     }
-    lista.slice(0, 30).forEach(function (v) {
+    var ordenadas = ultimasVersiones.slice().sort(compararCompatibilidad);
+    var compatibles = ordenadas.filter(function (v) { return compatible26(listaVersionesJuego(v)); });
+    var visibles = soloCompatibles ? compatibles : ordenadas;
+    var aPintar = visibles.slice(0, 30);
+    var filaFiltro = estilo(crear('div'), 'display:flex;align-items:center;gap:8px;margin:4px 0 8px;color:rgba(255,255,255,.75);font-size:12px;');
+    var resumen = estilo(crear('span', soloCompatibles
+      ? 'Mostrando ' + aPintar.length + ' de ' + ordenadas.length + ' · compatibles con ' + VERSION_OBJETIVO
+      : 'Mostrando todas: ' + ordenadas.length + ' (' + compatibles.length + ' compatibles con ' + VERSION_OBJETIVO + ')'), 'flex:1;');
+    var btnFiltro = botonAccion(soloCompatibles ? 'Ver todas' : 'Solo compatibles con ' + VERSION_OBJETIVO, false);
+    btnFiltro.addEventListener('click', function () {
+      soloCompatibles = !soloCompatibles;
+      pintarVersiones(ultimasVersiones, ultimoPackVersiones);
+    });
+    filaFiltro.appendChild(resumen);
+    filaFiltro.appendChild(btnFiltro);
+    cajaVersiones.appendChild(filaFiltro);
+    if (!aPintar.length) {
+      cajaVersiones.appendChild(estilo(crear('div', 'Ninguna versión está marcada como compatible con ' + VERSION_OBJETIVO + '. Pulsa «Ver todas» para ver el resto.'), 'color:rgba(255,255,255,.65);font-size:13px;'));
+      return;
+    }
+    aPintar.forEach(function (v) {
       var b = botonAccion('Instalar solo', true);
-      b.addEventListener('click', function () { instalarVersion(v, pack.nombre, b); });
-      cajaVersiones.appendChild(filaItem(v.nombre, (v.tam ? tamTexto(v.tam) + ' · ' : '') + (v.version || ''), [b]));
+      b.addEventListener('click', function () { instalarVersion(v, ultimoPackVersiones.nombre, b); });
+      cajaVersiones.appendChild(filaItem(v.nombre, metaVersion(v), [b]));
     });
   }
 
@@ -2940,7 +3021,7 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
       })
       .then(function (datos) {
         return (datos.hits || []).map(function (h) {
-          return { fuente: 'modrinth', id: h.project_id, nombre: h.title, descargas: h.downloads };
+          return { fuente: 'modrinth', id: h.project_id, nombre: h.title, descargas: h.downloads, juegoVersiones: Array.isArray(h.versions) ? h.versions : [] };
         });
       });
   }
@@ -2990,7 +3071,7 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
         })
         .then(function (datos) {
           return (datos.data || []).filter(function (f) { return /\.zip$/i.test(f.fileName || '') && f.downloadUrl; }).map(function (f) {
-            return { nombre: f.displayName || f.fileName, version: f.fileName, tam: f.fileLength, url: f.downloadUrl };
+            return { nombre: f.displayName || f.fileName, version: f.fileName, juegoVersiones: Array.isArray(f.gameVersions) ? f.gameVersions : [], tam: f.fileLength, url: f.downloadUrl };
           });
         });
     } else {
@@ -3010,7 +3091,7 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
             for (var j = 0; j < archivos.length && !zip; j++) {
               if (/\.zip$/i.test(archivos[j].filename || '')) zip = archivos[j];
             }
-            if (zip) lista.push({ nombre: v.name || v.version_number, version: v.version_number || '', tam: zip.size, url: zip.url });
+            if (zip) lista.push({ nombre: v.name || v.version_number, version: v.version_number || '', juegoVersiones: Array.isArray(v.game_versions) ? v.game_versions : [], tam: zip.size, url: zip.url });
           });
           return lista;
         });
@@ -3073,7 +3154,7 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     cabecera.appendChild(btnErrores);
     cabecera.appendChild(cerrar);
     panel.appendChild(cabecera);
-    panel.appendChild(estilo(crear('p', 'Busca en Modrinth (o CurseForge con tu clave), pulsa «Instalar solo» y el pack se descarga y queda instalado dentro del juego, listo en Opciones → Packs.'), 'color:rgba(255,255,255,.65);font-size:13px;line-height:1.5;margin:0 0 12px;'));
+    panel.appendChild(estilo(crear('p', 'Busca en Modrinth (o CurseForge con tu clave), pulsa «Instalar solo» y el pack se descarga y queda instalado dentro del juego, listo en Opciones → Packs. En las versiones solo se muestran por defecto las marcadas como compatibles con la ' + VERSION_OBJETIVO + '; con «Ver todas» salen también el resto.'), 'color:rgba(255,255,255,.65);font-size:13px;line-height:1.5;margin:0 0 12px;'));
 
     var fila = estilo(crear('div'), 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;');
     inputQ = crear('input');
