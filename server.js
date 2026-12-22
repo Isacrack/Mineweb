@@ -102,6 +102,47 @@ function ownClientEntry(id, label, version, description, stateLabel) {
 }
 
 const clientVariants = [
+  // Orden de la pagina del portal: de la version mas nueva a la mas vieja
+  // (26.4, 26.2, Bedrock, 1.12.2, 1.8.8 y 1.5.2; a igual numero, primero el
+  // build WASM-GC, que rinde mejor). Estan todas las que se pueden instalar
+  // (scripts/download-client.js) mas la pestana quenq-server; la que se abre
+  // por defecto sigue siendo la 1.8.8 (play.js cae a 'v188').
+  {
+    id: 'v264',
+    label: '26.4',
+    version: '26.4',
+    description: 'Eaglercraft 26.4 (zeus): menú propio; no entra en los Paper 1.8.8.',
+    stateLabel: 'zeus · menú propio',
+    available: fs.existsSync(clientV264Path),
+    path: '/client/v264/',
+    installCommand: 'npm run client:update:v264',
+    kind: 'own'
+  },
+  {
+    id: 'v262',
+    label: '26.2',
+    version: '26.2',
+    description: 'Eaglercraft 26.2 (zeus): menú propio; no entra en los Paper 1.8.8.',
+    stateLabel: 'zeus · menú propio',
+    available: fs.existsSync(clientV262Path),
+    path: '/client/v262/',
+    installCommand: 'npm run client:update:v262',
+    kind: 'own'
+  },
+  {
+    id: 'vbedrock',
+    label: 'Bedrock',
+    version: 'bedrock',
+    description: 'Bedrock (cronus) en el navegador: menú propio, cuenta Xbox propia y assets desde Internet; no entra en los Paper.',
+    stateLabel: 'cuenta Xbox · menú propio',
+    available: fs.existsSync(clientBedrockPath),
+    path: '/client/vbedrock/',
+    installCommand: 'npm run client:update:vbedrock',
+    kind: 'own'
+  },
+  ownClientEntry('v1122w', '1.12.2 WASM-GC', '1.12.2-wasm', 'El 1.12.2 de PeytonPlayz585 en WebAssembly: rinde mejor donde esta soportado.', 'menú propio'),
+  ownClientEntry('v1122', '1.12.2', '1.12.2 (JS)', 'Eaglercraft 1.12.2 de PeytonPlayz585 (JS): menu propio; el build JS es lento.', 'menú propio'),
+  ownClientEntry('v188w', '1.8.8 WASM-GC', '1.8.8-wasm', 'EaglercraftX 1.8.8 en WebAssembly: menu propio (no usa el gateway del centro).', 'menú propio'),
   {
     id: 'v188',
     label: '1.8.8 · IES Craft',
@@ -129,42 +170,6 @@ const clientVariants = [
     kind: 'portal'
   },
   ownClientEntry('v152', '1.5.2', '1.5.2', 'El Eaglercraft original de lax1dude: menu propio, sin las redes del centro.', 'menú propio'),
-  ownClientEntry('v1122', '1.12.2', '1.12.2 (JS)', 'Eaglercraft 1.12.2 de PeytonPlayz585 (JS): menu propio; el build JS es lento.', 'menú propio'),
-  ownClientEntry('v1122w', '1.12.2 WASM-GC', '1.12.2-wasm', 'El 1.12.2 de PeytonPlayz585 en WebAssembly: rinde mejor donde esta soportado.', 'menú propio'),
-  ownClientEntry('v188w', '1.8.8 WASM-GC', '1.8.8-wasm', 'EaglercraftX 1.8.8 en WebAssembly: menu propio (no usa el gateway del centro).', 'menú propio'),
-  {
-    id: 'v262',
-    label: '26.2',
-    version: '26.2',
-    description: 'Eaglercraft 26.2 (zeus): menú propio; no entra en los Paper 1.8.8.',
-    stateLabel: 'zeus · menú propio',
-    available: fs.existsSync(clientV262Path),
-    path: '/client/v262/',
-    installCommand: 'npm run client:update:v262',
-    kind: 'own'
-  },
-  {
-    id: 'v264',
-    label: '26.4',
-    version: '26.4',
-    description: 'Eaglercraft 26.4 (zeus): menú propio; no entra en los Paper 1.8.8.',
-    stateLabel: 'zeus · menú propio',
-    available: fs.existsSync(clientV264Path),
-    path: '/client/v264/',
-    installCommand: 'npm run client:update:v264',
-    kind: 'own'
-  },
-  {
-    id: 'vbedrock',
-    label: 'Bedrock',
-    version: 'bedrock',
-    description: 'Bedrock (cronus) en el navegador: menú propio, cuenta Xbox propia y assets desde Internet; no entra en los Paper.',
-    stateLabel: 'cuenta Xbox · menú propio',
-    available: fs.existsSync(clientBedrockPath),
-    path: '/client/vbedrock/',
-    installCommand: 'npm run client:update:vbedrock',
-    kind: 'own'
-  },
 ];
 
 // LAN al instante; la IP pública se rellena en segundo plano tras arrancar.
