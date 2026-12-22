@@ -347,3 +347,21 @@ test('la 26.4 (zeus) se sirve con la misma inyeccion que la 26.2', () => {
   const playJs = fs.readFileSync(path.join(ROOT, 'public', 'play.js'), 'utf8');
   assert.ok(playJs.includes("varianteZeus !== 'v264'"), 'la caja zeus (bridge, skins, packs, sin copyright) tambien se muestra en la 26.4');
 });
+
+test('la Bedrock (cronus) se sirve tal cual con COOP/COEP y su service worker', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'public', 'client', 'vbedrock', 'index.html'), 'utf8');
+  assert.ok(html.includes('<title>cronus</title>'), 'el archivo versionado es el cliente Bedrock');
+  assert.ok(html.includes('src="coi-serviceworker.js"'), 'carga el service worker COI en la misma carpeta');
+  const servidor = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
+  assert.ok(servidor.includes("'/client/vbedrock/'"), 'ruta /client/vbedrock/ en el servidor');
+  assert.ok(servidor.includes("'Cross-Origin-Embedder-Policy'"), 'cabecera COEP para SharedArrayBuffer');
+  assert.ok(servidor.includes("'Cross-Origin-Opener-Policy'"), 'cabecera COOP para SharedArrayBuffer');
+  assert.ok(servidor.includes('npm run client:update:vbedrock'), 'instalador anunciado en el servidor');
+  const playHtml = fs.readFileSync(path.join(ROOT, 'public', 'play.html'), 'utf8');
+  assert.ok(playHtml.includes('data-variant="vbedrock"'), 'boton Bedrock en la pantalla de juego');
+  const workflow = fs.readFileSync(path.join(ROOT, '.github/workflows/github-pages.yml'), 'utf8');
+  assert.ok(workflow.includes('cp public/client/vbedrock/index.html _site/vbedrock/index.html'), 'Pages copia la Bedrock');
+  assert.ok(workflow.includes('cp public/client/vbedrock/coi-serviceworker.js'), 'Pages copia el service worker COI');
+  const coi = fs.readFileSync(path.join(ROOT, 'public', 'client', 'vbedrock', 'coi-serviceworker.js'), 'utf8');
+  assert.ok(coi.includes('coi-serviceworker'), 'service worker COI versionado junto al cliente');
+});

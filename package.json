@@ -14,6 +14,7 @@
     "client:update": "node scripts/download-client.js",
     "client:update:v262": "node scripts/download-client.js --variant v262",
     "client:update:v264": "node scripts/download-client.js --variant v264",
+    "client:update:vbedrock": "node scripts/download-client.js --variant vbedrock",
     "client:update:v152": "node scripts/download-client.js --variant v152",
     "client:update:v188w": "node scripts/download-client.js --variant v188w",
     "client:update:v1122": "node scripts/download-client.js --variant v1122",

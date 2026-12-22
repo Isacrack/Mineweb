@@ -75,6 +75,15 @@ function zeusHtml264() {
   }
   return clientV264Html;
 }
+
+// La Bedrock (cronus) no es un cliente zeus: no lleva buildZeusHtml (su
+// shell no tiene eaglercraftXOpts) y se sirve tal cual, pero necesita
+// aislamiento entre origenes (COOP/COEP) para SharedArrayBuffer, como la
+// Bedrock oficial hospedada en eaglercraft.com. Su inicio de sesion es el
+// suyo (cuenta Xbox); el nombre elegido en el portal se sigue avisando al
+// panel de administracion por play.js, como con el resto de versiones.
+const clientBedrockPath = process.env.CLIENT_VBEDROCK_PATH
+  || path.join(ROOT, 'public', 'client', 'vbedrock', 'index.html');
 function ownClientEntry(id, label, version, description, stateLabel) {
   return {
     id,
@@ -140,6 +149,17 @@ const clientVariants = [
     available: fs.existsSync(clientV264Path),
     path: '/client/v264/',
     installCommand: 'npm run client:update:v264',
+    kind: 'own'
+  },
+  {
+    id: 'vbedrock',
+    label: 'Bedrock',
+    version: 'bedrock',
+    description: 'Bedrock (cronus) en el navegador: menú propio, cuenta Xbox propia y assets desde Internet; no entra en los Paper.',
+    stateLabel: 'cuenta Xbox · menú propio',
+    available: fs.existsSync(clientBedrockPath),
+    path: '/client/vbedrock/',
+    installCommand: 'npm run client:update:vbedrock',
     kind: 'own'
   },
 ];
@@ -408,6 +428,62 @@ app.get(['/client/v264', '/client/v264/', '/client/v264/index.html'], (req, res,
   } catch (error) {
     next(error);
   }
+});
+
+// La Bedrock (cronus) se sirve tal cual (sin buildZeusHtml) pero con las
+// cabeceras COOP/COEP que su motor necesita para SharedArrayBuffer y una
+// CSP abierta (carga sus assets y su inicio de sesion desde fuera). Su
+// service worker COI va en la misma carpeta: en hosts sin cabeceras
+// (GitHub Pages) es el quien las pone tras la primera carga.
+function setBedrockHeaders(res) {
+  res.set('Cross-Origin-Opener-Policy', 'same-origin');
+  res.set('Cross-Origin-Embedder-Policy', 'credentialless');
+  res.set('Content-Security-Policy', [
+    "default-src * 'unsafe-inline' 'unsafe-eval' data: blob:",
+    "script-src * 'unsafe-inline' 'unsafe-eval' data: blob:",
+    "style-src * 'unsafe-inline' data: blob:",
+    "img-src * data: blob:",
+    "media-src * data: blob:",
+    "font-src * data:",
+    "connect-src * data: blob: ws: wss:",
+    "worker-src * blob:",
+    "child-src * blob: data:",
+    "frame-src * data: blob:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'"
+  ].join('; '));
+  res.set('Cache-Control', 'no-store');
+}
+
+app.get(['/client/vbedrock', '/client/vbedrock/', '/client/vbedrock/index.html'], (req, res, next) => {
+  if (!fs.existsSync(clientBedrockPath)) {
+    res.status(404).type('text/plain').send(
+      'Cliente Bedrock (cronus) no instalado en el servidor.\n'
+      + 'En el PC del servidor ejecuta: npm run client:update:vbedrock\n'
+      + 'y reinicia con npm start. Mientras tanto, usa la versión 1.8.8 o la 26.2.'
+    );
+    return;
+  }
+  try {
+    setBedrockHeaders(res);
+    res.type('html');
+    res.sendFile(clientBedrockPath);
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get('/client/vbedrock/coi-serviceworker.js', (req, res, next) => {
+  const archivo = path.join(ROOT, 'public', 'client', 'vbedrock', 'coi-serviceworker.js');
+  if (!fs.existsSync(archivo)) {
+    res.status(404).type('text/plain').send('coi-serviceworker.js no instalado (npm run client:update:vbedrock).\n');
+    return;
+  }
+  setBedrockHeaders(res);
+  res.type('js');
+  res.set('Service-Worker-Allowed', '/client/vbedrock/');
+  res.sendFile(archivo);
 });
 
 // Resto de clientes por version: un HTML autocontenido por carpeta en
