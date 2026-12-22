@@ -196,6 +196,12 @@ test('la página zeus entra con tu nombre elegido (defaultUsername), no con Gues
   assert.ok(versionado.includes('username: window.__iesCraftNombreZeus || undefined,'));
   assert.ok(versionado.includes('valorS.replace(/Guest_'));
   assert.ok(versionado.includes('crearJoystick'));
+  // Modo sin copyright: el panel del cliente retira los EPK de la musica
+  // oficial (Mojang/C418) del assetsURI antes de que arranque el juego,
+  // con ?sincopyright=1 en la URL o el ajuste guardado en el navegador.
+  assert.ok(versionado.includes('iesCraftSinCopyright'), 'filtro sin copyright en el cliente versionado');
+  assert.ok(versionado.includes('sincopyright(=|&|$)'), 'el filtro lee ?sincopyright de la URL');
+  assert.ok(html.includes('iesCraftSinCopyright'), 'buildZeusHtml inyecta el filtro');
   // Bootstrap del server-worker: tamaños de assets.epk corregidos a los del
   // payload reempaquetado (si no: "inline server asset size mismatch").
   const mTag = versionado.match(/id="eag-inline-assets-br" data-size="(\d+)" data-raw-size="(\d+)"/);
@@ -204,6 +210,15 @@ test('la página zeus entra con tu nombre elegido (defaultUsername), no con Gues
   assert.ok(versionado.includes(`new Uint8Array(${mTag[2]})).buffer`));
   assert.equal(versionado.includes('base64Bytes(encoded, 5987706,'), false);
   assert.equal(versionado.includes('new Uint8Array(15589048)'), false);
+});
+
+test('la pagina de jugar ofrece el modo sin copyright con interruptor persistente', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'public', 'play.html'), 'utf8');
+  const js = fs.readFileSync(path.join(ROOT, 'public', 'play.js'), 'utf8');
+  assert.ok(html.includes('id="sin-copyright"'), 'interruptor en la caja de la 26.2');
+  assert.ok(js.includes('iesCraftSinCopyright'), 'play.js guarda la eleccion en localStorage');
+  assert.ok(js.includes("'sincopyright=1'"), 'play.js pasa ?sincopyright=1 al cargar la 26.2');
+  assert.ok(js.includes('sinCopyrightActivo'), 'loadClient consulta el modo');
 });
 
 test('el EPK del cliente trae español en es_es e inglés real en en_us', () => {
