@@ -99,5 +99,11 @@ test('el cliente horneado trae el español completo en es_es y el inglés real e
     const delZip = JSON.parse(zip.readAsText(`assets/minecraft/lang/${codigo}.json`));
     assert.deepEqual(horneado, delZip, codigo + ': el EPK no coincide con el zip del mod');
     assert.ok(Object.keys(horneado).length > 1000, codigo + ' horneado incompleto');
+    // language.code interno = nombre del fichero (los espejos traen
+    // fra_FR/deu_DE… y el selector puede descartarlos: «los idiomas no
+    // aparecían»).
+    assert.equal(horneado['language.code'], codigo, codigo + ': language.code interno');
   }
+  assert.equal(enMc['language.code'], 'en_us', 'en_us: language.code interno');
+  assert.equal(mc['language.code'], 'es_es', 'es_es: language.code interno');
 });

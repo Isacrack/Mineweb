@@ -216,6 +216,11 @@ def main():
         for k in ("language.name", "language.region"):
             if k in datos:
                 salida_lang[k] = limpiar(datos[k])
+        # El código interno debe coincidir con el del fichero, como en los
+        # archivos oficiales de Mojang (fr_fr.json trae "fr_fr"): los
+        # espejos traen códigos ISO 639-2 (fra_FR, deu_DE…) y el selector
+        # de idiomas puede descartar los ficheros que no cuadran.
+        salida_lang["language.code"] = lang
         print(f"{lang}: parseo {forma}, {len(datos)} claves, cobertura del "
               f"original {cobertura:.1f}%, descartadas por marcadores "
               f"{descartadas}, quedan {len(salida_lang)} | "

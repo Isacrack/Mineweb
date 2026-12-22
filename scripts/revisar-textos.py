@@ -56,7 +56,9 @@ def entradas_epk(html):
 
 
 def rutas_epk_v2(data):
-    """Rutas FILE de un EPK v2 (registros gzip tras la cabecera, comp 'G')."""
+    """Rutas FILE de un EPK v2 (registros gzip tras la cabecera, comp 'G').
+
+    Devuelve (rutas, contenido de pack.mcmeta o None)."""
     if data[:8] != b'EAGPKG$$':
         raise ValueError('magic EAGPKG$$ no encontrado')
     off = 8
@@ -74,6 +76,7 @@ def rutas_epk_v2(data):
         raise ValueError('trailer :::YEE:> ausente')
     inner = gzip.decompress(data[off:-8])
     rutas = []
+    meta = None
     registros = 0
     o = 0
     while True:
@@ -87,15 +90,19 @@ def rutas_epk_v2(data):
             o += 1 + kl + 4 + vl + 1
         elif tag == b'FILE':
             pl = inner[o]
-            rutas.append(inner[o + 1:o + 1 + pl].decode('utf-8'))
+            ruta_f = inner[o + 1:o + 1 + pl].decode('utf-8')
+            rutas.append(ruta_f)
             tam = struct.unpack('>I', inner[o + 1 + pl:o + 1 + pl + 4])[0]
+            if ruta_f == 'pack.mcmeta':
+                ini = o + 1 + pl + 8
+                meta = inner[ini:ini + tam - 5]
             o += 1 + pl + 8 + (tam - 5) + 2
         else:
             raise ValueError(f'registro desconocido {tag!r}')
         registros += 1
     if registros != count:
         raise ValueError(f'count de cabecera {count} != registros {registros}')
-    return rutas
+    return rutas, meta
 
 
 def originales():
@@ -240,6 +247,10 @@ def main():
                 datos = json.loads(z.read(f'assets/minecraft/lang/{lang}.json'))
                 if len(datos) < 1000:
                     falla(f'mod {zips[0]}: {lang} trae solo {len(datos)} claves')
+                if datos.get('language.code') != lang:
+                    falla(f'mod {zips[0]}: {lang}.json trae language.code '
+                          f'{datos.get("language.code")!r} en vez de {lang!r} '
+                          f'(el selector puede descartarlo)')
             except Exception as e:
                 falla(f'mod {zips[0]}: {lang} no es JSON válido: {e}')
         lua_mod = z.read('main.lua').decode('utf-8')
@@ -263,10 +274,22 @@ def main():
         datos = json.loads(horneado[ruta].decode('utf-8'))
         if len(datos) < 1000:
             falla(f'{ruta}: solo {len(datos)} claves horneadas')
+        if datos.get('language.code') != lang:
+            falla(f'{ruta}: language.code interno '
+                  f'{datos.get("language.code")!r} != {lang!r} '
+                  f'(el selector puede descartar el idioma)')
         if zmod is not None and datos != json.loads(zmod.read(ruta).decode('utf-8')):
             falla(f'{ruta}: el EPK y el zip del mod difieren')
         if lang not in idiomas_meta:
             falla(f'pack.mcmeta: {lang} no está registrado en la sección language')
+    # zh_cn viene del cliente original: también debe cuadrar y estar registrado.
+    ruta_zh = 'assets/minecraft/lang/zh_cn.json'
+    if ruta_zh not in horneado:
+        falla(f'{ruta_zh}: falta en el EPK horneado')
+    elif json.loads(horneado[ruta_zh].decode('utf-8')).get('language.code') != 'zh_cn':
+        falla(f'{ruta_zh}: language.code interno != "zh_cn"')
+    if 'zh_cn' not in idiomas_meta:
+        falla('pack.mcmeta: zh_cn no está registrado en la sección language')
     print('[idiomas] 8 idiomas horneados en el EPK y registrados en pack.mcmeta')
 
     # EPKs de música oficial junto al cliente: exactamente los .ogg que pide
@@ -278,10 +301,20 @@ def main():
     for f in epks_musica:
         try:
             # pack.mcmeta queda fuera del recuento de .ogg (no es audio) pero
-            # debe estar: sin formato declarado, el juego lo trata mal.
-            estas = rutas_epk_v2(open(os.path.join(dir_v262, f), 'rb').read())
+            # debe estar: sin formato declarado, el juego lo trata mal. Y su
+            # sección "language" debe ser la misma que la del cliente: el
+            # juego fusiona los EPK en un solo pack vanilla y el pack.mcmeta
+            # efectivo puede salir de este EPK; sin la sección, Options ->
+            # Language se queda sin idiomas aunque assets.epk la traiga.
+            estas, meta_epk = rutas_epk_v2(open(os.path.join(dir_v262, f), 'rb').read())
             if 'pack.mcmeta' not in estas:
                 falla(f'música {f}: falta pack.mcmeta (min/max_format)')
+            else:
+                meta_musica = json.loads(meta_epk.decode('utf-8'))
+                if meta_musica.get('language', {}) != idiomas_meta:
+                    falla(f'música {f}: su pack.mcmeta no trae la misma sección '
+                          f'language que el cliente (el selector de idiomas '
+                          f'se queda vacío)')
             rutas_musica += [r for r in estas if r != 'pack.mcmeta']
         except Exception as e:
             falla(f'música {f}: EPK v2 inválido: {e}')

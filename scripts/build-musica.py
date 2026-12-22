@@ -50,6 +50,26 @@ def leer_sounds_json():
     return json.loads(dict(patcher.parsear_epk(data)["ficheros"])["assets/minecraft/sounds.json"])
 
 
+def seccion_idiomas_del_cliente():
+    """La sección "language" del pack.mcmeta del cliente horneado.
+
+    El juego fusiona todos los EPK de assetsURI en un solo pack vanilla y
+    el pack.mcmeta efectivo puede salir de cualquiera de ellos: si el de
+    un EPK de música no trae la sección "language", Options -> Language
+    se queda sin los idiomas registrados en el EPK de assets. Por eso
+    cada music*.epk lleva esta misma sección, leída del cliente para que
+    nunca se desincronice (revisar-textos.py lo comprueba).
+    """
+    spec = importlib.util.spec_from_file_location(
+        "patcher", str(RAIZ / "scripts" / "patch-zeus-epk.py"))
+    patcher = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(patcher)
+    html = (RAIZ / "public" / "client" / "v262" / "index.html").read_text(encoding="utf-8")
+    _b, _c, data = patcher.extraer_payload(html)
+    meta = json.loads(dict(patcher.parsear_epk(data)["ficheros"])["pack.mcmeta"].decode("utf-8"))
+    return meta.get("language", {})
+
+
 def archivos_pedidos(sj):
     """Nombres (sin ruta base) de música y discos que referencia sounds.json."""
     nombres = set()
@@ -80,7 +100,7 @@ def registro_file(ruta, contenido):
             + contenido + b":>")
 
 
-def construir_epk(nombre, rutas_a_contenido):
+def construir_epk(nombre, rutas_a_contenido, idiomas_mcmeta):
     """EPK v2 clonando el formato de sounds.epk (comp='G', registros gzip)."""
     inner = bytearray()
     inner += registro_head("file-type", "epk/resources")
@@ -89,8 +109,13 @@ def construir_epk(nombre, rutas_a_contenido):
     # pack.mcmeta propio: sin él, el juego sintetiza unos metadatos con
     # pack_format nuevo y sin min/max («missing mandatory fields») y trata
     # el pack con tipo de reserva; con él, se registra como pack normal.
+    # La sección "language" va completa (la del cliente horneado): si el
+    # pack.mcmeta efectivo saliera de este EPK sin ella, el selector de
+    # idiomas se quedaría vacío aunque assets.epk sí la traiga.
     meta = {"pack": {"min_format": [88, 0], "max_format": [88, 0],
                      "description": f"Música oficial del juego ({nombre})"}}
+    if idiomas_mcmeta:
+        meta["language"] = idiomas_mcmeta
     rutas_a_contenido = dict(rutas_a_contenido)
     rutas_a_contenido.setdefault(
         "pack.mcmeta", json.dumps(meta, ensure_ascii=False).encode("utf-8"))
@@ -127,6 +152,9 @@ def main():
         salida = Path(sys.argv[sys.argv.index("--salida") + 1])
 
     sj = leer_sounds_json()
+    idiomas_mcmeta = seccion_idiomas_del_cliente()
+    print(f"seccion language del cliente: {len(idiomas_mcmeta)} idiomas "
+          f"({', '.join(sorted(idiomas_mcmeta))})")
     nombres, del_menu = archivos_pedidos(sj)
     print(f"pedidos por sounds.json: {len(nombres)} ({len(del_menu)} de menu)")
 
@@ -173,7 +201,7 @@ def main():
     for i, b in enumerate(bins):
         nombre = "music.epk" if i == 0 else f"music{i + 1}.epk"
         nombres_epk.append(nombre)
-        datos = construir_epk(nombre, {r: contenidos[r] for r in b})
+        datos = construir_epk(nombre, {r: contenidos[r] for r in b}, idiomas_mcmeta)
         if len(datos) >= 100_000_000:
             print(f"{nombre}: {len(datos)} bytes — ¡SUPERA EL LIMITE!")
             return 1
