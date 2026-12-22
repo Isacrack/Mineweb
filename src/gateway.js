@@ -1,5 +1,6 @@
 import { WebSocket, WebSocketServer } from 'ws';
 import { getRequestOrigin } from './config.js';
+import { createLoginSniffer } from './minecraft-sniff.js';
 
 const MAX_PAYLOAD = 16 * 1024 * 1024;
 const MAX_PENDING_BYTES = 8 * 1024 * 1024;
@@ -29,6 +30,16 @@ export function attachGateway(httpServer, config, options = {}) {
   let totalConnections = 0;
 
   const allowNullOrigin = config.gateway.allowNullOrigin || process.env.ALLOW_NULL_ORIGIN === 'true';
+
+  // Avisos para el panel de administracion (quien se conecta y con que
+  // nombre). Nunca deben tumbar el juego ni alterar el trafico reenviado.
+  const emitAdmin = (event) => {
+    try {
+      options.onEvent?.(event);
+    } catch {
+      // El panel es observador: sus fallos no afectan a la partida.
+    }
+  };
 
   function originAllowed(req) {
     const origin = req.headers.origin;
@@ -104,6 +115,18 @@ export function attachGateway(httpServer, config, options = {}) {
     changeIpCount(ip, 1);
     clients.add(client);
 
+    const startedAt = Date.now();
+    const sniffer = createLoginSniffer();
+    let sniffedName = null;
+    const userAgent = String(req.headers['user-agent'] || '').slice(0, 300);
+    emitAdmin({
+      kind: 'conexion',
+      ip,
+      serverId: serverConfig.id,
+      serverName: serverConfig.name,
+      ua: userAgent
+    });
+
     let upstream;
     let upstreamOpen = false;
     let closed = false;
@@ -123,6 +146,26 @@ export function attachGateway(httpServer, config, options = {}) {
 
     client.on('message', (data, isBinary) => {
       if (closed) return;
+      // Observacion pasiva del login (handshake + nombre). Se lee una copia
+      // de los bytes; el reenvio de abajo manda el mensaje original intacto.
+      if (!sniffedName && isBinary) {
+        try {
+          const username = sniffer.push(data);
+          if (username) {
+            sniffedName = username;
+            emitAdmin({
+              kind: 'nombre',
+              username,
+              ip,
+              serverId: serverConfig.id,
+              serverName: serverConfig.name,
+              ua: userAgent
+            });
+          }
+        } catch {
+          // Si el formato no es el esperado, se deja de observar y ya esta.
+        }
+      }
       if (upstreamOpen && upstream?.readyState === WebSocket.OPEN) {
         if (upstream.bufferedAmount > MAX_PENDING_BYTES) {
           closeBoth(1013, 'Demasiados datos pendientes');
@@ -140,6 +183,15 @@ export function attachGateway(httpServer, config, options = {}) {
     });
 
     client.on('close', (code, reason) => {
+      emitAdmin({
+        kind: 'desconexion',
+        username: sniffedName || undefined,
+        durationMs: Date.now() - startedAt,
+        ip,
+        serverId: serverConfig.id,
+        serverName: serverConfig.name,
+        ua: userAgent
+      });
       changeIpCount(ip, -1);
       totalConnections = Math.max(0, totalConnections - 1);
       clients.delete(client);

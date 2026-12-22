@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import compression from 'compression';
 import { attachGateway } from './src/gateway.js';
+import { createActivityStore, createAdmin, esPaginaDeVisita, clientIp } from './src/admin.js';
 import { createStatusChecker } from './src/status.js';
 import { guardarSkinEnCarpeta, guardarEnlaceSkin } from './src/skin-upload.js';
 import { buscarPacks, versionesPack, descargarPack, listarPacks } from './src/pack-downloader.js';
@@ -191,6 +192,32 @@ function setClientCSP(req, res, extraConnectSources = []) {
 
 let gateway;
 const getStatuses = createStatusChecker(config);
+
+// Panel de administracion (/admin): registra visitas al portal y al juego.
+// El historial vive en data/activity.jsonl de este PC (fuera de git).
+const activityStore = createActivityStore(
+  process.env.ADMIN_DATA_FILE || path.join(ROOT, 'data', 'activity.jsonl')
+);
+const admin = createAdmin({
+  store: activityStore,
+  getActivas: () => gateway?.activeConnections() || 0
+});
+app.use((req, res, next) => {
+  if (req.method === 'GET' && esPaginaDeVisita(req.path)) {
+    try {
+      activityStore.record({
+        type: 'visita',
+        path: req.path,
+        ip: clientIp(req),
+        ua: String(req.headers['user-agent'] || '')
+      });
+    } catch {
+      // Registrar visitas nunca debe tumbar el portal.
+    }
+  }
+  next();
+});
+admin.mount(app);
 
 app.get('/api/health', (req, res) => {
   res.set('Cache-Control', 'no-store');
@@ -398,7 +425,9 @@ app.use((error, req, res, next) => {
 });
 
 const httpServer = http.createServer(app);
-gateway = attachGateway(httpServer, config);
+gateway = attachGateway(httpServer, config, {
+  onEvent: (event) => admin.registrarEventoGateway(event)
+});
 
 const port = Number(process.env.PORT || 3000);
 const host = process.env.HOST || '0.0.0.0';
@@ -416,6 +445,7 @@ httpServer.listen(port, host, () => {
   networkInfo = buildNetworkInfo(port);
   for (const line of formatAccessLines(port, { publicPending: !lookupDisabled })) console.log(line);
   console.log(`${config.servers.length} redes cargadas · modo configuración: ${config.school.setupMode ? 'sí' : 'no'}`);
+  console.log(`Panel de administración: http://localhost:${port}/admin (contraseña: la de ADMIN_PASSWORD)`);
   if (!lookupDisabled) {
     // En segundo plano: si falla (sin Internet, proxy…), el portal sigue igual.
     detectPublicIp()
