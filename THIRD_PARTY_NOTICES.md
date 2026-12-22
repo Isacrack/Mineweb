@@ -70,3 +70,13 @@ El ZIP no incorpora el JAR. La descarga se verificó y el bootstrap llegó hasta
 Ningún lanzador generado activa la EULA de Minecraft sin confirmación expresa. En Windows se muestra https://www.minecraft.net/en-us/eula y se solicita la frase `SI ACEPTO LA EULA`; Enter u otra respuesta cancela sin modificar archivos. El administrador debe leer la EULA y decidir si corresponde aceptarla. Después de una confirmación se conserva `eula.txt.before-acceptance`.
 
 Minecraft es una marca de Mojang AB/MS. Este portal es un proyecto educativo independiente y no está afiliado, respaldado ni patrocinado por Mojang o Microsoft. Eaglercraft y los demás componentes pertenecen a sus respectivos autores.
+
+## Eaglercraft 26.2, 26.3 y 26.4 (zeus)
+
+Clientes de la rama «zeus» (menú propio, sin relación con los Paper 1.8.8 del centro). Todavía no hay ZIP oficial de la 26.3 ni de la 26.4 en la web oficial de descargas, así que esas dos se instalan desde un HTML directo de un repositorio público fijado por commit, con su SHA-256 verificado por `scripts/download-client.js`:
+
+- **26.2**: ZIP oficial enlazado desde https://eaglercraft.com/downloads (SHA-256 `fc4acefb…`, el del nombre oficial).
+- **26.3**: espejo público `WestDakota13/Eaglercraft-26.3` en el commit `18830e2f6fd3364fad220b30cf41db3a25602c9b` (SHA-256 del HTML `6d3b6c34…`; el mismo hash apareció byte a byte en un segundo espejo independiente al fijarlo). Viene empaquetado en plano (EPK con gzip, sin el brotli `-br` de la 26.2/26.4).
+- **26.4**: repositorio público `boingusling/eaglercraft-26.4` fijado por commit (SHA-256 del HTML `36d1b23d…`).
+
+Los archivos versionados en git van «horneados» por este proyecto: español completo dentro del EPK (`scripts/patch-zeus-epk.py`, con las claves nuevas de cada versión ya traducidas en `lang-es/minecraft.json`), inyección de `buildZeusHtml` (packs, pasador de mundos, música externa, F4 y modo sin copyright) y, en el caso de la 26.3, adaptación al empaquetado plano. El motor y los recursos originales no se han recompilado. Antes de distribuirlos fuera del entorno autorizado del centro hay que revisar las condiciones aplicables de Mojang/Microsoft y de los autores de estos espejos; este proyecto no concede licencias sobre esos recursos.

@@ -147,6 +147,13 @@ test('la página zeus lleva español por defecto, menú de arranque y F4 como pe
   assert.equal(buildZeusHtml(conHead), conHead);
   // Idempotente: un HTML ya modificado (el versionado en el repo) no se duplica al servirlo.
   assert.equal(buildZeusHtml(html), html);
+  // La 26.3 no marca sounds.epk con background:true: la musica externa
+  // tambien se anade tras esa entrada (fallback de las entradasMusica).
+  const plano263 = '<!doctype html><html><body><script>window.eaglercraftXOpts = { assetsURI: [\n\t\t\t\t{ url: "sounds.epk?v=x", path: "" },\n\t\t\t\t],\n\t\t\tlocalesURI: "lang/" };</script></body></html>';
+  const conMusica263 = buildZeusHtml(plano263);
+  assert.equal((conMusica263.match(/url: "music\.epk"/g) || []).length, 1, 'music.epk tras sounds.epk (26.3)');
+  assert.equal((conMusica263.match(/url: "music4\.epk"/g) || []).length, 1, 'music4.epk tras sounds.epk (26.3)');
+  assert.equal(buildZeusHtml(conMusica263), conMusica263, 'la musica 26.3 no se duplica al re-aplicar');
   // Sin anclas (otro build de cliente): no rompe y el script va al final.
   const sinAnclas = buildZeusHtml('<html><p>otro cliente</p></html>');
   assert.equal(sinAnclas.includes('es_ES'), false);
@@ -307,14 +314,15 @@ test('el EPK del cliente trae español en es_es e inglés real en en_us', () => 
     if (buscadas.has(ruta)) halladas[ruta] = contenido.toString('utf-8');
   }
   for (const ruta of buscadas) assert.ok(halladas[ruta], 'falta ' + ruta);
-  // Español completo como es_es.
-  assert.ok(halladas['assets/minecraft/lang/es_es.json'].includes('"language.name": "Español"'));
+  // Español completo como es_es (parseado: el formato de bytes del
+  // JSON empaquetado no es lo que importa, sino sus claves).
+  assert.equal(JSON.parse(halladas['assets/minecraft/lang/es_es.json'])['language.name'], 'Español');
   assert.ok(Object.keys(JSON.parse(halladas['assets/minecraft/lang/es_es.json'])).length > 8000);
   assert.ok(Object.keys(JSON.parse(halladas['assets/eagler/lang/es_es.json'])).length > 50);
   assert.ok(Object.keys(JSON.parse(halladas['assets/iris/lang/es_es.json'])).length > 50);
   // en_us es el inglés real original (antes llevaba el español inyectado
   // y elegir English en el selector no funcionaba).
-  assert.ok(halladas['assets/minecraft/lang/en_us.json'].includes('"language.name": "English"'));
+  assert.equal(JSON.parse(halladas['assets/minecraft/lang/en_us.json'])['language.name'], 'English');
   assert.ok(Object.keys(JSON.parse(halladas['assets/minecraft/lang/en_us.json'])).length > 1000);
   assert.equal(JSON.parse(halladas['assets/minecraft/lang/en_us.json'])['title.credits'], 'Copyright Mojang AB. Do not distribute!');
   assert.ok(Object.keys(JSON.parse(halladas['assets/eagler/lang/en_us.json'])).length > 50);

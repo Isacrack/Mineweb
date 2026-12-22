@@ -78,6 +78,21 @@ function zeusHtml264() {
   return clientV264Html;
 }
 
+const clientV263Path = process.env.CLIENT_V263_PATH
+  || path.join(ROOT, 'public', 'client', 'v263', 'index.html');
+let clientV263Html = null;
+
+// La pagina zeus 26.3 se construye igual que las demas (buildZeusHtml es
+// generico) y se cachea al primer uso. Su empaquetado plano (sin -br)
+// tambien lo cubre: la musica externa se anade tras la entrada de
+// sounds.epk sin background.
+function zeusHtml263() {
+  if (clientV263Html === null && fs.existsSync(clientV263Path)) {
+    clientV263Html = buildZeusHtml(fs.readFileSync(clientV263Path, 'utf8'));
+  }
+  return clientV263Html;
+}
+
 // La Bedrock (cronus) no es un cliente zeus: no lleva buildZeusHtml (su
 // shell no tiene eaglercraftXOpts) y se sirve tal cual, pero necesita
 // aislamiento entre origenes (COOP/COEP) para SharedArrayBuffer, como la
@@ -116,6 +131,17 @@ const clientVariants = [
     available: fs.existsSync(clientV264Path),
     path: '/client/v264/',
     installCommand: 'npm run client:update:v264',
+    kind: 'own'
+  },
+  {
+    id: 'v263',
+    label: '26.3',
+    version: '26.3',
+    description: 'Eaglercraft 26.3 (zeus): menú propio; no entra en los Paper 1.8.8.',
+    stateLabel: 'zeus · menú propio',
+    available: fs.existsSync(clientV263Path),
+    path: '/client/v263/',
+    installCommand: 'npm run client:update:v263',
     kind: 'own'
   },
   {
@@ -409,9 +435,9 @@ app.get(['/client/v262', '/client/v262/', '/client/v262/index.html'], (req, res,
   }
 });
 
-// La musica que buildZeusHtml anade a la 26.4 (music*.epk junto a la pagina)
-// se sirve desde la carpeta de la 26.2, que ya los trae.
-app.get(/^\/client\/v264\/(music\d*\.epk)$/, (req, res, next) => {
+// La musica que buildZeusHtml anade a la 26.3 y la 26.4 (music*.epk
+// junto a la pagina) se sirve desde la carpeta de la 26.2, que ya los trae.
+app.get(/^\/client\/v26[34]\/(music\d*\.epk)$/, (req, res, next) => {
   const archivo = path.join(ROOT, 'public', 'client', 'v262', req.params[0]);
   if (fs.existsSync(archivo)) res.sendFile(archivo);
   else next();
@@ -433,6 +459,27 @@ app.get(['/client/v264', '/client/v264/', '/client/v264/index.html'], (req, res,
     res.type('html');
     if (html !== null) res.send(html);
     else res.sendFile(clientV264Path);
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get(['/client/v263', '/client/v263/', '/client/v263/index.html'], (req, res, next) => {
+  if (!fs.existsSync(clientV263Path)) {
+    res.status(404).type('text/plain').send(
+      'Cliente 26.3 (zeus) no instalado en el servidor.\n'
+      + 'En el PC del servidor ejecuta: npm run client:update:v263\n'
+      + 'y reinicia con npm start. Mientras tanto, usa la versión 1.8.8 o la 26.2.'
+    );
+    return;
+  }
+  try {
+    setClientCSP(req, res, [...ZEUS_LAN_RELAY_ORIGINS, ...ZEUS_PACK_ORIGINS, ...getZeusBridgeConnectSources(req)]);
+    res.set('Cache-Control', 'no-store');
+    const html = zeusHtml263();
+    res.type('html');
+    if (html !== null) res.send(html);
+    else res.sendFile(clientV263Path);
   } catch (error) {
     next(error);
   }

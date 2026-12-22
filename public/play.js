@@ -63,7 +63,7 @@ function renderZeusBridgeInfo() {
   if (!box) return;
   byId('zeus-bridge-address').textContent = zeusBridgeAddress();
   const varianteZeus = activeVariant().id;
-  box.hidden = varianteZeus !== 'v262' && varianteZeus !== 'v264';
+  box.hidden = varianteZeus !== 'v262' && varianteZeus !== 'v263' && varianteZeus !== 'v264';
   const bedrockBox = byId('bedrock-lan-box');
   if (bedrockBox) bedrockBox.hidden = varianteZeus !== 'vbedrock';
 }
@@ -147,7 +147,7 @@ function updateCurrentServer() {
   byId('current-server-name').textContent = server ? server.name : 'Menú principal';
   if (isPortalVariant(variant)) {
     byId('current-server-category').textContent = server ? server.category : `Modo individual · EaglercraftX ${playState.config.client.version}`;
-  } else if (variant.id === 'v262' || variant.id === 'v264') {
+  } else if (variant.id === 'v262' || variant.id === 'v263' || variant.id === 'v264') {
     byId('current-server-category').textContent = `Eaglercraft ${variant.label} (zeus) · menú propio, sin tus redes Paper`;
   } else {
     byId('current-server-category').textContent = `${variant.label} · menú propio, sin tus redes del centro`;
@@ -249,7 +249,7 @@ function loadClient() {
   loading.hidden = false;
   loading.classList.remove('is-hidden');
   byId('game-error').hidden = true;
-  byId('loading-message').textContent = (variant.id === 'v262' || variant.id === 'v264')
+  byId('loading-message').textContent = (variant.id === 'v262' || variant.id === 'v263' || variant.id === 'v264')
     ? `Cargando Eaglercraft ${variant.label} (zeus). Es un cliente grande: la primera vez puede tardar. Ojo: no entra en tus redes Paper 1.8.8.`
     : server
       ? `Abriendo el cliente para ${server.name}. ${shouldJoin ? 'La conexión se iniciará automáticamente.' : 'Podrás entrar desde el menú de multijugador.'}`
@@ -258,9 +258,9 @@ function loadClient() {
         : `Cargando ${variant.label}. Es un cliente grande: la primera vez puede tardar. Ojo: no entra en tus redes del centro (usa 1.8.8 o quenq-server).`;
 
   const frame = byId('game-frame');
-  frame.title = (variant.id === 'v262' || variant.id === 'v264') ? `Cliente Eaglercraft ${variant.label} (zeus)` : `Cliente ${variant.label}`;
+  frame.title = (variant.id === 'v262' || variant.id === 'v263' || variant.id === 'v264') ? `Cliente Eaglercraft ${variant.label} (zeus)` : `Cliente ${variant.label}`;
   let rutaCliente = variant.path || `/client/${variant.id}/`;
-  if ((variant.id === 'v262' || variant.id === 'v264') && sinCopyrightActivo()) {
+  if ((variant.id === 'v262' || variant.id === 'v263' || variant.id === 'v264') && sinCopyrightActivo()) {
     rutaCliente += (rutaCliente.includes('?') ? '&' : '?') + 'sincopyright=1';
   }
   if (variant.id === 'vbedrock') {
@@ -588,7 +588,7 @@ for (const sinCopyrightBox of sinCopyrightBoxes) {
       ? 'Modo sin copyright activado: el juego arranca sin la música oficial.'
       : 'Modo sin copyright desactivado: el juego vuelve a cargar la música oficial.');
     const idActivo = activeVariant().id;
-    if (idActivo === 'v262' || idActivo === 'v264' || idActivo === 'vbedrock') loadClient();
+    if (idActivo === 'v262' || idActivo === 'v263' || idActivo === 'v264' || idActivo === 'vbedrock') loadClient();
   });
 }
 cargarPacksDescargados();

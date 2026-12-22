@@ -53,6 +53,12 @@ test('ambas variantes tienen hash fijado; --sha256 explícito manda', () => {
   assert.equal(VARIANTS.v264.directHtml, true);
   assert.equal(expectedSha256(VARIANTS.v264), VARIANTS.v264.pinnedSha256);
   assert.ok(VARIANTS.v264.output.replaceAll('\\', '/').endsWith('client/v264/index.html'));
+  // 26.3: HTML directo (empaquetado plano), hash fijado del HTML tal cual.
+  assert.equal(VARIANTS.v263.pinnedSha256.length, 64);
+  assert.ok(VARIANTS.v263.pinnedSha256.startsWith('6d3b6c34'));
+  assert.equal(VARIANTS.v263.directHtml, true);
+  assert.equal(expectedSha256(VARIANTS.v263), VARIANTS.v263.pinnedSha256);
+  assert.ok(VARIANTS.v263.output.replaceAll('\\', '/').endsWith('client/v263/index.html'));
   // Bedrock (cronus): HTML directo fijado por hash + su service worker COI
   // como fichero extra, tambien fijado.
   assert.equal(VARIANTS.vbedrock.pinnedSha256.length, 64);

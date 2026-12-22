@@ -54,6 +54,7 @@ En la 26.4 no se restaura en_us desde git: el cliente descargado ya trae
 el inglés real de su versión y se conserva tal cual.
 """
 import base64
+import gzip
 import os
 import subprocess
 import json
@@ -72,7 +73,7 @@ except ImportError:
 
 RAIZ = Path(__file__).resolve().parent.parent
 HTML = RAIZ / "public" / "client" / "v262" / "index.html"
-VARIANTES = ("v262", "v264")
+VARIANTES = ("v262", "v264", "v263")
 LANG_ES = RAIZ / "lang-es"
 # Los otros 8 idiomas del pack se hornean también en el EPK, tomados del zip
 # del mod de idiomas (ver la cabecera del archivo).
@@ -291,11 +292,246 @@ def volumen_musica_alto(datos):
                       separators=(',', ':')).encode("utf-8")
 
 
+
+BLOQUE_RE_PLANO = re.compile(
+    r'(<script[^>]*id="eag-inline-assets"[^>]*>)(.*?)(</script>)', re.S
+)
+
+
+def extraer_payload_plano(html: str):
+    """Bloque eag-inline-assets (sin -br) de la 26.3: base64 directo del
+    EPK con compresion 'G' (gzip), sin brotli. Devuelve (match, bytes)."""
+    m = BLOQUE_RE_PLANO.search(html)
+    if not m:
+        raise ValueError("bloque eag-inline-assets no encontrado")
+    crudo = base64.b64decode(re.sub(r"\s+", "", m.group(2)))
+    return m, crudo
+
+
+def partir_cabecera_epk_g(data: bytes):
+    """Cabecera de un EPK 'G': devuelve el prefijo antes del contador, el
+    contador, la compresion, donde empieza el gzip y el trailer de 8."""
+    if data[:8] != b"EAGPKG$$":
+        raise ValueError("magic EAGPKG$$ no encontrado")
+    off = 8
+
+    def take(n):
+        nonlocal off
+        chunk = data[off:off + n]
+        if len(chunk) != n:
+            raise ValueError(f"EOF inesperado en {off}")
+        off += n
+        return chunk
+
+    take(take(1)[0])                    # version
+    take(take(1)[0])                    # nombre
+    take(struct.unpack(">H", take(2))[0])  # comentario
+    take(8)                             # timestamp
+    prefijo = data[:off]
+    count = struct.unpack(">I", take(4))[0]
+    comp = chr(take(1)[0])
+    return {"prefijo": prefijo, "count": count, "comp": comp,
+            "inicio_gzip": off, "trailer": data[-8:]}
+
+
+def parsear_registros(inner: bytes):
+    """Registros HEAD/FILE/END$ del interior ya descomprimido (EPK 'G').
+    Los spans son relativos al interior; la estructura de cada registro
+    FILE es la misma que en el EPK sin comprimir de la 26.2/26.4."""
+    off = 0
+
+    def take(n):
+        nonlocal off
+        chunk = inner[off:off + n]
+        if len(chunk) != n:
+            raise ValueError(f"EOF inesperado en {off}")
+        off += n
+        return chunk
+
+    def u8():
+        return take(1)[0]
+
+    def u32():
+        return struct.unpack(">I", take(4))[0]
+
+    ficheros = []
+    spans = {}
+    heads = 0
+    while True:
+        tag = inner[off:off + 4]
+        if tag == b"HEAD":
+            off += 4
+            take(u8())
+            take(u32())
+            if take(1) != b">":
+                raise ValueError(f"HEAD mal cerrado en {off}")
+            heads += 1
+        elif tag == b"FILE":
+            off += 4
+            ruta = take(u8()).decode("utf-8")
+            tam = u32()
+            crc = u32()
+            ini = off
+            contenido = take(tam - 5)
+            spans[ruta] = (ini, off)
+            if take(2) != b":>":
+                raise ValueError(f"FILE {ruta} sin cierre ':>'")
+            if zlib.crc32(contenido) & 0xFFFFFFFF != crc:
+                raise ValueError(f"CRC32 no coincide en {ruta}")
+            ficheros.append((ruta, contenido))
+        elif tag == b"END$":
+            end_off = off
+            off += 4
+            break
+        else:
+            raise ValueError(f"registro desconocido {tag!r} en {off}")
+    if off != len(inner):
+        raise ValueError(f"sobran {len(inner) - off} bytes tras END$")
+    return {"ficheros": ficheros, "spans": spans, "heads": heads,
+            "end_off": end_off}
+
+
+def _reemplazar_en_span(datos: bytes, spans, ruta, contenido):
+    ini, fin = spans[ruta]
+    crc = zlib.crc32(contenido) & 0xFFFFFFFF
+    trabajo = bytearray(datos[:ini] + contenido + datos[fin:])
+    struct.pack_into(">I", trabajo, ini - 8, len(contenido) + 5)
+    struct.pack_into(">I", trabajo, ini - 4, crc)
+    return bytes(trabajo)
+
+
+def main_plano(ruta_html):
+    """Hornea los idiomas en la 26.3 (empaquetado plano, EPK 'G'): los
+    mismos cambios que main() hace sobre el interior descomprimido, y
+    luego se recomprime con gzip y se sustituye el bloque entero."""
+    html = ruta_html.read_text(encoding="utf-8")
+    bloque, crudo = extraer_payload_plano(html)
+    cab = partir_cabecera_epk_g(crudo)
+    if cab["comp"] != "G":
+        sys.exit(f"EPK plano con compresion '{cab['comp']}': se esperaba 'G'.")
+    if cab["trailer"] != b":::YEE:>":
+        sys.exit("Trailer :::YEE:> no encontrado en el EPK plano.")
+    inner = gzip.decompress(crudo[cab["inicio_gzip"]:-8])
+
+    trabajo = inner
+    epk = parsear_registros(trabajo)
+    meta_txt = dict(epk["ficheros"]).get("pack.mcmeta")
+    if meta_txt is None:
+        sys.exit("pack.mcmeta no encontrado en el EPK; abortando.")
+    meta = json.loads(meta_txt.decode("utf-8"))
+    idiomas_extra = cargar_idiomas_extra()
+    registros_meta = {"es_es": {"name": "Espa\u00f1ol", "region": "Espa\u00f1a",
+                                 "bidirectional": False}}
+    for codigo, contenido in idiomas_extra.items():
+        datos_idioma = json.loads(contenido.decode("utf-8"))
+        registros_meta[codigo] = {
+            "name": datos_idioma.get("language.name", codigo),
+            "region": datos_idioma.get("language.region", ""),
+            "bidirectional": False}
+    faltan_meta = [c for c in registros_meta
+                   if c not in meta.get("language", {})]
+    if faltan_meta:
+        for codigo in faltan_meta:
+            meta.setdefault("language", {})[codigo] = registros_meta[codigo]
+        nuevo_meta = json.dumps(
+            meta, ensure_ascii=False, separators=(',', ':')).encode("utf-8")
+        trabajo = _reemplazar_en_span(trabajo, epk["spans"], "pack.mcmeta",
+                                      nuevo_meta)
+        epk = parsear_registros(trabajo)
+        print("pack.mcmeta: idiomas registrados: " + ", ".join(faltan_meta)
+              + f" ({len(nuevo_meta)} bytes)")
+    else:
+        print("pack.mcmeta: los idiomas ya estaban registrados")
+
+    presentes = dict(epk["ficheros"])
+    por_anadir = []
+    por_reemplazar = []
+    entradas_todas = [((LANG_ES / origen).read_bytes(), destino)
+                      for origen, destino in ENTRADAS]
+    for codigo, contenido in idiomas_extra.items():
+        entradas_todas.append(
+            (codigo_idioma_correcto(codigo, contenido),
+             f"assets/minecraft/lang/{codigo}.json"))
+    if "assets/minecraft/sounds.json" in presentes:
+        entradas_todas.append(
+            (volumen_musica_alto(presentes["assets/minecraft/sounds.json"]),
+             "assets/minecraft/sounds.json"))
+    # En la 26.3 el en_us descargado ya es el real de su version: se
+    # conserva tal cual (entradas iguales a las presentes, se omiten).
+    for ns in ("minecraft", "eagler", "iris"):
+        ruta_en = f"assets/{ns}/lang/en_us.json"
+        if ruta_en in presentes:
+            entradas_todas.append((presentes[ruta_en], ruta_en))
+    for contenido, destino in entradas_todas:
+        if destino in presentes and presentes[destino] == contenido:
+            print(f"ya presente y al dia, se omite: {destino}")
+        elif destino in presentes:
+            por_reemplazar.append((destino, contenido))
+        else:
+            por_anadir.append((destino, contenido))
+    for destino, contenido in por_reemplazar:
+        trabajo = _reemplazar_en_span(trabajo, epk["spans"], destino,
+                                      contenido)
+        epk = parsear_registros(trabajo)
+        print(f"contenido actualizado: {destino} ({len(contenido)} bytes)")
+    if por_anadir:
+        for destino, contenido in por_anadir:
+            print(f"añadiendo {destino} ({len(contenido)} bytes)")
+        registros = b"".join(registro_file(r, c) for r, c in por_anadir)
+        trabajo = (trabajo[:epk["end_off"]] + registros
+                   + trabajo[epk["end_off"]:])
+    nuevo_count = cab["count"] + len(por_anadir)
+    epk_final = (cab["prefijo"] + struct.pack(">I", nuevo_count) + b"G"
+                 + gzip.compress(trabajo, compresslevel=9, mtime=0)
+                 + cab["trailer"])
+    b64 = base64.b64encode(epk_final).decode("ascii")
+    cuerpo = "\n" + "\n".join(
+        b64[i:i + 262144] for i in range(0, len(b64), 262144)) + "\n"
+    etiqueta = re.sub(r'data-size="\d+"', f'data-size="{len(epk_final)}"',
+                      bloque.group(1))
+    if (epk_final == crudo and bloque.group(2) == cuerpo
+            and etiqueta == bloque.group(1)):
+        print("es_es ya estaba en el EPK y el troceado es el correcto; "
+              "sin cambios.")
+        return
+    html2 = (html[:bloque.start()] + etiqueta + cuerpo + bloque.group(3)
+             + html[bloque.end():])
+    tmp = ruta_html.with_suffix(".html.tmp")
+    tmp.write_text(html2, encoding="utf-8")
+    tmp.replace(ruta_html)
+    print(f"escrito {ruta_html.relative_to(RAIZ)}")
+
+    # Verificacion completa del resultado escrito.
+    html3 = ruta_html.read_text(encoding="utf-8")
+    _b, crudo3 = extraer_payload_plano(html3)
+    if crudo3 != epk_final:
+        sys.exit("VERIFICACION FALLO: el payload releido no coincide")
+    cab3 = partir_cabecera_epk_g(crudo3)
+    if cab3["count"] != nuevo_count:
+        sys.exit("VERIFICACION FALLO: conteo de la cabecera incorrecto")
+    inner3 = gzip.decompress(crudo3[cab3["inicio_gzip"]:-8])
+    epk3 = parsear_registros(inner3)
+    meta3 = json.loads(dict(epk3["ficheros"])["pack.mcmeta"].decode("utf-8"))
+    if meta3.get("language", {}).get("es_es", {}).get("name") != "Espa\u00f1ol":
+        sys.exit("VERIFICACION FALLO: es_es no registrado en pack.mcmeta")
+    por_ruta = dict(epk3["ficheros"])
+    for destino, contenido in por_anadir + por_reemplazar:
+        if por_ruta.get(destino) != contenido:
+            sys.exit(f"VERIFICACION FALLO: contenido incorrecto en {destino}")
+    print(f"verificado: {len(epk3['ficheros'])} ficheros, "
+          f"{epk3['heads']} HEAD, count={cab3['count']}, CRCs y trailer OK")
+
+
 def main():
     variante = sys.argv[1] if len(sys.argv) > 1 else "v262"
     if variante not in VARIANTES:
         sys.exit(f"Variante no valida: {variante} (usa {', '.join(VARIANTES)}).")
     ruta_html = RAIZ / "public" / "client" / variante / "index.html"
+    if variante == "v263":
+        # La 26.3 viene empaquetada en plano (EPK 'G' sin brotli): hornea
+        # sobre el interior descomprimido y recomprime al sustituir.
+        main_plano(ruta_html)
+        return
     html = ruta_html.read_text(encoding="utf-8")
     bloque, crudo, data = extraer_payload(html)
     epk = parsear_epk(data)

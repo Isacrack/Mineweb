@@ -102,6 +102,7 @@ jobs:
           node scripts/download-client.js --variant v1122
           node scripts/download-client.js --variant v1122w
           node scripts/download-client.js --variant v264
+          node scripts/download-client.js --variant v263
           node scripts/download-client.js --variant vbedrock
           node scripts/build-cronus-music.js
           test -f public/client/v152/index.html
@@ -109,6 +110,7 @@ jobs:
           test -f public/client/v1122/index.html
           test -f public/client/v1122w/index.html
           test -f public/client/v264/index.html
+          test -f public/client/v263/index.html
           test -f public/client/vbedrock/index.html
           test -f public/client/vbedrock/coi-serviceworker.js
           test -f public/client/vbedrock/cronus-music.zip
