@@ -222,6 +222,14 @@ test('la página zeus entra con tu nombre elegido (defaultUsername), no con Gues
   assert.equal(html.includes('document.body.appendChild(boton);\n    document.body.appendChild(panel)'), false, 'buildZeusHtml tampoco re-anade Packs al body');
   assert.ok(!versionado.includes('position:fixed;left:10px;bottom:10px;z-index:999990'), 'sin la pildora flotante de packs');
   assert.ok(html.includes('iesCraftCopyrightBtn'), 'buildZeusHtml inyecta los botones de menu');
+  // Zona de descargas del panel: cada pack en descarga con su porcentaje.
+  assert.ok(versionado.includes('iesCraftDescargas'), 'zona de descargas en el panel de packs');
+  assert.ok(versionado.includes("crear('h3', 'Descargas')"), 'titulo de la zona de descargas');
+  assert.ok(versionado.includes('descargarConProgreso'), 'descarga por trozos con progreso');
+  assert.ok(versionado.includes('getReader'), 'lectura por streams para el porcentaje real');
+  assert.ok(versionado.includes('porcentajeDescarga'), 'calculo del porcentaje de cada descarga');
+  assert.ok(versionado.includes('Limpiar terminadas'), 'limpieza de descargas terminadas');
+  assert.ok(html.includes('iesCraftDescargas'), 'buildZeusHtml inyecta la zona de descargas');
   // Bootstrap del server-worker: tamaños de assets.epk corregidos a los del
   // payload reempaquetado (si no: "inline server asset size mismatch").
   const mTag = versionado.match(/id="eag-inline-assets-br" data-size="(\d+)" data-raw-size="(\d+)"/);
