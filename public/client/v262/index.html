@@ -2386,6 +2386,82 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     }
   } catch (e) {}
 
+  // Botones estilo menu principal (Packs y Sin copyright): visibles
+  // solo en el menu principal, como Un jugador/Multijugador/Idioma.
+  // El cliente avisa de cada cambio de pantalla en el hook
+  // screenChanged de eaglercraftXOpts; el formato de su argumento se
+  // interpreta a la defensiva (varias formas posibles) y las primeras
+  // llamadas quedan registradas en el volcado de errores para poder
+  // afinarlo con el uso real. Respaldo en escritorio: con pointer
+  // lock estamos en partida, asi que los botones se ocultan.
+  var esMenuPrincipal = true;
+  var pantallaInformada = false;
+  var pantallaLogN = 0;
+  function describirPantalla(args) {
+    var partes = [];
+    for (var i = 0; i < args.length; i++) {
+      var a = args[i];
+      try {
+        if (a === null) partes.push('null');
+        else if (a === undefined) partes.push('undefined');
+        else if (typeof a === 'string') partes.push(JSON.stringify(a));
+        else if (typeof a === 'object') {
+          var claves = [];
+          for (var k in a) { try { claves.push(k + '=' + String(a[k]).slice(0, 48)); } catch (e2) {} }
+          partes.push('{' + claves.join(',') + '}');
+        } else partes.push(String(a));
+      } catch (e2) { partes.push('?'); }
+    }
+    return partes.join(' | ');
+  }
+  function textosDePantalla(args) {
+    var textos = [];
+    for (var i = 0; i < args.length; i++) {
+      var a = args[i];
+      if (a === null || a === undefined) continue;
+      if (typeof a === 'string') { if (a) textos.push(a); continue; }
+      if (typeof a === 'object') {
+        var campos = ['screen', 'name', 'title', 'type', 'id', 'screenName', 'current', 'class', 'value'];
+        for (var j = 0; j < campos.length; j++) {
+          var v = a[campos[j]];
+          if (typeof v === 'string' && v) textos.push(v);
+          else if (v && typeof v === 'object') { try { textos.push(String(v)); } catch (e2) {} }
+        }
+        try { var s = String(a); if (s && s !== '[object Object]') textos.push(s); } catch (e2) {}
+      }
+    }
+    return textos;
+  }
+  function aplicarMenuPrincipal() {
+    var disp = esMenuPrincipal ? 'flex' : 'none';
+    if (window.__iesMenuBtns) window.__iesMenuBtns.forEach(function (b) { b.style.display = disp; });
+  }
+  try {
+    if (window.eaglercraftXOpts) {
+      var previoScreenChanged = window.eaglercraftXOpts.screenChanged;
+      window.eaglercraftXOpts.screenChanged = function () {
+        if (pantallaLogN < 8) {
+          pantallaLogN++;
+          try { console.warn('[IESCraft][pantalla] screenChanged: ' + describirPantalla(arguments)); } catch (e) {}
+        }
+        var textos = textosDePantalla(arguments);
+        if (textos.length) {
+          pantallaInformada = true;
+          esMenuPrincipal = /title|menu|main|inicio|principal/i.test(textos.join(' '));
+          aplicarMenuPrincipal();
+        }
+        if (typeof previoScreenChanged === 'function') { try { previoScreenChanged.apply(null, arguments); } catch (e) {} }
+      };
+    }
+  } catch (e) {}
+  try {
+    document.addEventListener('pointerlockchange', function () {
+      if (pantallaInformada) return;
+      esMenuPrincipal = !document.pointerLockElement;
+      aplicarMenuPrincipal();
+    });
+  } catch (e) {}
+
   var PREFIJO_DB = '_net_lax1dude_eaglercraft_v1_8_internal_PlatformFilesystem_1_8_8_';
 
   function peticion(req) {
@@ -3358,13 +3434,54 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
 
   function crearUI() {
     if (!document.body || boton) return;
-    boton = estilo(crear('a', '🎨 Packs'), 'position:fixed;left:10px;bottom:10px;z-index:999990;padding:8px 12px;border-radius:999px;border:2px solid rgba(255,255,255,.7);background:rgba(20,40,30,.88);color:#fff;font:700 13px system-ui,sans-serif;text-decoration:none;cursor:pointer;');
+    // Botones del menu principal (estilo Minecraft), no flotantes en
+    // partida: columna centrada bajo los botones del juego, visibles
+    // solo en el menu (ver screenChanged mas arriba).
+    var contenedorMenu = estilo(crear('div'), 'position:fixed;left:50%;top:62%;transform:translateX(-50%);z-index:999990;display:flex;flex-direction:column;gap:8px;width:min(320px,72vw);');
+    contenedorMenu.id = 'iesCraftMenuBtns';
+    function botonMenu(texto) {
+      var b = crear('button', texto);
+      b.type = 'button';
+      estilo(b, 'width:100%;padding:9px 10px;cursor:pointer;color:#fff;font:700 15px system-ui,sans-serif;text-shadow:2px 2px 0 rgba(0,0,0,.55);background:linear-gradient(#8b8b8b,#6f6f6f 45%,#5f5f5f);border:2px solid #000;box-shadow:inset 2px 2px 0 rgba(255,255,255,.45),inset -2px -2px 0 rgba(0,0,0,.4);');
+      b.addEventListener('pointerdown', function (ev) { if (ev && ev.stopPropagation) ev.stopPropagation(); });
+      return b;
+    }
+    boton = botonMenu('🎨 Packs');
     boton.id = 'iesCraftPacksBtn';
     boton.setAttribute('aria-label', 'Texture packs: buscar e instalar sin salir del juego');
     boton.addEventListener('click', function (ev) {
       if (ev && ev.preventDefault) ev.preventDefault();
       alternarPanel();
     });
+    contenedorMenu.appendChild(boton);
+    var btnCopyright = botonMenu('');
+    btnCopyright.id = 'iesCraftCopyrightBtn';
+    btnCopyright.setAttribute('aria-label', 'Modo sin copyright: arrancar sin la musica oficial de Mojang/C418');
+    function pintarBtnCopyright() {
+      var activo = false;
+      try { activo = localStorage.getItem('iesCraftSinCopyright') === '1' || /[?&]sincopyright(=|&|$)/.test(location.search); } catch (e) {}
+      btnCopyright.textContent = activo ? 'Sin copyright: activado' : 'Sin copyright: desactivado';
+    }
+    pintarBtnCopyright();
+    btnCopyright.addEventListener('click', function (ev) {
+      if (ev && ev.preventDefault) ev.preventDefault();
+      var activo = false;
+      try { activo = localStorage.getItem('iesCraftSinCopyright') === '1'; } catch (e) {}
+      try {
+        if (activo) {
+          localStorage.removeItem('iesCraftSinCopyright');
+          var limpio = location.search.replace(/([?&])sincopyright(=[^&]*)?(&|$)/, function (m, p1, p2, p3) { return p3 === '&' ? p1 : ''; }).replace(/\?&$/, '');
+          history.replaceState(null, '', location.pathname + limpio + location.hash);
+        } else {
+          localStorage.setItem('iesCraftSinCopyright', '1');
+        }
+      } catch (e) {}
+      location.reload();
+    });
+    contenedorMenu.appendChild(btnCopyright);
+    window.__iesMenuBtns = [contenedorMenu];
+    document.body.appendChild(contenedorMenu);
+    aplicarMenuPrincipal();
 
     panel = estilo(crear('div'), 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(640px,94vw);max-height:88vh;overflow-y:auto;z-index:999991;display:none;padding:18px;border-radius:16px;border:2px solid rgba(255,255,255,.35);background:rgba(8,19,14,.97);color:#eef7f1;font:14px system-ui,sans-serif;box-shadow:0 18px 60px rgba(0,0,0,.6);');
     panel.id = 'iesCraftPacksPanel';

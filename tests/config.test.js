@@ -202,6 +202,14 @@ test('la página zeus entra con tu nombre elegido (defaultUsername), no con Gues
   assert.ok(versionado.includes('iesCraftSinCopyright'), 'filtro sin copyright en el cliente versionado');
   assert.ok(versionado.includes('sincopyright(=|&|$)'), 'el filtro lee ?sincopyright de la URL');
   assert.ok(html.includes('iesCraftSinCopyright'), 'buildZeusHtml inyecta el filtro');
+  // Botones del menu principal (Packs y Sin copyright) en vez de la
+  // pildora flotante: se muestran solo en el menu via screenChanged.
+  assert.ok(versionado.includes('iesCraftMenuBtns'), 'contenedor de botones de menu');
+  assert.ok(versionado.includes('iesCraftCopyrightBtn'), 'boton de modo sin copyright en el menu');
+  assert.ok(versionado.includes('screenChanged'), 'deteccion del menu principal por hook');
+  assert.ok(versionado.includes('[IESCraft][pantalla]'), 'el formato de screenChanged se registra para el volcado');
+  assert.ok(!versionado.includes('position:fixed;left:10px;bottom:10px;z-index:999990'), 'sin la pildora flotante de packs');
+  assert.ok(html.includes('iesCraftCopyrightBtn'), 'buildZeusHtml inyecta los botones de menu');
   // Bootstrap del server-worker: tamaños de assets.epk corregidos a los del
   // payload reempaquetado (si no: "inline server asset size mismatch").
   const mTag = versionado.match(/id="eag-inline-assets-br" data-size="(\d+)" data-raw-size="(\d+)"/);
