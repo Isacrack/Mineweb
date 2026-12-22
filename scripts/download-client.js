@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Descarga/instala un cliente oficial de eaglercraft.com/downloads con Node.
 //
-//   node scripts/download-client.js [--variant v188|v262|v264|v152|v188w|v1122|v1122w] [--zip RUTA] [--sha256 HASH]
+//   node scripts/download-client.js [--variant v188|v262|v264|vbedrock|v152|v188w|v1122|v1122w] [--zip RUTA] [--sha256 HASH]
 //
 // v188: EaglercraftX 1.8.8 JS con los gateways del centro (hash fijado; se
 //       prepara con scripts/prepare_client.py, que busca python3/python/py).
@@ -50,6 +50,25 @@ export const VARIANTS = {
     directHtml: true,
     output: path.join(ROOT, 'public', 'client', 'v264', 'index.html'),
     prepare: false
+  },
+  // Bedrock en el navegador ("cronus"): puerto de terceros de la edicion
+  // Bedrock, todavia sin descarga oficial (la oficial corre solo hospedada
+  // en eaglercraft.com, con cabeceras COOP/COEP). HTML directo fijado por
+  // commit + SHA-256; necesita siempre su coi-serviceworker.js al lado
+  // (SharedArrayBuffer) y carga sus assets (cronus.pak) de un host
+  // externo, asi que sin internet no arranca el juego.
+  vbedrock: {
+    label: 'Bedrock (cronus)',
+    url: 'https://raw.githubusercontent.com/r-2b/Eaglercraft-Bedrock-/889588bcf390443df43e8bbd4124109e622da9f2/index.html',
+    pinnedSha256: '477ef135ed8cefdb6ec6d9f1896157bbbf9e7bcba8efef703c3d13fd082f7ffe',
+    directHtml: true,
+    output: path.join(ROOT, 'public', 'client', 'vbedrock', 'index.html'),
+    prepare: false,
+    extraFiles: [{
+      name: 'coi-serviceworker.js',
+      url: 'https://raw.githubusercontent.com/r-2b/Eaglercraft-Bedrock-/889588bcf390443df43e8bbd4124109e622da9f2/coi-serviceworker.js',
+      pinnedSha256: 'd12bd536e27e39a773d7dc7adb1a1167d24002293e97ac81c995fb00cf8d4d5a'
+    }]
   },
   v152: {
     label: 'Eaglercraft 1.5.2 (original)',
@@ -178,7 +197,7 @@ function runPrepare(sourcePath, outputPath) {
 export async function main(argv = process.argv.slice(2)) {
   const args = parseArgs(argv);
   if (args.help) {
-    console.log('Uso: node scripts/download-client.js [--variant v188|v262|v264|v152|v188w|v1122|v1122w] [--zip RUTA] [--sha256 HASH]');
+    console.log('Uso: node scripts/download-client.js [--variant v188|v262|v264|vbedrock|v152|v188w|v1122|v1122w] [--zip RUTA] [--sha256 HASH]');
     return;
   }
   const variant = VARIANTS[args.variant];
@@ -212,6 +231,25 @@ export async function main(argv = process.argv.slice(2)) {
     }
   } else {
     fs.writeFileSync(output, html);
+  }
+  // Ficheros extra junto al cliente (por ejemplo el service worker COI de
+  // la Bedrock): se bajan de su URL fijada y se verifica su hash. Si la
+  // descarga falla se avisa pero el cliente queda instalado, porque el
+  // portal ya pone las cabeceras COOP/COEP al servir la Bedrock.
+  for (const extra of variant.extraFiles || []) {
+    const destinoExtra = path.join(path.dirname(output), extra.name);
+    try {
+      const payloadExtra = await fetchPayload({ url: extra.url }, null);
+      const digestExtra = sha256Hex(payloadExtra);
+      if (extra.pinnedSha256 && digestExtra !== extra.pinnedSha256) {
+        throw new Error(`hash ${digestExtra} (esperado ${extra.pinnedSha256})`);
+      }
+      fs.writeFileSync(destinoExtra, payloadExtra);
+      console.log(`Fichero extra ${extra.name} instalado (${payloadExtra.length.toLocaleString('es-ES')} bytes).`);
+    } catch (error) {
+      console.log(`AVISO: no se pudo instalar ${extra.name} (${error.message}).`);
+      console.log(`Descargalo a mano en ${destinoExtra} desde ${extra.url}`);
+    }
   }
   console.log(`${variant.label} instalado en ${output} (${html.length.toLocaleString('es-ES')} bytes).`);
   console.log('Reinicia el portal (npm start) para que el cliente quede activo.');

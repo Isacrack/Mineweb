@@ -207,6 +207,8 @@ call node scripts\download-client.js --variant v188w
 if errorlevel 1 goto clientesextraerror
 call node scripts\download-client.js --variant v264
 if errorlevel 1 goto clientesextraerror
+call node scripts\download-client.js --variant vbedrock
+if errorlevel 1 goto clientesextraerror
 echo Versiones extra instaladas. Reinicia el portal para que salgan en el selector de versiones.
 pause
 goto menu
