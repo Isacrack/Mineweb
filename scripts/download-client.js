@@ -215,7 +215,14 @@ export async function main(argv = process.argv.slice(2)) {
   const selected = variant.directHtml
     ? { name: path.basename(variant.output), count: 1, data: payload }
     : selectClientHtml(payload);
-  const html = selected.data;
+  let html = selected.data;
+  if (args.variant === 'vbedrock') {
+    // El SHA fijado se ha verificado arriba sobre el archivo original;
+    // ahora se le pone el copiador de errores (public/errores.js) para
+    // que en el móvil se puedan copiar los fallos del juego.
+    const { conCopiador } = await import('./inyectar-errores.js');
+    html = Buffer.from(conCopiador(html.toString('utf8')));
+  }
   if (selected.count > 1) {
     console.log(`El ZIP trae ${selected.count} HTML; se instala como cliente: ${selected.name}`);
   }

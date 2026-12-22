@@ -16,9 +16,13 @@ import {
   construirZipStore,
   crearOrdenes,
   crc32,
+  entradaZipDe,
+  EPKS_MUSICA,
   parsearEpkMusica,
+  PREFIJO_ZIP_CRONUS,
   rutaBedrockDe
 } from '../scripts/build-cronus-music.js';
+import { conCopiador, MARCA_COPIADOR } from '../scripts/inyectar-errores.js';
 import { findBdsUrl } from '../scripts/download-bds.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -189,6 +193,48 @@ test('el zip de música es STORE y su directorio central cuadra', () => {
   assert.equal(zip.readUInt32LE(cdOff + 16), crc32(datos), 'CRC del directorio');
 });
 
+test('cada tema del zip casa con una ruta del manifiesto de cronus', () => {
+  // cronusTable busca en el zip la clave EXACTA del manifiesto con grupo
+  // "music" (p. ej. assets/assets/resource_packs/vanilla_music/...ogg):
+  // si el nombre en el zip no la reproduce tras el prefijo assets/, el
+  // tema queda marcado como ausente y no suena, sin error visible.
+  const manifiesto = new Set();
+  const htmlCronus = fs.readFileSync(path.join(ROOT, 'public', 'client', 'vbedrock', 'index.html'), 'utf8');
+  for (const m of htmlCronus.matchAll(/"([^"]+)":\s*\[\s*"music",/g)) manifiesto.add(m[1]);
+  assert.ok(manifiesto.size > 4000, 'el manifiesto trae miles de ficheros de sonido');
+
+  const oggs = new Map();
+  for (const nombre of EPKS_MUSICA) {
+    for (const [ruta, datos] of parsearEpkMusica(path.join(ROOT, 'public', 'client', 'v262', nombre))) {
+      if (!oggs.has(ruta)) oggs.set(ruta, datos);
+    }
+  }
+  const ordenes = crearOrdenes([...oggs.keys()]);
+  const entradas = new Set();
+  for (const ruta of oggs.keys()) {
+    const entrada = entradaZipDe(ruta, ordenes);
+    if (entrada) entradas.add(entrada);
+  }
+  assert.ok(entradas.size >= 88, `temas preparados: ${entradas.size}`);
+  for (const entrada of entradas) {
+    assert.ok(entrada.startsWith(PREFIJO_ZIP_CRONUS), `${entrada} lleva el prefijo del paquete`);
+    assert.ok(manifiesto.has(`assets/${entrada}`), `${entrada} debe existir en el manifiesto como assets/${entrada}`);
+  }
+  const pigstep = entradaZipDe('assets/minecraft/sounds/records/pigstep.ogg', ordenes);
+  assert.equal(pigstep, 'assets/resource_packs/vanilla_music/sounds/music/game/records/pigstep_master.ogg');
+});
+
+test('conCopiador pone el copiador de errores pronto y solo una vez', () => {
+  const pagina = '<!doctype html>\n<meta charset="utf-8">\n<script src="coi-serviceworker.js"></script>';
+  const puesta = conCopiador(pagina);
+  assert.ok(puesta.includes(MARCA_COPIADOR));
+  assert.ok(puesta.includes('<script src="../../errores.js"></script>'));
+  assert.ok(puesta.indexOf(MARCA_COPIADOR) < puesta.indexOf('coi-serviceworker'), 'antes que el arranque de cronus');
+  assert.equal(conCopiador(puesta), puesta, 'idempotente');
+  const conHead = conCopiador('<html><head><title>x</title>');
+  assert.ok(conHead.includes(MARCA_COPIADOR) && conHead.indexOf(MARCA_COPIADOR) < conHead.indexOf('<title>'));
+});
+
 test('findBdsUrl localiza el zip en la página oficial', () => {
   const html = '<a href="https://www.minecraft.net/bedrockdedicatedserver/bin-win/bedrock-server-1.21.114.1.zip">Descargar</a>';
   assert.equal(findBdsUrl(html), 'https://www.minecraft.net/bedrockdedicatedserver/bin-win/bedrock-server-1.21.114.1.zip');
@@ -207,6 +253,13 @@ test('portal: relay montado, sonido Bedrock por defecto y música en Pages', () 
   const workflow = fs.readFileSync(path.join(ROOT, '.github/workflows/github-pages.yml'), 'utf8');
   assert.ok(workflow.includes('node scripts/build-cronus-music.js'), 'Pages construye cronus-music.zip');
   assert.ok(workflow.includes('cronus-music.zip _site/vbedrock/cronus-music.zip'), 'Pages copia la música');
+  assert.ok(servidor.includes('conCopiador'), 'el portal pone el copiador de errores a la Bedrock al servirla');
+  const playHtml = fs.readFileSync(path.join(ROOT, 'public', 'play.html'), 'utf8');
+  assert.ok(playHtml.includes('errores.js'), 'el portal carga el copiador en la pantalla de juego');
+  const copiador = fs.readFileSync(path.join(ROOT, 'public', 'errores.js'), 'utf8');
+  assert.ok(copiador.includes('Copiar todo') && copiador.includes('unhandledrejection'), 'copiador con copia a portapapeles y recogida de errores');
+  assert.ok(workflow.includes('node scripts/inyectar-errores.js _site/vbedrock/index.html'), 'Pages inyecta el copiador en su copia');
+  assert.ok(workflow.includes('cp public/errores.js _site/errores.js'), 'Pages copia el copiador');
   // El EPK real de música se parsea y trae oggs (base del zip de cronus).
   const oggs = parsearEpkMusica(path.join(ROOT, 'public', 'client', 'v262', 'music.epk'));
   assert.ok(oggs.size >= 9, 'music.epk aporta sus temas');

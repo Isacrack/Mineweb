@@ -27,6 +27,8 @@ on:
       - pages/packs.html
       - public/client/**
       - scripts/download-client.js
+      - scripts/inyectar-errores.js
+      - public/errores.js
       - scripts/build-cronus-music.js
       - scripts/prepare_client.py
 
@@ -81,6 +83,8 @@ jobs:
           cp public/client/v262/music3.epk _site/v264/music3.epk
           cp public/client/v262/music4.epk _site/v264/music4.epk
           cp public/client/vbedrock/index.html _site/vbedrock/index.html
+          node scripts/inyectar-errores.js _site/vbedrock/index.html
+          cp public/errores.js _site/errores.js
           cp public/client/vbedrock/coi-serviceworker.js _site/vbedrock/coi-serviceworker.js
           cp public/client/vbedrock/cronus-music.zip _site/vbedrock/cronus-music.zip
           cp public/client/v262/music.epk _site/v262/music.epk
