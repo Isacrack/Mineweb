@@ -249,6 +249,15 @@ function buscarPorId(raiz, id) {
   for (const h of raiz.childNodes || []) { const r = buscarPorId(h, id); if (r) return r; }
   return null;
 }
+function buscarBotonesPorTexto(raiz, texto) {
+  const out = [];
+  const rec = (n) => { if (n.tagName === 'BUTTON' && n.textContent === texto) out.push(n); (n.childNodes || []).forEach(rec); };
+  rec(raiz);
+  return out;
+}
+async function vaciarCola(veces = 8) {
+  for (let i = 0; i < veces; i++) await new Promise((r) => setTimeout(r, 0));
+}
 function buscarPorTag(raiz, tag) {
   if (!raiz) return null;
   if (raiz.tagName === tag) return raiz;
@@ -339,6 +348,81 @@ test('con el panel abierto las teclas no llegan al juego pero el texto sí entra
   };
   despachar('keydown', evFuera);
   assert.equal(evFuera.parado, false, 'fuera del panel las teclas siguen llegando al juego');
+});
+
+test('la zona de descargas muestra todos los packs descargándose con su porcentaje', async () => {
+  cargarPanel();
+  const mcmeta = JSON.stringify({ pack: { pack_format: 34, description: 'Prueba' } });
+  const zip = zipDesde([
+    { nombre: 'pack.mcmeta', datos: Buffer.from(mcmeta), metodo: 0 },
+    { nombre: 'assets/x.png', datos: Buffer.from([1, 2, 3]), metodo: 0 },
+  ]);
+  const bytes = new Uint8Array(zip);
+  const total = bytes.length;
+  let soltarA; let soltarB;
+  const puertaA = new Promise((r) => { soltarA = r; });
+  const puertaB = new Promise((r) => { soltarB = r; });
+  function respuestaDescarga(trozo1, trozo2, puerta) {
+    let paso = 0;
+    return {
+      ok: true, status: 200,
+      headers: { get: (n) => (String(n).toLowerCase() === 'content-length' ? String(total) : null) },
+      body: {
+        getReader: () => ({
+          read() {
+            paso++;
+            if (paso === 1) return Promise.resolve({ done: false, value: trozo1 });
+            if (paso === 2) return puerta.then(() => ({ done: false, value: trozo2 }));
+            return Promise.resolve({ done: true, value: undefined });
+          },
+        }),
+      },
+    };
+  }
+  const fetchOriginal = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const u = String(url);
+    if (u.includes('api.modrinth.com/v2/search')) {
+      return { ok: true, status: 200, json: async () => ({ hits: [{ project_id: 'packx', title: 'PackX', downloads: 5, versions: ['26.2'] }] }) };
+    }
+    if (u.includes('/v2/project/')) {
+      return {
+        ok: true, status: 200,
+        json: async () => ([
+          { name: 'PackX A', version_number: '1-a', game_versions: ['26.2'], files: [{ primary: true, filename: 'A.zip', size: total, url: 'https://cdn.example/A.zip' }] },
+          { name: 'PackX B', version_number: '1-b', game_versions: ['26.2'], files: [{ primary: true, filename: 'B.zip', size: total, url: 'https://cdn.example/B.zip' }] },
+        ]),
+      };
+    }
+    if (u.endsWith('/A.zip')) return respuestaDescarga(bytes.slice(0, Math.floor(total / 4)), bytes.slice(Math.floor(total / 4)), puertaA);
+    if (u.endsWith('/B.zip')) return respuestaDescarga(bytes.slice(0, Math.floor(total / 2)), bytes.slice(Math.floor(total / 2)), puertaB);
+    throw new Error('fetch inesperado: ' + u);
+  };
+  try {
+    buscarPorTag(panelEl, 'INPUT').value = 'PackX';
+    buscarBotonesPorTexto(panelEl, 'Buscar')[0].listeners.click[0]({ preventDefault() {} });
+    await vaciarCola();
+    buscarBotonesPorTexto(panelEl, 'Versiones')[0].listeners.click[0]({ preventDefault() {} });
+    await vaciarCola();
+    const botonesInstalar = buscarBotonesPorTexto(panelEl, 'Instalar solo');
+    assert.equal(botonesInstalar.length, 2, 'dos versiones instalables');
+    botonesInstalar.forEach((b) => b.listeners.click[0]({ preventDefault() {} }));
+    await vaciarCola();
+    const zona = buscarPorId(panelEl, 'iesCraftDescargas');
+    assert.ok(zona, 'zona de descargas creada en el panel');
+    const textos = textosEn(zona);
+    assert.ok(textos.some((t) => t.includes('25%')), 'la primera descarga va al 25%: ' + textos.join(' | '));
+    assert.ok(textos.some((t) => t.includes('50%')), 'la segunda descarga va al 50%: ' + textos.join(' | '));
+    assert.ok(textos.some((t) => t.includes('2 descargas en curso')), 'la zona cuenta las descargas en curso');
+    assert.equal(globalThis.__iesCraftDescargas.length, 2, 'todas las descargas quedan registradas');
+    soltarA(); soltarB();
+    await vaciarCola(12);
+    const textosFinal = textosEn(buscarPorId(panelEl, 'iesCraftDescargas'));
+    assert.equal(textosFinal.filter((t) => t.includes('✓ Instalado')).length, 2, 'las dos descargas quedan instaladas en la zona: ' + textosFinal.join(' | '));
+    assert.ok(globalThis.__iesCraftDescargas.every((d) => d.fase === 'hecho'), 'las dos descargas terminan en estado hecho');
+  } finally {
+    globalThis.fetch = fetchOriginal;
+  }
 });
 
 test('descubre la base real del juego (prefijo PlatformFilesystem) por el pack previo', async () => {
