@@ -86,6 +86,10 @@ export const VARIANTS = {
       pinnedSha256: 'd12bd536e27e39a773d7dc7adb1a1167d24002293e97ac81c995fb00cf8d4d5a'
     }]
   },
+  // 1.5.2: ZIP oficial. El archivo versionado va horneado con el español
+  // inyectado en su EPK (scripts/patch-lang-epk.py v152, desde
+  // lang-es/v152-es_ES.lang); tras client:update hay que re-aplicarlo o
+  // esta pestaña vuelve a salir en inglés (solo trae en_US.lang).
   v152: {
     label: 'Eaglercraft 1.5.2 (original)',
     url: 'https://cdn.eaglercraft.net/objects/dl/1.5.2/Eaglercraft_1.5.2-sp2.01_Offline.zip',
@@ -102,6 +106,12 @@ export const VARIANTS = {
     output: path.join(ROOT, 'public', 'client', 'v188w', 'index.html'),
     prepare: false
   },
+  // 1.12.2 (JS): ZIP oficial. El archivo versionado va horneado con el
+  // español inyectado en su EPK (scripts/patch-lang-epk.py v1122, desde
+  // lang-es/v1122-es_es.lang, y lang: "es_es" en eaglercraftXOpts);
+  // tras client:update hay que re-aplicarlo o vuelve a salir en inglés
+  // (solo trae en_us.lang). El WASM-GC comparte motor pero su contenedor
+  // EAG$WASM no se parchea (ver README).
   v1122: {
     label: 'Eaglercraft 1.12.2 (JS, PeytonPlayz585)',
     url: 'https://cdn.eaglercraft.net/objects/dl/1.12.2/1.12.2-8c509c77.zip',
