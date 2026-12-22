@@ -3628,7 +3628,8 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     cajaVersiones = crear('div');
     panel.appendChild(cajaVersiones);
 
-    document.body.appendChild(boton);
+    // El boton de Packs ya va dentro de contenedorMenu (appendChild lo
+    // moveria fuera de la columna si aqui se anadiera al body).
     document.body.appendChild(panel);
     protegerTecladoDelJuego();
     // Repara una sola vez los pack.mcmeta de packs ya instalados.
