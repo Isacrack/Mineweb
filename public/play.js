@@ -64,6 +64,8 @@ function renderZeusBridgeInfo() {
   byId('zeus-bridge-address').textContent = zeusBridgeAddress();
   const varianteZeus = activeVariant().id;
   box.hidden = varianteZeus !== 'v262' && varianteZeus !== 'v264';
+  const bedrockBox = byId('bedrock-lan-box');
+  if (bedrockBox) bedrockBox.hidden = varianteZeus !== 'vbedrock';
 }
 
 // Modo sin copyright: la 26.2 no descarga la musica oficial de Mojang/C418
@@ -260,6 +262,13 @@ function loadClient() {
   let rutaCliente = variant.path || `/client/${variant.id}/`;
   if ((variant.id === 'v262' || variant.id === 'v264') && sinCopyrightActivo()) {
     rutaCliente += (rutaCliente.includes('?') ? '&' : '?') + 'sincopyright=1';
+  }
+  if (variant.id === 'vbedrock') {
+    // Cronus enciende los efectos solo con ?sound=1 y la música solo si
+    // no se pide ?music=0 (su cronus-music.zip va junto a la página).
+    const paramsBedrock = new URLSearchParams({ sound: '1' });
+    if (sinCopyrightActivo()) paramsBedrock.set('music', '0');
+    rutaCliente += (rutaCliente.includes('?') ? '&' : '?') + paramsBedrock.toString();
   }
   frame.src = isPortalVariant(variant) ? `/client/?${params.toString()}` : rutaCliente;
   history.replaceState(null, '', `/play?${params.toString()}`);
@@ -566,18 +575,20 @@ try {
   const enlacePrev = localStorage.getItem('iesCraftSkinEnlace');
   if (enlacePrev && byId('skin-enlace-url')) byId('skin-enlace-url').value = enlacePrev;
 } catch {}
-const sinCopyrightBox = byId('sin-copyright');
-if (sinCopyrightBox) {
+const sinCopyrightBoxes = document.querySelectorAll('.sin-copyright-toggle');
+for (const sinCopyrightBox of sinCopyrightBoxes) {
   sinCopyrightBox.checked = sinCopyrightActivo();
   sinCopyrightBox.addEventListener('change', () => {
     try {
       if (sinCopyrightBox.checked) localStorage.setItem('iesCraftSinCopyright', '1');
       else localStorage.removeItem('iesCraftSinCopyright');
     } catch {}
+    for (const otra of sinCopyrightBoxes) otra.checked = sinCopyrightBox.checked;
     showToast(sinCopyrightBox.checked
-      ? 'Modo sin copyright activado: la versión zeus arranca sin la música oficial.'
-      : 'Modo sin copyright desactivado: la versión zeus vuelve a cargar la música oficial.');
-    if (activeVariant().id === 'v262' || activeVariant().id === 'v264') loadClient();
+      ? 'Modo sin copyright activado: el juego arranca sin la música oficial.'
+      : 'Modo sin copyright desactivado: el juego vuelve a cargar la música oficial.');
+    const idActivo = activeVariant().id;
+    if (idActivo === 'v262' || idActivo === 'v264' || idActivo === 'vbedrock') loadClient();
   });
 }
 cargarPacksDescargados();

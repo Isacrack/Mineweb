@@ -29,6 +29,7 @@ echo  12. Activar EULA en mundos 1.8.8 (con confirmacion)
 echo  13. Iniciar servidor 26.2 (Paper 26.2, Java 25)
 echo  14. Iniciar puente 26.2 (dejar abierto en su ventana)
 echo  15. Descargar todas las versiones extra del cliente (1.5.2, 1.12.2 y WASM-GC)
+echo  16. Instalar servidor Bedrock LAN (BDS) para la Bedrock en red local
 echo  0. Salir
 echo.
 echo No ejecutes 1.12.2 y 1.8.8 a la vez: comparten el puerto 8082.
@@ -50,6 +51,7 @@ if "%OP%"=="12" goto eula188
 if "%OP%"=="13" goto start262
 if "%OP%"=="14" goto bridge262
 if "%OP%"=="15" goto clientesextra
+if "%OP%"=="16" goto bds
 if "%OP%"=="0" exit /b 0
 goto invalid
 
@@ -193,6 +195,20 @@ echo Arranca el servidor con la opcion 13 y el puente con la 14.
 pause
 goto menu
 
+
+:bds
+echo Descargando el servidor Bedrock oficial (BDS) en bedrock-server\ ...
+call node scripts\download-bds.js
+if errorlevel 1 (
+  echo No se pudo descargar el BDS. Revisa tu conexion o el error de arriba y prueba de nuevo.
+  pause
+  goto menu
+)
+echo BDS instalado: arrancalo con bedrock-server\bedrock_server.exe (deja su ventana abierta)
+echo y permite el puerto UDP 19132 en el firewall de Windows si lo pregunta.
+echo En el juego (Bedrock): Multijugador - Anadir servidor - IP de este PC y puerto 19132.
+pause
+goto menu
 
 :clientesextra
 echo Descargando las versiones extra del cliente, una por una...

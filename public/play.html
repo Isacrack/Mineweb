@@ -85,11 +85,17 @@
             <button type="button" id="skin-enlace-guardar">Guardar mi skin</button>
           </div>
           <span>Usa tu nombre del juego de la caja de arriba. Los demás la verán en las zeus sin plugin.</span>
-          <label class="zeus-sin-copyright"><input type="checkbox" id="sin-copyright"> <strong>Modo sin copyright (sin la música oficial)</strong></label>
+          <label class="zeus-sin-copyright"><input type="checkbox" id="sin-copyright" class="sin-copyright-toggle"> <strong>Modo sin copyright (sin la música oficial)</strong></label>
           <span>La zeus arranca sin descargar la música de Mojang/C418: menú y discos en silencio. Se recuerda en este navegador; también vale el enlace con ?sincopyright=1.</span>
           <strong>Ya descargados</strong>
           <div id="pack-lista" class="zeus-packs-list"></div>
         </div>
+      </div>
+      <div class="zeus-server-box" id="bedrock-lan-box" hidden>
+        <strong>LAN Bedrock (relay de este portal)</strong>
+        <p>Este portal hace de puente de red para la Bedrock (DNS, HTTP y el túnel UDP de las partidas). En el juego: Multijugador → Añadir servidor → escribe la IP de este PC (la misma del portal) o el nombre del servidor Bedrock de la sala y puerto 19132. Hace falta un servidor Bedrock (BDS) en la red local: instálalo con la opción 16 del menú de Windows. Sin BDS, el individual funciona igual.</p>
+        <label class="zeus-sin-copyright"><input type="checkbox" id="sin-copyright-bedrock" class="sin-copyright-toggle"> <strong>Modo sin copyright (sin la música)</strong></label>
+        <span>Igual que en las zeus, pero aquí afecta solo a la Bedrock: menú y juego en silencio. Se recuerda en este navegador.</span>
       </div>
       <button class="singleplayer-button" id="singleplayer-button" type="button"><svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-game"/></svg><span><strong>Menú principal</strong><small>Modo individual y ajustes</small></span><svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrow"/></svg></button>
       <div class="play-server-list" id="play-server-list"><div class="sidebar-loading">Cargando redes…</div></div>
