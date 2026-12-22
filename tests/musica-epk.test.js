@@ -92,6 +92,14 @@ test('la música oficial viene en music.epk/music2.epk/music3.epk/music4.epk jun
     assert.equal(leido.metas.length, 1, nombre + ': un pack.mcmeta propio');
     assert.deepEqual(leido.metas[0].pack.min_format, [88, 0], nombre + ': min_format');
     assert.deepEqual(leido.metas[0].pack.max_format, [88, 0], nombre + ': max_format');
+    // El juego fusiona los EPK en un solo pack vanilla y el pack.mcmeta
+    // efectivo puede salir de este EPK: sin la sección language completa,
+    // Options -> Language se queda sin idiomas aunque assets.epk la traiga
+    // (pasó de verdad: los idiomas «no aparecían»).
+    assert.deepEqual(
+      Object.keys(leido.metas[0].language || {}).sort(),
+      ['ca_es', 'de_de', 'en_us', 'es_es', 'fr_fr', 'it_it', 'ja_jp', 'ko_kr', 'pt_br', 'ru_ru', 'zh_cn'],
+      nombre + ': pack.mcmeta debe registrar los 11 idiomas');
     todas.push(...leido.rutas);
   }
   assert.equal(new Set(todas).size, todas.length, 'sin rutas duplicadas entre EPKs');

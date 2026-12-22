@@ -33,6 +33,9 @@ test('el pack Idiomas x10 trae 10 idiomas con el inglés real en en_us', () => {
   for (const lang of DIEZ) {
     const datos = JSON.parse(zip.readAsText(`assets/minecraft/lang/${lang}.json`));
     assert.ok(Object.keys(datos).length > 1000, lang);
+    // language.code interno = nombre del fichero, como en los archivos
+    // oficiales (los espejos traen fra_FR/deu_DE y el selector los descarta).
+    assert.equal(datos['language.code'], lang, lang + ': language.code interno');
   }
   // es_es es nuestra traduccion completa, identica a lang-es/minecraft.json.
   const es = JSON.parse(zip.readAsText('assets/minecraft/lang/es_es.json'));

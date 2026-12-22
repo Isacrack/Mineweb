@@ -228,6 +228,26 @@ def extraer_payload(html: str):
     return m, crudo, brotli.decompress(crudo)
 
 
+def codigo_idioma_correcto(codigo, contenido):
+    """El language.code interno debe coincidir con el nombre del fichero
+    (fr_fr.json → "fr_fr"), como en los archivos oficiales de Mojang.
+
+    Los espejos de idiomas traen códigos ISO 639-2 (fra_FR, deu_DE…) y el
+    selector puede descartar los ficheros que no cuadran. Si ya cuadra, se
+    devuelven los bytes tal cual (idempotente); si no, se reescribe solo
+    esa clave con el mismo formato con el que build-idiomas.py escribe el
+    zip, para que el EPK y el zip sigan coincidiendo byte a byte.
+    """
+    try:
+        datos = json.loads(contenido.decode("utf-8"))
+    except Exception:
+        return contenido
+    if not isinstance(datos, dict) or datos.get("language.code") == codigo:
+        return contenido
+    datos["language.code"] = codigo
+    return json.dumps(datos, ensure_ascii=False, indent=4).encode("utf-8")
+
+
 def volumen_musica_alto(datos):
     """Sube a 1.0 el volumen (<1) declarado de la musica en sounds.json.
 
@@ -263,8 +283,12 @@ def main():
         sys.exit(f"EPK con compresion '{epk['comp']}': este script solo "
                  f"soporta EPK sin compresion interna (comp='0').")
     # 1) Registrar los idiomas horneados en el indice de pack.mcmeta: la
-    #    lista de Options -> Language sale de esa seccion "language", no del
-    #    escaneo de ficheros; sin la entrada, el idioma no aparece en el juego.
+    #    lista de Options -> Language sale de esa seccion "language"; sin
+    #    la entrada, el idioma no aparece en el juego. OJO: build-musica.py
+    #    copia esta misma seccion tal cual en el pack.mcmeta de cada EPK de
+    #    musica (el juego fusiona los EPK en un solo pack vanilla y el
+    #    pack.mcmeta efectivo puede salir de cualquiera de ellos: si el de
+    #    musica no trae la seccion, el selector se queda sin idiomas).
     data_trabajo = data
     epk_trabajo = epk
     meta_txt = dict(epk["ficheros"]).get("pack.mcmeta")
@@ -306,7 +330,8 @@ def main():
                       for origen, destino in ENTRADAS]
     for codigo, contenido in idiomas_extra.items():
         entradas_todas.append(
-            (contenido, f"assets/minecraft/lang/{codigo}.json"))
+            (codigo_idioma_correcto(codigo, contenido),
+             f"assets/minecraft/lang/{codigo}.json"))
     if "assets/minecraft/sounds.json" in presentes:
         entradas_todas.append(
             (volumen_musica_alto(presentes["assets/minecraft/sounds.json"]),
