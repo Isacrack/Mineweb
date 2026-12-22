@@ -2409,6 +2409,7 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
   var cajaPasadorLista = null;
   var casillasPasador = [];
   var fuentesPasador = [];
+  var inputZipPasador = null;
   var pantallaInformada = false;
   var pantallaLogN = 0;
   function describirPantalla(args) {
@@ -3689,6 +3690,15 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     return segNuevo;
   }
 
+  function fusionarLineasEnDestino(dbDest, infoDest, rutaListaDest, nuevas) {
+    return leerFila(dbDest, infoDest, rutaListaDest).then(function (fila) { return datosDeFila(fila); }).then(function (abDest) {
+      var lineasDest = abDest ? lineasDeLista(aTexto(abDest)) : [];
+      nuevas.forEach(function (l) { if (l && lineasDest.indexOf(l) < 0) lineasDest.push(l); });
+      if (!lineasDest.length) return null;
+      return escribirFila(dbDest, infoDest, rutaListaDest, new TextEncoder().encode(lineasDest.join('\n') + '\n'));
+    });
+  }
+
   function fusionarListaPasador(dbDest, infoDest, rutaListaDest, mapa) {
     if (!mapa.length) return Promise.resolve();
     var nuevas = [];
@@ -3719,14 +3729,7 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
         });
       });
     });
-    return cadena.then(function () {
-      return leerFila(dbDest, infoDest, rutaListaDest).then(function (fila) { return datosDeFila(fila); }).then(function (abDest) {
-        var lineasDest = abDest ? lineasDeLista(aTexto(abDest)) : [];
-        nuevas.forEach(function (l) { if (l && lineasDest.indexOf(l) < 0) lineasDest.push(l); });
-        if (!lineasDest.length) return null;
-        return escribirFila(dbDest, infoDest, rutaListaDest, new TextEncoder().encode(lineasDest.join('\n') + '\n'));
-      });
-    });
+    return cadena.then(function () { return fusionarLineasEnDestino(dbDest, infoDest, rutaListaDest, nuevas); });
   }
 
   function copiarMundosA26(seleccion) {
@@ -3793,7 +3796,7 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
         var chk = crear('input');
         chk.type = 'checkbox';
         chk.checked = true;
-        casillasPasador.push({ chk: chk, fuente: fuente, carpeta: carpeta });
+        casillasPasador.push({ chk: chk, tipo: 'db', fuente: fuente, carpeta: carpeta });
         fila.appendChild(chk);
         fila.appendChild(estilo(crear('span', '«' + ultimoSegmento(carpeta) + '»'), 'flex:1;color:#fff;'));
         fila.appendChild(estilo(crear('span', carpeta), 'color:rgba(255,255,255,.55);font-size:11px;'));
@@ -3818,17 +3821,185 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     });
   }
 
+  function copiarMundosMixto(selDb, selZip) {
+    var prom = Promise.resolve({ copiados: 0, renombrados: 0 });
+    if (selDb.length) {
+      prom = prom.then(function (acc) {
+        return copiarMundosA26(selDb).then(function (r) { return { copiados: acc.copiados + r.copiados, renombrados: acc.renombrados + r.renombrados }; });
+      });
+    }
+    if (selZip.length) {
+      prom = prom.then(function (acc) {
+        return copiarMundosZipA26(selZip).then(function (r) { return { copiados: acc.copiados + r.copiados, renombrados: acc.renombrados + r.renombrados }; });
+      });
+    }
+    return prom;
+  }
+
   function pasarSeleccionados() {
-    var sel = [];
-    casillasPasador.forEach(function (c) { if (c.chk.checked) sel.push({ fuente: c.fuente, carpeta: c.carpeta }); });
-    if (!sel.length) { pasadorEstado('Pulsa primero «Buscar mundos» y marca al menos un mundo.'); return; }
-    pasadorEstado('Pasando ' + sel.length + ' mundo(s) a la 26.2…');
-    copiarMundosA26(sel).then(function (r) {
+    var selDb = [];
+    var selZip = [];
+    casillasPasador.forEach(function (c) {
+      if (!c.chk.checked) return;
+      if (c.tipo === 'zip' || c.mundoZip) selZip.push({ mundoZip: c.mundoZip });
+      else selDb.push({ fuente: c.fuente, carpeta: c.carpeta });
+    });
+    var totalSel = selDb.length + selZip.length;
+    if (!totalSel) { pasadorEstado('Selecciona un ZIP del mundo o pulsa «Buscar mundos» y marca al menos uno.'); return; }
+    pasadorEstado('Pasando ' + totalSel + ' mundo(s) a la 26.2…');
+    copiarMundosMixto(selDb, selZip).then(function (r) {
       pasadorEstado('✓ Pasados ' + r.copiados + ' mundo(s) a la 26.2' + (r.renombrados ? ' (' + r.renombrados + ' renombrado(s) porque la carpeta ya existia)' : '') + '. Vuelve a «Un jugador» y te saldran en la lista. Ojo: la copia es tal cual; si el mundo viene de la 1.8.8, puede que la 26.2 no lo abra por el formato.');
     }).catch(function (e) {
       var msg = e && e.message ? e.message : String(e);
       pasadorEstado('No se pudo pasar: ' + msg);
       registrarErrorPack('pasador copiar: ' + msg);
+    });
+  }
+
+  // Via ZIP del pasador: el usuario selecciona un ZIP con el mundo
+  // exportado (carpeta con level.dat, o level.dat en la raiz del ZIP) y
+  // se copia tal cual a la base de la 26.2, sin que el mundo tenga que
+  // estar ya guardado en este navegador por la version vieja.
+  function analizarMundosZip(nombreArchivo, archivos) {
+    var rutas = [];
+    archivos.forEach(function (datos, nombre) { rutas.push(nombre); });
+    var lineasLista = archivos.has('worlds_list.txt') ? lineasDeLista(aTexto(archivos.get('worlds_list.txt'))) : [];
+    var carpetas = carpetasDeMundos(rutas);
+    var mundos = [];
+    function recoger(carpeta) {
+      var lista = [];
+      rutas.forEach(function (ruta) {
+        if (carpeta) { if (ruta.indexOf(carpeta) !== 0) return; }
+        else {
+          for (var k = 0; k < carpetas.length; k++) { if (ruta.indexOf(carpetas[k]) === 0) return; }
+        }
+        var rel = carpeta ? ruta.slice(carpeta.length) : ruta;
+        if (!rel || rel.charAt(rel.length - 1) === '/') return;
+        if (rel.indexOf('__MACOSX/') === 0) return;
+        var base = rel.slice(rel.lastIndexOf('/') + 1);
+        if (base === '.DS_Store') return;
+        if (rel === 'worlds_list.txt') return;
+        lista.push({ rel: rel, datos: archivos.get(ruta) });
+      });
+      var tieneLevel = lista.some(function (f) { return f.rel === 'level.dat'; });
+      if (tieneLevel) {
+        mundos.push({
+          origen: 'zip',
+          archivo: nombreArchivo || '',
+          carpeta: carpeta || ((carpetaSegura(nombreArchivo) || 'mundo') + '/'),
+          archivos: lista,
+          lineasLista: lineasLista
+        });
+      }
+    }
+    if (rutas.indexOf('level.dat') >= 0) recoger('');
+    carpetas.forEach(function (c) { recoger(c); });
+    return mundos;
+  }
+
+  function pintarMundosZip(mundos) {
+    if (!cajaPasadorLista) return;
+    fuentesPasador.forEach(function (f) { try { f.db.close(); } catch (e) {} });
+    fuentesPasador = [];
+    casillasPasador = [];
+    limpiarNodos(cajaPasadorLista);
+    cajaPasadorLista.appendChild(estilo(crear('div', 'Mundos en el ZIP seleccionado'), 'margin:10px 0 2px;font-weight:700;color:#fff;font-size:13px;'));
+    mundos.forEach(function (mundo) {
+      var fila = estilo(crear('label'), 'display:flex;align-items:center;gap:8px;padding:7px 10px;margin:4px 0;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:rgba(255,255,255,.05);cursor:pointer;');
+      var chk = crear('input');
+      chk.type = 'checkbox';
+      chk.checked = true;
+      casillasPasador.push({ chk: chk, tipo: 'zip', mundoZip: mundo });
+      fila.appendChild(chk);
+      fila.appendChild(estilo(crear('span', '«' + ultimoSegmento(mundo.carpeta) + '»'), 'flex:1;color:#fff;'));
+      fila.appendChild(estilo(crear('span', mundo.archivo + ' · ' + mundo.archivos.length + ' archivos'), 'color:rgba(255,255,255,.55);font-size:11px;'));
+      cajaPasadorLista.appendChild(fila);
+    });
+  }
+
+  function copiarMundosZipA26(seleccion) {
+    var destino = PREFIJO_DB + 'worlds';
+    var dbDest = null;
+    var infoDest = null;
+    var ocupadas = [];
+    var rutaListaDest = 'worlds_list.txt';
+    var nuevasLineas = [];
+    var renombrados = 0;
+    function cerrar(b) { try { if (b) b.close(); } catch (e) {} }
+    return abrirDB(destino, true).then(function (db) {
+      dbDest = db;
+      infoDest = infoTienda(db);
+      return leerRutas(db, infoDest);
+    }).then(function (claves) {
+      detectarFormato(infoDest, claves);
+      var rutasDest = claves.map(function (c) { return rutaDeClave(infoDest, c); });
+      ocupadas = carpetasDeMundos(rutasDest);
+      var conLista = rutasDest.filter(function (p) { return p === 'worlds_list.txt' || p.slice(-16) === '/worlds_list.txt'; });
+      if (conLista.length) rutaListaDest = conLista[0];
+      var cadena = Promise.resolve();
+      seleccion.forEach(function (s) {
+        var m = s.mundoZip;
+        cadena = cadena.then(function () {
+          var carpetaNueva = nombreCarpetaLibre(m.carpeta, ocupadas);
+          if (carpetaNueva !== m.carpeta) renombrados++;
+          ocupadas.push(carpetaNueva);
+          var seg = ultimoSegmento(m.carpeta);
+          pasadorEstado('Copiando «' + seg + '» del ZIP…');
+          var cadenaArch = Promise.resolve();
+          m.archivos.forEach(function (f, i) {
+            cadenaArch = cadenaArch.then(function () {
+              return escribirFila(dbDest, infoDest, carpetaNueva + f.rel, f.datos).then(function () {
+                pasadorEstado('Copiando «' + seg + '»: ' + (i + 1) + '/' + m.archivos.length + ' archivos…');
+                return null;
+              });
+            });
+          });
+          return cadenaArch.then(function () {
+            nuevasLineas.push(lineaParaCarpeta(m.lineasLista || [], m.carpeta, carpetaNueva));
+            return null;
+          });
+        });
+      });
+      return cadena;
+    }).then(function () {
+      return fusionarLineasEnDestino(dbDest, infoDest, rutaListaDest, nuevasLineas);
+    }).then(function () {
+      cerrar(dbDest);
+      return { copiados: seleccion.length, renombrados: renombrados };
+    });
+  }
+
+  function manejarArchivoZipPasador(archivo) {
+    if (!archivo) return;
+    var nombreArc = archivo.name || 'ZIP';
+    pasadorEstado('Leyendo «' + nombreArc + '»…');
+    var promDatos;
+    if (typeof archivo.arrayBuffer === 'function') {
+      promDatos = archivo.arrayBuffer();
+    } else if (typeof FileReader === 'function') {
+      promDatos = new Promise(function (resolve, reject) {
+        var lector = new FileReader();
+        lector.onload = function () { resolve(lector.result); };
+        lector.onerror = function () { reject(lector.error || new Error('No pude leer el archivo.')); };
+        lector.readAsArrayBuffer(archivo);
+      });
+    } else {
+      promDatos = Promise.reject(new Error('Este navegador no puede leer archivos ZIP.'));
+    }
+    promDatos.then(function (buf) {
+      return leerZip(buf instanceof Uint8Array ? buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) : buf);
+    }).then(function (archivos) {
+      var mundos = analizarMundosZip(nombreArc, archivos);
+      if (!mundos.length) {
+        pasadorEstado('Ese ZIP no parece un mundo: no encuentro level.dat dentro. Elige el ZIP del mundo (el que trae level.dat y la carpeta region)...');
+        return;
+      }
+      pintarMundosZip(mundos);
+      pasadorEstado('Encontrado(s) en «' + nombreArc + '»: ' + mundos.length + ' mundo(s). Marca los que quieras pasar y pulsa «Pasar los seleccionados».');
+    }).catch(function (e) {
+      var msg = e && e.message ? e.message : String(e);
+      pasadorEstado('No pude leer ese ZIP: ' + msg);
+      registrarErrorPack('pasador zip: ' + msg);
     });
   }
 
@@ -4100,7 +4271,22 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     cerrarPasador.addEventListener('click', function () { alternarPasador(false); });
     cabPasador.appendChild(cerrarPasador);
     panelPasador.appendChild(cabPasador);
-    panelPasador.appendChild(estilo(crear('p', 'Busca los mundos que otras versiones guardaron en este navegador (por ejemplo los de la 1.8.8) y cópialos a la 26.2 para que salgan en «Un jugador». Ojo: la copia es tal cual, sin convertir; el formato de la 1.8.8 es distinto al de la 26.2, asi que un mundo antiguo puede no abrirse en la 26.2.'), 'color:rgba(255,255,255,.7);font-size:13px;line-height:1.5;margin:0 0 12px;'));
+    panelPasador.appendChild(estilo(crear('p', 'Selecciona un ZIP con un mundo exportado (el archivo que trae level.dat) y se copiará a la 26.2 sin tener que estar ya guardado en el navegador, o busca los mundos que otras versiones guardaron en este navegador (por ejemplo los de la 1.8.8) y cópialos a la 26.2 para que salgan en «Un jugador». Ojo: la copia es tal cual, sin convertir; el formato de la 1.8.8 es distinto al de la 26.2, asi que un mundo antiguo puede no abrirse en la 26.2.'), 'color:rgba(255,255,255,.7);font-size:13px;line-height:1.5;margin:0 0 12px;'));
+    var filaZipPasador = estilo(crear('div'), 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;');
+    var etiquetaZip = estilo(crear('label', '📁 Seleccionar ZIP del mundo…'), 'padding:9px 13px;border-radius:10px;border:1px solid rgba(255,255,255,.3);font:700 13px system-ui,sans-serif;cursor:pointer;color:#fff;background:#175c3a;');
+    inputZipPasador = crear('input');
+    inputZipPasador.type = 'file';
+    inputZipPasador.id = 'iesCraftPasadorZip';
+    inputZipPasador.setAttribute('accept', '.zip,application/zip');
+    inputZipPasador.style.display = 'none';
+    etiquetaZip.appendChild(inputZipPasador);
+    filaZipPasador.appendChild(etiquetaZip);
+    filaZipPasador.appendChild(estilo(crear('span', 'o busca mundos ya guardados en este navegador:'), 'color:rgba(255,255,255,.65);font-size:12px;'));
+    panelPasador.appendChild(filaZipPasador);
+    inputZipPasador.addEventListener('change', function () {
+      var f = inputZipPasador.files && inputZipPasador.files[0];
+      if (f) manejarArchivoZipPasador(f);
+    });
     var filaPasador = estilo(crear('div'), 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;');
     var btnEscanearPasador = botonAccion('Buscar mundos en otras versiones', true);
     btnEscanearPasador.addEventListener('click', function () { escanearYPintarPasador(); });
