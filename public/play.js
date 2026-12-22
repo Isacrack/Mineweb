@@ -62,7 +62,8 @@ function renderZeusBridgeInfo() {
   const box = byId('zeus-server-box');
   if (!box) return;
   byId('zeus-bridge-address').textContent = zeusBridgeAddress();
-  box.hidden = activeVariant().id !== 'v262';
+  const varianteZeus = activeVariant().id;
+  box.hidden = varianteZeus !== 'v262' && varianteZeus !== 'v264';
 }
 
 // Modo sin copyright: la 26.2 no descarga la musica oficial de Mojang/C418

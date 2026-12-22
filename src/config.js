@@ -274,7 +274,7 @@ export function serializeForInlineScript(value) {
     .replaceAll('\u2029', '\\u2029');
 }
 
-// Pagina del cliente 26.2 (zeus) con los ajustes del portal inyectados al
+// Pagina de los clientes zeus (26.2 y 26.4) con los ajustes del portal inyectados al
 // servirla (el archivo en disco no se toca):
 // - lang "es_es" (formato moderno de Minecraft): la zeus es un cliente nuevo
 //   (Java/WASM) y su arranque no lee allowBootMenu ni trae el menu de

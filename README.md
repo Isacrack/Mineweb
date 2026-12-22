@@ -124,6 +124,8 @@ npm run client:update:v262
 
 Descarga el ZIP oficial con Node (sin Python) y verifica su SHA-256 fijado en el instalador (`fc4acefb…`, el del nombre oficial; si tu red bloquea el CDN, descarga el ZIP a mano y usa `npm run client:update:v262 -- --zip <ruta-del-zip>`). El ZIP trae algún HTML auxiliar además del cliente: el instalador elige el cliente y te dice cuál. Lo deja en `public/client/v262/index.html` y, tras reiniciar, la pestaña 26.2 se activa. Recuerda: la 26.2 tiene menú propio y **no** entra en los Paper 1.8.8 (Lobby/Supervivencia/Creativa van con la 1.8.8).
 
+Para la pestaña **26.4 (zeus)**: `npm run client:update:v264` descarga el HTML directo (todavía sin ZIP oficial en la web de descargas) de un repo público fijado por commit y verifica su SHA-256 antes de instalarlo (`36d1b23d…`). El archivo versionado en git va horneado como el de la 26.2 (español completo en el EPK con `scripts/patch-zeus-epk.py v264` y la inyección de `buildZeusHtml`), con packs, pasador de mundos, música externa, F4 y modo sin copyright; en GitHub Pages abre con todo eso ya metido. Como la 26.2, tiene menú propio y **no** entra en los Paper 1.8.8.
+
 Después reinicia Node. Consulta [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) antes de distribuir el paquete fuera del entorno autorizado del centro.
 
 ## Versiones del cliente
@@ -131,7 +133,7 @@ Después reinicia Node. Consulta [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.
 El selector de versiones del portal trae todas las versiones posibles, ademas de las redes del centro:
 
 - **1.8.8 · IES Craft** y **quenq-server**: el EaglercraftX 1.8.8 de siempre, ya conectado a tus servidores al elegir red (quenq-server es esa misma version bajo ese nombre; viene en el paquete, sin descargar nada, y la APK lo muestra igual porque abre este portal).
-- **26.2 (zeus)**: con espanol por defecto, menu de arranque y F4 de perspectiva inyectados al servirlo (ver `buildZeusHtml` en `src/config.js`).
+- **26.2 y 26.4 (zeus)**: con espanol por defecto (horneado en el EPK con `scripts/patch-zeus-epk.py v262|v264`), menu de arranque y F4 de perspectiva inyectados al servirlo (ver `buildZeusHtml` en `src/config.js`): packs, pasador de mundos, musica externa y modo sin copyright incluidos en ambas.
 - **1.5.2**, **1.12.2** y **1.12.2 WASM-GC** (PeytonPlayz585), **1.8.8 WASM-GC**: builds oficiales de eaglercraft.com/downloads, un HTML por ZIP con SHA-256 fijado.
 
 En el paquete de la Release vienen **preinstaladas todas las versiones** (las oficiales siempre, con su SHA-256 verificado al compilar): sus pestanas salen activas sin descargar nada en el PC. Si partes del codigo en git, quieres actualizarlas, la opcion **15** de `SERVIDORES-WINDOWS.bat` las descarga todas en Windows; en cualquier sistema, `npm run client:update:v152` (y `v188w`, `v1122`, `v1122w`). El cliente no oficial Gaius llego a estar preparado, pero su repositorio fue deshabilitado por una notificacion DMCA (respondia 451) y se retiro. Cada una deja su HTML en `public/client/<version>/index.html` (fuera de git) y la pestana se activa tras reiniciar el portal. Todas salvo 1.8.8/quenq-server tienen menu propio: no entran en las redes Paper del centro (usan sus relays/servidores; la 26.2 zeus si entra en tu Paper 26.2 con el puente, como hasta ahora). Tras actualizar el paquete, cierra el portal anterior (Ctrl+C en su ventana) y abrelo de nuevo: los cambios se aplican al servir las paginas, no en una ventana ya abierta.

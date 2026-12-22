@@ -39,7 +39,10 @@ export const VARIANTS = {
   },
   // 26.4 (zeus): todavia sin ZIP oficial en eaglercraft.com/downloads; el
   // HTML directo se baja de un repo publico fijado por commit (el SHA-256
-  // de abajo es el del HTML tal cual, verificado al fijarlo).
+  // de abajo es el del HTML tal cual, verificado al fijarlo). El archivo
+  // versionado en git va ademas horneado (patch-zeus-epk.py v264 +
+  // buildZeusHtml), como el de la 26.2; este instalador deja el HTML
+  // crudo verificado y el portal lo rehornea al servirlo.
   v264: {
     label: 'Eaglercraft 26.4 (zeus)',
     url: 'https://raw.githubusercontent.com/boingusling/eaglercraft-26.4/584a03dd82175947708899a0a6005ad528e616a6/Eaglercraft%2026.4.html',
