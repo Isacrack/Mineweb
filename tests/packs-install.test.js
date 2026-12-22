@@ -566,6 +566,97 @@ test('al pasar un mundo a la 26.2 tambien se descarga su ZIP al dispositivo', as
   }
 });
 
+test('un mundo 1.8 del ZIP se convierte a formato moderno al pasar a la 26.2', async () => {
+  cargarPanel();
+  const PREFIJO = '_net_lax1dude_eaglercraft_v1_8_internal_PlatformFilesystem_1_8_8_';
+  const destino = PREFIJO + 'worlds';
+  globalThis.eaglercraftXOpts.screenChanged('SelectWorldScreen', 854, 480, 854, 480, 1);
+  buscarPorId(fakeDocGuardado.body, 'iesCraftPasadorBtn').listeners.click[0]({ preventDefault() {} });
+  const panelPasador = buscarPorId(fakeDocGuardado.body, 'iesCraftPasadorPanel');
+  const inputZip = buscarPorId(panelPasador, 'iesCraftPasadorZip');
+
+  // NBT minimo para fabricar un mundo 1.8 sintetico (sin DataVersion).
+  function tagNombre(n, t) { const nb = Buffer.from(n, 'utf8'); const b = Buffer.alloc(1 + 2 + nb.length); b[0] = t; b.writeUInt16BE(nb.length, 1); nb.copy(b, 3); return b; }
+  function nLong(v) { const b = Buffer.alloc(8); b.writeBigInt64BE(BigInt(v), 0); return b; }
+  function nInt(v) { const b = Buffer.alloc(4); b.writeInt32BE(v, 0); return b; }
+  function nStr(s) { const sb = Buffer.from(s, 'utf8'); const b = Buffer.alloc(2 + sb.length); b.writeUInt16BE(sb.length, 0); sb.copy(b, 2); return b; }
+  function nByteArr(arr) { const b = Buffer.alloc(4 + arr.length); b.writeInt32BE(arr.length, 0); Buffer.from(arr).copy(b, 4); return b; }
+  function payloadLista(elem) { const b = Buffer.alloc(5); b[0] = 10; b.writeInt32BE(elem.length, 1); return Buffer.concat([b, ...elem]); }
+  function payloadComp(nombre, partes) { return Buffer.concat([...partes, Buffer.from([0])]); }
+  function nComp(nombre, partes) { return Buffer.concat([tagNombre(nombre, 10), ...partes, Buffer.from([0])]); }
+
+  const { gzipSync } = zlib;
+  const jugador = nComp('Player', []);
+  const data = nComp('Data', [
+    Buffer.concat([tagNombre('LevelName', 8), nStr('MundoViejo')]),
+    Buffer.concat([tagNombre('RandomSeed', 4), nLong(42)]),
+    Buffer.concat([tagNombre('SpawnX', 3), nInt(8)]),
+    Buffer.concat([tagNombre('SpawnY', 3), nInt(64)]),
+    Buffer.concat([tagNombre('SpawnZ', 3), nInt(8)]),
+    jugador,
+  ]);
+  const levelDat18 = gzipSync(Buffer.concat([tagNombre('', 10), data, Buffer.from([0])]));
+
+  // Chunk 1.8: seccion Y=0 con piedra (id 1) en toda la base y hierba (id 2) encima.
+  const blocks = new Array(4096).fill(1);
+  for (let i = 0; i < 16; i++) blocks[256 + i] = 2; // y=1, primera fila: grass
+  const seccion = payloadComp('', [
+    Buffer.concat([tagNombre('Y', 1), Buffer.from([0])]),
+    Buffer.concat([tagNombre('Blocks', 7), nByteArr(blocks)]),
+    Buffer.concat([tagNombre('Data', 7), nByteArr(new Array(2048).fill(0))]),
+  ]);
+  const level = nComp('Level', [
+    Buffer.concat([tagNombre('xPos', 3), nInt(0)]),
+    Buffer.concat([tagNombre('zPos', 3), nInt(0)]),
+    Buffer.concat([tagNombre('TerrainPopulated', 1), Buffer.from([1])]),
+    Buffer.concat([tagNombre('Sections', 9), payloadLista([seccion])]),
+  ]);
+  const chunkNbt = gzipSync(Buffer.concat([tagNombre('', 10), level, Buffer.from([0])]));
+  const mca = Buffer.alloc(8192 + 5 + chunkNbt.length + 4096);
+  mca.writeInt32BE((2 << 8) | 1, 0); // offset del sector 2 (cabecera 2 sectores), 1 sector
+  mca.writeInt32BE(chunkNbt.length + 1, 8192);
+  mca[8196] = 1; // gzip
+  chunkNbt.copy(mca, 8197);
+
+  const zip = zipDesde([
+    { nombre: 'MundoViejo/level.dat', datos: levelDat18, metodo: 0 },
+    { nombre: 'MundoViejo/region/r.0.0.mca', datos: mca, metodo: 0 },
+  ]);
+  inputZip.files = [{ name: 'MundoViejo.zip', arrayBuffer: async () => bufferDe(zip) }];
+  inputZip.listeners.change[0]();
+  await vaciarCola(10);
+  buscarBotonesPorTexto(panelPasador, 'Pasar los seleccionados a la 26.2')[0].listeners.click[0]({ preventDefault() {} });
+  await vaciarCola(20);
+  // La conversion usa streams reales: espera hasta que el .mca este en destino.
+  for (let intento = 0; intento < 40; intento++) {
+    await new Promise((r) => setTimeout(r, 100));
+    await vaciarCola(6);
+    if (fakeIDB.filas(destino).has('MundoViejo/region/r.0.0.mca')) break;
+  }
+
+  const filas = fakeIDB.filas(destino);
+  const ld = filas.get('MundoViejo/level.dat');
+  assert.ok(ld, 'el mundo 1.8 quedo copiado en la 26.2: ' + [...filas.keys()].join(','));
+  const { gunzipSync } = zlib;
+  const ldTexto = gunzipSync(Buffer.from(ld.data)).toString('latin1');
+  assert.ok(ldTexto.includes('DataVersion'), 'el level.dat convertido lleva DataVersion (ya no es 1.8)');
+  assert.ok(ldTexto.includes('WorldGenSettings'), 'el level.dat convertido trae la configuracion moderna');
+  const mcaOut = Buffer.from(filas.get('MundoViejo/region/r.0.0.mca').data);
+  // Descomprime el primer chunk de la region para inspeccionar su NBT.
+  const sector0 = mcaOut.readUInt32BE(0) >> 8;
+  const iniChunk = sector0 * 4096;
+  const lenChunk = mcaOut.readInt32BE(iniChunk);
+  const tipoChunk = mcaOut[iniChunk + 4];
+  const crudoChunk = mcaOut.subarray(iniChunk + 5, iniChunk + 4 + lenChunk);
+  let chunkTexto;
+  if (tipoChunk === 1) chunkTexto = zlib.gunzipSync(crudoChunk).toString('latin1');
+  else if (tipoChunk === 2) chunkTexto = zlib.inflateSync(crudoChunk).toString('latin1');
+  else chunkTexto = crudoChunk.toString('latin1');
+  assert.ok(chunkTexto.includes('block_states'), 'el chunk convertido usa block_states modernos');
+  assert.ok(chunkTexto.includes('minecraft:grass_block'), 'el bloque de hierba 1.8 se tradujo a grass_block');
+  assert.ok(chunkTexto.includes('minecraft:stone'), 'la piedra 1.8 se tradujo a stone moderno');
+});
+
 test('descubre la base real del juego (prefijo PlatformFilesystem) por el pack previo', async () => {
   cargarPanel();
   const prefijo = '_net_lax1dude_eaglercraft_v1_8_internal_PlatformFilesystem_1_8_8_';

@@ -254,6 +254,14 @@ test('la página zeus entra con tu nombre elegido (defaultUsername), no con Gues
   assert.ok(versionado.includes('application/zip'), 'la descarga es un archivo zip');
   assert.ok(versionado.includes('Su ZIP se ha descargado'), 'confirmacion de la descarga en el panel');
   assert.ok(html.includes('descargarZipsAutomaticos'), 'buildZeusHtml inyecta la descarga del ZIP');
+  // Conversion 1.8 -> moderna: la 26.2 rechaza level.dat sin DataVersion, asi
+  // que el pasador convierte level.dat y region/*.mca al pasar mundos viejos.
+  assert.ok(versionado.includes('transformarArchivosMundo'), 'el pasador convierte los mundos antiguos antes de copiarlos');
+  assert.ok(versionado.includes('convertirRegionMca'), 'conversion de los chunks 1.8 a block_states modernos');
+  assert.ok(versionado.includes('convertirLevelDat'), 'conversion del level.dat 1.8 a formato moderno');
+  assert.ok(versionado.includes('block_states'), 'los chunks convertidos usan paleta block_states');
+  assert.ok(versionado.includes('mundos antiguos'), 'el panel avisa de la conversion automatica');
+  assert.ok(html.includes('transformarArchivosMundo'), 'buildZeusHtml inyecta el conversor de mundos');
   // Bootstrap del server-worker: tamaños de assets.epk corregidos a los del
   // payload reempaquetado (si no: "inline server asset size mismatch").
   const mTag = versionado.match(/id="eag-inline-assets-br" data-size="(\d+)" data-raw-size="(\d+)"/);
