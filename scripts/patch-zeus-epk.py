@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Añade el idioma español (es_es) al EPK de assets del cliente zeus 26.2.
+"""Añade el idioma español (es_es) al EPK de assets de los clientes zeus (26.2 y 26.4).
 
 El cliente oficial solo trae en_us y zh_cn (assets/*/lang/), por lo que el
 español ni siquiera aparece en la lista de idiomas del juego. Este script
@@ -48,6 +48,10 @@ que el parser tolerante del EPK acepta pero el gestor de recursos vanilla
 (zeus_mods) rechaza con "Skipped language file". Reparado escapando lo crudo
 sin cambiar textos ni claves (4810). Las claves ausentes caen a en_us.
 eagler.json e iris.json son traducciones completas de sus en_us.
+
+Uso: python3 scripts/patch-zeus-epk.py [v262|v264] (por defecto, v262).
+En la 26.4 no se restaura en_us desde git: el cliente descargado ya trae
+el inglés real de su versión y se conserva tal cual.
 """
 import base64
 import os
@@ -68,6 +72,7 @@ except ImportError:
 
 RAIZ = Path(__file__).resolve().parent.parent
 HTML = RAIZ / "public" / "client" / "v262" / "index.html"
+VARIANTES = ("v262", "v264")
 LANG_ES = RAIZ / "lang-es"
 # Los otros 8 idiomas del pack se hornean también en el EPK, tomados del zip
 # del mod de idiomas (ver la cabecera del archivo).
@@ -98,9 +103,20 @@ ENTRADAS = [
 _originales_cache = None
 
 
-def cargar_originales():
-    """en_us originales (bytes) de los tres espacios, del cliente sin
-    parchear (git dadfff7^). Se cachean en /tmp/en-original.json."""
+def cargar_originales(ruta_html=None, variante="v262"):
+    """en_us originales (bytes) de los tres espacios. En la 26.2 salen del
+    cliente sin parchear (git dadfff7^) porque el horneado antiguo los
+    habia sustituido por espanol; se cachean en /tmp/en-original.json.
+    En la 26.4 el HTML descargado ya trae el ingles real de esa version:
+    se usan tal cual los del propio archivo (nunca se sobrescriben)."""
+    if variante != "v262":
+        txt = ruta_html.read_text(encoding="utf-8")
+        _b, _c, data = extraer_payload(txt)
+        fich = dict(parsear_epk(data)["ficheros"])
+        return {
+            ns: fich[f"assets/{ns}/lang/en_us.json"]
+            for ns in ("minecraft", "eagler", "iris")
+        }
     global _originales_cache
     if _originales_cache is not None:
         return _originales_cache
@@ -276,7 +292,11 @@ def volumen_musica_alto(datos):
 
 
 def main():
-    html = HTML.read_text(encoding="utf-8")
+    variante = sys.argv[1] if len(sys.argv) > 1 else "v262"
+    if variante not in VARIANTES:
+        sys.exit(f"Variante no valida: {variante} (usa {', '.join(VARIANTES)}).")
+    ruta_html = RAIZ / "public" / "client" / variante / "index.html"
+    html = ruta_html.read_text(encoding="utf-8")
     bloque, crudo, data = extraer_payload(html)
     epk = parsear_epk(data)
     if epk["comp"] != "0":
@@ -336,7 +356,7 @@ def main():
         entradas_todas.append(
             (volumen_musica_alto(presentes["assets/minecraft/sounds.json"]),
              "assets/minecraft/sounds.json"))
-    originales_en = cargar_originales()
+    originales_en = cargar_originales(ruta_html, variante)
     for ns in ("minecraft", "eagler", "iris"):
         entradas_todas.append(
             (originales_en[ns], f"assets/{ns}/lang/en_us.json"))
@@ -396,13 +416,13 @@ def main():
     html2 = (html[:bloque.start()] + etiqueta + cuerpo + bloque.group(3)
              + html[bloque.end():])
 
-    tmp = HTML.with_suffix(".html.tmp")
+    tmp = ruta_html.with_suffix(".html.tmp")
     tmp.write_text(html2, encoding="utf-8")
-    tmp.replace(HTML)
-    print(f"escrito {HTML.relative_to(RAIZ)}")
+    tmp.replace(ruta_html)
+    print(f"escrito {ruta_html.relative_to(RAIZ)}")
 
     # Verificacion completa del resultado escrito.
-    html3 = HTML.read_text(encoding="utf-8")
+    html3 = ruta_html.read_text(encoding="utf-8")
     _b, crudo3, data3 = extraer_payload(html3)
     if crudo3 != comprimido or data3 != data2:
         sys.exit("VERIFICACION FALLO: el payload releido no coincide")

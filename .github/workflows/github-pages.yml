@@ -70,6 +70,10 @@ jobs:
           cp public/client/index.html _site/v188/index.html
           cp public/client/v262/index.html _site/v262/index.html
           cp public/client/v264/index.html _site/v264/index.html
+          cp public/client/v262/music.epk _site/v264/music.epk
+          cp public/client/v262/music2.epk _site/v264/music2.epk
+          cp public/client/v262/music3.epk _site/v264/music3.epk
+          cp public/client/v262/music4.epk _site/v264/music4.epk
           cp public/client/v262/music.epk _site/v262/music.epk
           cp public/client/v262/music2.epk _site/v262/music2.epk
           cp public/client/v262/music3.epk _site/v262/music3.epk

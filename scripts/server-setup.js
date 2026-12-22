@@ -98,10 +98,10 @@ function selectInstances(manifest, id) {
 function selectProfile(manifest, id) {
   const profile = manifest.profiles[id];
   if (!profile) {
-    if (id === 'v262' || id === '26.2') {
+    if (id === 'v262' || id === '26.2' || id === 'v264' || id === '26.4') {
       throw new SetupError(
-        'La 26.2 (zeus) no tiene server Paper con plugins: EaglerXServer admite '
-        + 'clientes 1.5.2/1.8/1.12.2 y la 26.2 usa otro protocolo. '
+        'Las zeus (26.2/26.4) no tienen server Paper con plugins: EaglerXServer admite '
+        + 'clientes 1.5.2/1.8/1.12.2 y la familia zeus usa otro protocolo. '
         + 'Para Supervivencia usa paper1122 o paper188 con el cliente 1.8.8.'
       );
     }

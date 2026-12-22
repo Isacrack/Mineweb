@@ -335,4 +335,15 @@ test('la 26.4 (zeus) se sirve con la misma inyeccion que la 26.2', () => {
   assert.ok(servidor.includes('music'), 'la musica de la 26.4 se sirve desde la carpeta v262');
   const playHtml = fs.readFileSync(path.join(ROOT, 'public', 'play.html'), 'utf8');
   assert.ok(playHtml.includes('data-variant="v264"'), 'boton 26.4 en la pantalla de juego');
+  // El archivo versionado va horneado como el de la 26.2 (es lo que sirve
+  // GitHub Pages tal cual): espanol, nombre elegido, packs, pasador con
+  // conversion, beacon de actividad, F4 y modo sin copyright.
+  for (const marcador of ['lang: "es_es"', 'defaultUsername: window.__iesCraftNombreZeus',
+    'allowBootMenu: true', '"music2.epk"', 'iesCraftPasadorBtn', 'iesCraftPacksPanel',
+    'iesCraftNombreZeus', '__iesCraftPacksBeacon262', 'RE_PASADOR', 'descargarConProgreso',
+    'iesCraftSinCopyright', 'iesCraftF4toF5v6']) {
+    assert.ok(crudo.includes(marcador), `versionado 26.4 sin ${marcador}`);
+  }
+  const playJs = fs.readFileSync(path.join(ROOT, 'public', 'play.js'), 'utf8');
+  assert.ok(playJs.includes("varianteZeus !== 'v264'"), 'la caja zeus (bridge, skins, packs, sin copyright) tambien se muestra en la 26.4');
 });
