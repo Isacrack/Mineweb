@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import compression from 'compression';
 import { attachGateway } from './src/gateway.js';
+import { createBedrockRelay } from './src/bedrock-relay.js';
 import { createActivityStore, createAdmin, esPaginaDeVisita, clientIp } from './src/admin.js';
 import { createStatusChecker } from './src/status.js';
 import { guardarSkinEnCarpeta, guardarEnlaceSkin } from './src/skin-upload.js';
@@ -486,6 +487,13 @@ app.get('/client/vbedrock/coi-serviceworker.js', (req, res, next) => {
   res.sendFile(archivo);
 });
 
+// Relay de red de la Bedrock (cronus): DNS, proxy HTTP, WS y tunel UDP de
+// las partidas servidos por el propio portal (la base por defecto de
+// cronus es su carpeta). Tambien en la raiz por si se abre con ?proxy=.
+const bedrockRelay = createBedrockRelay();
+app.use('/client/vbedrock/__cronus', bedrockRelay.middleware);
+app.use('/__cronus', bedrockRelay.middleware);
+
 // Resto de clientes por version: un HTML autocontenido por carpeta en
 // public/client/<id>/index.html (se instalan con client:update:<id>).
 // CSP abierta como la del zeus (ws/wss a cualquier destino: relays y
@@ -557,6 +565,7 @@ const httpServer = http.createServer(app);
 gateway = attachGateway(httpServer, config, {
   onEvent: (event) => admin.registrarEventoGateway(event)
 });
+httpServer.on('upgrade', (req, socket, head) => bedrockRelay.handleUpgrade(req, socket, head));
 
 const port = Number(process.env.PORT || 3000);
 const host = process.env.HOST || '0.0.0.0';

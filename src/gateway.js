@@ -74,6 +74,10 @@ export function attachGateway(httpServer, config, options = {}) {
       return;
     }
 
+    // El relay de la Bedrock (cronus) escucha upgrades __cronus/* en su
+    // propio listener del mismo servidor: aqui no se rechazan.
+    if (pathname.includes('__cronus/')) return;
+
     const match = pathname.match(/^\/gateway\/([a-z0-9-]+)\/?$/);
     if (!match) {
       rejectUpgrade(socket, 404, 'Gateway no encontrado.');

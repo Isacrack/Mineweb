@@ -251,6 +251,18 @@ export async function main(argv = process.argv.slice(2)) {
       console.log(`Descargalo a mano en ${destinoExtra} desde ${extra.url}`);
     }
   }
+  if (args.variant === 'vbedrock') {
+    // La música de la Bedrock (cronus-music.zip) se construye desde las
+    // EPK de la 26.2 ya instaladas; si faltan, solo se avisa.
+    try {
+      const { buildCronusMusic } = await import('./build-cronus-music.js');
+      const musica = buildCronusMusic();
+      console.log(`Música Bedrock lista: ${musica.destino} (${musica.ficheros} temas, ${musica.bytes.toLocaleString('es-ES')} bytes).`);
+    } catch (error) {
+      console.log(`AVISO: no se pudo construir cronus-music.zip (${error.message}).`);
+      console.log('Instala antes la 26.2 (npm run client:update:v262) y ejecuta: node scripts/build-cronus-music.js');
+    }
+  }
   console.log(`${variant.label} instalado en ${output} (${html.length.toLocaleString('es-ES')} bytes).`);
   console.log('Reinicia el portal (npm start) para que el cliente quede activo.');
 }

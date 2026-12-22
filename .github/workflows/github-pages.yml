@@ -27,6 +27,7 @@ on:
       - pages/packs.html
       - public/client/**
       - scripts/download-client.js
+      - scripts/build-cronus-music.js
       - scripts/prepare_client.py
 
 permissions:
@@ -63,6 +64,9 @@ jobs:
           test -f public/client/v1122/index.html
           test -f public/client/v1122w/index.html
 
+      - name: Construir la música de la Bedrock (cronus-music.zip)
+        run: node scripts/build-cronus-music.js
+
       - name: Montar el sitio de respaldo
         run: |
           rm -rf _site
@@ -78,6 +82,7 @@ jobs:
           cp public/client/v262/music4.epk _site/v264/music4.epk
           cp public/client/vbedrock/index.html _site/vbedrock/index.html
           cp public/client/vbedrock/coi-serviceworker.js _site/vbedrock/coi-serviceworker.js
+          cp public/client/vbedrock/cronus-music.zip _site/vbedrock/cronus-music.zip
           cp public/client/v262/music.epk _site/v262/music.epk
           cp public/client/v262/music2.epk _site/v262/music2.epk
           cp public/client/v262/music3.epk _site/v262/music3.epk
