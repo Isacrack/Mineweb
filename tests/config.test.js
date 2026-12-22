@@ -247,6 +247,13 @@ test('la página zeus entra con tu nombre elegido (defaultUsername), no con Gues
   assert.ok(versionado.includes('analizarMundosZip'), 'busqueda de level.dat dentro del ZIP');
   assert.ok(versionado.includes('copiarMundosZipA26'), 'copia del mundo del ZIP a la 26.2');
   assert.ok(html.includes('iesCraftPasadorZip'), 'buildZeusHtml inyecta el selector de ZIP');
+  // Al pasar el mundo a la 26.2 tambien se descarga su ZIP al dispositivo.
+  assert.ok(versionado.includes('descargarZipsAutomaticos'), 'descarga automatica del ZIP al pasar el mundo');
+  assert.ok(versionado.includes('blobDeCarpetaDb'), 'el ZIP se construye desde la carpeta ya copiada en la 26.2');
+  assert.ok(versionado.includes('iesCraftPasadorDescarga-'), 'botones manuales de descarga del ZIP de cada mundo pasado');
+  assert.ok(versionado.includes('application/zip'), 'la descarga es un archivo zip');
+  assert.ok(versionado.includes('Su ZIP se ha descargado'), 'confirmacion de la descarga en el panel');
+  assert.ok(html.includes('descargarZipsAutomaticos'), 'buildZeusHtml inyecta la descarga del ZIP');
   // Bootstrap del server-worker: tamaños de assets.epk corregidos a los del
   // payload reempaquetado (si no: "inline server asset size mismatch").
   const mTag = versionado.match(/id="eag-inline-assets-br" data-size="(\d+)" data-raw-size="(\d+)"/);
