@@ -37,10 +37,16 @@ test('el pack Idiomas x10 trae 10 idiomas con el inglés real en en_us', () => {
     // oficiales (los espejos traen fra_FR/deu_DE y el selector los descarta).
     assert.equal(datos['language.code'], lang, lang + ': language.code interno');
   }
-  // es_es es nuestra traduccion completa, identica a lang-es/minecraft.json.
+  // es_es es nuestra traduccion completa: todo lo del zip esta en
+  // lang-es/minecraft.json con el mismo texto, y lang-es puede traer
+  // ademas las claves nuevas de las versiones 26.3/26.4 (686, traducidas
+  // a mano: el zip del mod es de la 26.2 y no las conoce).
   const es = JSON.parse(zip.readAsText('assets/minecraft/lang/es_es.json'));
   const disco = JSON.parse(fs.readFileSync('lang-es/minecraft.json', 'utf8'));
-  assert.deepEqual(es, disco);
+  for (const [clave, valor] of Object.entries(es)) {
+    assert.equal(disco[clave], valor, 'es_es del zip distinto en lang-es: ' + clave);
+  }
+  assert.ok(Object.keys(disco).length > Object.keys(es).length, 'lang-es debe traer las claves nuevas');
   assert.equal(es['language.name'], 'Español');
   // en_us es el ingles real original: nada de espanol inyectado.
   const enUs = JSON.parse(zip.readAsText('assets/minecraft/lang/en_us.json'));

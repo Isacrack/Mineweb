@@ -13,6 +13,7 @@
     "check": "node scripts/check-config.js && node scripts/server-setup.js --check",
     "client:update": "node scripts/download-client.js",
     "client:update:v262": "node scripts/download-client.js --variant v262",
+    "client:update:v263": "node scripts/download-client.js --variant v263",
     "client:update:v264": "node scripts/download-client.js --variant v264",
     "client:update:vbedrock": "node scripts/download-client.js --variant vbedrock",
     "music:cronus": "node scripts/build-cronus-music.js",

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Descarga/instala un cliente oficial de eaglercraft.com/downloads con Node.
 //
-//   node scripts/download-client.js [--variant v188|v262|v264|vbedrock|v152|v188w|v1122|v1122w] [--zip RUTA] [--sha256 HASH]
+//   node scripts/download-client.js [--variant v188|v262|v263|v264|vbedrock|v152|v188w|v1122|v1122w] [--zip RUTA] [--sha256 HASH]
 //
 // v188: EaglercraftX 1.8.8 JS con los gateways del centro (hash fijado; se
 //       prepara con scripts/prepare_client.py, que busca python3/python/py).
@@ -35,6 +35,22 @@ export const VARIANTS = {
     pinnedSha256: 'fc4acefba9a8290ca8783ed9373f433709394e4e6c74e1f19d28346fc25a8ddf',
     envSha256: null,
     output: path.join(ROOT, 'public', 'client', 'v262', 'index.html'),
+    prepare: false
+  },
+  // 26.3 (zeus): todavia sin ZIP oficial en eaglercraft.com/downloads; el
+  // HTML directo se baja de un espejo publico fijado por commit (el mismo
+  // SHA-256 aparecio en un segundo espejo independiente, verificado al
+  // fijarlo). Viene empaquetado en plano (bloque eag-inline-assets con
+  // EPK 'G', sin el -br de la 26.2/26.4): scripts/patch-zeus-epk.py ya
+  // cubre ese empaquetado (variante v263) y buildZeusHtml anade la musica
+  // externa igual. El archivo versionado va horneado, como los de la
+  // 26.2/26.4; este instalador deja el HTML crudo verificado.
+  v263: {
+    label: 'Eaglercraft 26.3 (zeus)',
+    url: 'https://raw.githubusercontent.com/WestDakota13/Eaglercraft-26.3/18830e2f6fd3364fad220b30cf41db3a25602c9b/index.html',
+    pinnedSha256: '6d3b6c3419f1da310e51edd8bc071813d17119d1b1e20db44fb5561fabb27866',
+    directHtml: true,
+    output: path.join(ROOT, 'public', 'client', 'v263', 'index.html'),
     prepare: false
   },
   // 26.4 (zeus): todavia sin ZIP oficial en eaglercraft.com/downloads; el
@@ -197,7 +213,7 @@ function runPrepare(sourcePath, outputPath) {
 export async function main(argv = process.argv.slice(2)) {
   const args = parseArgs(argv);
   if (args.help) {
-    console.log('Uso: node scripts/download-client.js [--variant v188|v262|v264|vbedrock|v152|v188w|v1122|v1122w] [--zip RUTA] [--sha256 HASH]');
+    console.log('Uso: node scripts/download-client.js [--variant v188|v262|v263|v264|vbedrock|v152|v188w|v1122|v1122w] [--zip RUTA] [--sha256 HASH]');
     return;
   }
   const variant = VARIANTS[args.variant];

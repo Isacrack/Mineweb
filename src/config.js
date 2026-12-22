@@ -363,9 +363,16 @@ export function buildZeusHtml(template) {
   // se reinsertan: asi el cambio de reparto se aplica al HTML ya horneado
   // y el resultado es idempotente.
   html = html.replace(/\s*\{\s*url:\s*"music\d*\.epk"[^\}]*\},*/g, '');
-  html = html.replace(
+  const entradasMusica = '\n\t\t\t\t{ url: "music.epk", path: "" },\n\t\t\t\t{ url: "music2.epk", path: "", background: true },\n\t\t\t\t{ url: "music3.epk", path: "", background: true },\n\t\t\t\t{ url: "music4.epk", path: "", background: true }';
+  const trasSonidos = html.replace(
     /(\{\s*url:\s*"sounds\.epk[^"]*",\s*path:\s*"",\s*background:\s*true\s*\})/,
-    '$1,\n\t\t\t\t{ url: "music.epk", path: "" },\n\t\t\t\t{ url: "music2.epk", path: "", background: true },\n\t\t\t\t{ url: "music3.epk", path: "", background: true },\n\t\t\t\t{ url: "music4.epk", path: "", background: true }'
+    '$1,' + entradasMusica
+  );
+  // La 26.3 (empaquetado plano, sin -br) lista sounds.epk sin background:
+  // se anaden las EPK de musica detras de esa entrada en su lugar.
+  html = trasSonidos !== html ? trasSonidos : html.replace(
+    /(\{\s*url:\s*"sounds\.epk[^"]*",\s*path:\s*""\s*\})/,
+    '$1,' + entradasMusica
   );
   // El idioma de arranque hay que fijarlo en el <head>, antes de que
   // arranque el cliente (WASM): al final del body ya ha decidido el locale

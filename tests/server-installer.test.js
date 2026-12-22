@@ -373,11 +373,11 @@ test('las versiones se listan de la mas nueva a la mas vieja y estan todas', asy
   const ordenPortal = [...bloque.matchAll(/(?:id: '|ownClientEntry\(')([a-z0-9]+)/g)].map((m) => m[1]);
   assert.deepEqual(
     ordenPortal,
-    ['v264', 'v262', 'vbedrock', 'v1122w', 'v1122', 'v188w', 'v188', 'quenq', 'v152'],
+    ['v264', 'v263', 'v262', 'vbedrock', 'v1122w', 'v1122', 'v188w', 'v188', 'quenq', 'v152'],
     'portal: 26.4, 26.2, Bedrock, 1.12.2, 1.8.8 y 1.5.2 (WASM-GC antes que JS)'
   );
   // Todas las instalables (scripts/download-client.js) estan en el portal.
-  for (const id of ['v188', 'v262', 'v264', 'vbedrock', 'v152', 'v188w', 'v1122', 'v1122w']) {
+  for (const id of ['v188', 'v262', 'v263', 'v264', 'vbedrock', 'v152', 'v188w', 'v1122', 'v1122w']) {
     assert.ok(ordenPortal.includes(id), `el portal ofrece ${id}`);
   }
   // Pagina de Pages: mismas tarjetas en el mismo orden (sin la pestana
@@ -386,7 +386,7 @@ test('las versiones se listan de la mas nueva a la mas vieja y estan todas', asy
   const ordenPaginas = [...landing.matchAll(/<a class="card" href="(v[0-9a-z]+)\/"/g)].map((m) => m[1]);
   assert.deepEqual(
     ordenPaginas,
-    ['v264', 'v262', 'vbedrock', 'v1122w', 'v1122', 'v188w', 'v188', 'v152'],
+    ['v264', 'v263', 'v262', 'vbedrock', 'v1122w', 'v1122', 'v188w', 'v188', 'v152'],
     'Pages: las 8 versiones desplegadas, de la mas nueva a la mas vieja'
   );
 });

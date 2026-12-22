@@ -178,6 +178,15 @@ if errorlevel 1 (
   goto menu
 )
 :haveclient264
+if exist "public\client\v263\index.html" goto haveclient263
+echo Descargando el cliente 26.3, zeus, unos 80 MB...
+call node scripts\download-client.js --variant v263
+if errorlevel 1 (
+  echo No se pudo descargar el cliente 26.3. Revisa tu conexion o el error de arriba y prueba de nuevo.
+  pause
+  goto menu
+)
+:haveclient263
 if exist "server262\server.jar" goto havepaper262
 echo Descargando Paper 26.2, build estable con hash verificado...
 call node scripts\download-paper262.js
@@ -190,6 +199,7 @@ if errorlevel 1 (
 echo Cliente 26.2 y Paper 26.2 instalados (dentro de esta carpeta del proyecto, no en Windows):
 echo   - Cliente zeus: public\client\v262\index.html
 echo   - Cliente zeus 26.4: public\client\v264\index.html
+echo   - Cliente zeus 26.3: public\client\v263\index.html
 echo   - Paper 26.2:   server262\server.jar
 echo Arranca el servidor con la opcion 13 y el puente con la 14.
 pause
@@ -212,7 +222,7 @@ goto menu
 
 :clientesextra
 echo Descargando las versiones extra del cliente, una por una...
-echo La 1.8.8, la quenq-server y la 26.2 ya vienen con el paquete; estas son las demas (la 26.4 incluida).
+echo La 1.8.8, la quenq-server y la 26.2 ya vienen con el paquete; estas son las demas (la 26.3 y la 26.4 incluidas).
 call node scripts\download-client.js --variant v152
 if errorlevel 1 goto clientesextraerror
 call node scripts\download-client.js --variant v1122
@@ -222,6 +232,8 @@ if errorlevel 1 goto clientesextraerror
 call node scripts\download-client.js --variant v188w
 if errorlevel 1 goto clientesextraerror
 call node scripts\download-client.js --variant v264
+if errorlevel 1 goto clientesextraerror
+call node scripts\download-client.js --variant v263
 if errorlevel 1 goto clientesextraerror
 call node scripts\download-client.js --variant vbedrock
 if errorlevel 1 goto clientesextraerror
