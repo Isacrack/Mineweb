@@ -6,6 +6,7 @@ import express from 'express';
 import compression from 'compression';
 import { attachGateway } from './src/gateway.js';
 import { createBedrockRelay } from './src/bedrock-relay.js';
+import { conCopiador } from './scripts/inyectar-errores.js';
 import { createActivityStore, createAdmin, esPaginaDeVisita, clientIp } from './src/admin.js';
 import { createStatusChecker } from './src/status.js';
 import { guardarSkinEnCarpeta, guardarEnlaceSkin } from './src/skin-upload.js';
@@ -85,6 +86,7 @@ function zeusHtml264() {
 // panel de administracion por play.js, como con el resto de versiones.
 const clientBedrockPath = process.env.CLIENT_VBEDROCK_PATH
   || path.join(ROOT, 'public', 'client', 'vbedrock', 'index.html');
+let bedrockHtml = null; // cronus con el copiador ya puesto (se relee al reiniciar)
 function ownClientEntry(id, label, version, description, stateLabel) {
   return {
     id,
@@ -469,7 +471,11 @@ app.get(['/client/vbedrock', '/client/vbedrock/', '/client/vbedrock/index.html']
   try {
     setBedrockHeaders(res);
     res.type('html');
-    res.sendFile(clientBedrockPath);
+    // El copiador de errores va puesto al vuelo (el archivo versionado
+    // queda prístino y su SHA-256 fijado no cambia): botones 🐞 en el
+    // juego para copiar los errores desde el móvil.
+    if (!bedrockHtml) bedrockHtml = conCopiador(fs.readFileSync(clientBedrockPath, 'utf8'));
+    res.send(bedrockHtml);
   } catch (error) {
     next(error);
   }

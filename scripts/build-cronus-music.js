@@ -2,10 +2,16 @@
 // (cronus) desde las EPK de música externa de la 26.2 (music*.epk).
 //
 // Cronus busca ese zip junto a su página (o en la URL de ?music=) y lee de
-// él, por rangos, los .ogg que le faltan de sounds/music/. Nuestras EPK
-// traen los temas con rutas de Java moderna (1.21+); este script los
-// mapea a las rutas que espera la Bedrock:
-//
+// él, por rangos, los .ogg que le faltan. Su manifiesto pide cada tema por
+// su ruta completa de paquete de recursos
+// (assets/assets/resource_packs/vanilla_music/sounds/music/...) y el zip
+// se registra con el prefijo `assets/`, asi que el NOMBRE dentro del zip
+// debe ser `assets/resource_packs/vanilla_music/sounds/music/...` (sin el
+// primer `assets/`). Sin ese prefijo cronus encuentra el zip pero ningun
+// tema casa y se queda en silencio. Nuestras EPK traen los temas con
+// rutas de Java moderna (1.21+); este script los mapea a las rutas
+// Bedrock (relativas a sounds/) y les añade ese prefijo:
+////
 //   sounds/records/X.ogg              -> sounds/music/game/records/X.ogg
 //                                        (pigstep.ogg -> pigstep_master.ogg)
 //   sounds/music/menu/<tema>.ogg      -> sounds/music/menu/menuN.ogg (orden)
@@ -32,6 +38,17 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const EPKS_MUSICA = ['music.epk', 'music2.epk', 'music3.epk', 'music4.epk'];
 export const DIR_EPK_DEFECTO = path.join(ROOT, 'public', 'client', 'v262');
 export const SALIDA_DEFECTO = path.join(ROOT, 'public', 'client', 'vbedrock', 'cronus-music.zip');
+
+// Prefijo del nombre dentro del zip: el manifiesto de cronus pide
+// `assets/assets/resource_packs/vanilla_music/<ruta>` y sus entradas del
+// zip se registran como `assets/<nombre en el zip>`.
+export const PREFIJO_ZIP_CRONUS = 'assets/resource_packs/vanilla_music/';
+
+// Nombre completo de la entrada en el zip para una ruta Java, o null.
+export function entradaZipDe(rutaJava, ordenes) {
+  const destino = rutaBedrockDe(rutaJava, ordenes);
+  return destino ? PREFIJO_ZIP_CRONUS + destino : null;
+}
 
 // CRC32 (tabla) para el zip y para verificar los FILE del EPK.
 const TABLA_CRC = (() => {
@@ -213,7 +230,7 @@ export function buildCronusMusic({ directorioEpks = DIR_EPK_DEFECTO, salida = SA
     const destino = rutaBedrockDe(rutaJava, ordenes);
     if (!destino || vistos.has(destino)) continue;
     vistos.add(destino);
-    entradas.push({ nombre: destino, datos });
+    entradas.push({ nombre: PREFIJO_ZIP_CRONUS + destino, datos });
   }
   entradas.sort((a, b) => a.nombre.localeCompare(b.nombre));
   const zip = construirZipStore(entradas);
