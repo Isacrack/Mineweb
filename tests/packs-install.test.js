@@ -231,6 +231,7 @@ function cargarPanel() {
     setItem(k, v) { lsMap.set(k, String(v)); },
     removeItem(k) { lsMap.delete(k); },
   };
+  globalThis.eaglercraftXOpts = {}; // para que el panel registre screenChanged (visibilidad del pasador)
   delete globalThis.__iesCraftPacksV4; // página nueva en el mismo proceso
   new Function(panel)();
   instalar = globalThis.__iesCraftInstalarPackDesdeBytes;
@@ -423,6 +424,52 @@ test('la zona de descargas muestra todos los packs descargándose con su porcent
   } finally {
     globalThis.fetch = fetchOriginal;
   }
+});
+
+test('el pasador copia mundos de la 1.8.8 a la 26.2 y solo se ve en «Un jugador»', async () => {
+  cargarPanel();
+  const PREFIJO = '_net_lax1dude_eaglercraft_v1_8_internal_PlatformFilesystem_1_8_8_';
+  const destino = PREFIJO + 'worlds';
+  // Base de la 1.8.8 del centro (ies-craft-worlds) con dos mundos.
+  fakeIDB.sembrar('ies-craft-worlds', 'worlds_list.txt', Buffer.from('MiMundo\nOtroMundo\n'));
+  fakeIDB.sembrar('ies-craft-worlds', 'MiMundo/level.dat', Buffer.from([10, 20, 30]));
+  fakeIDB.sembrar('ies-craft-worlds', 'MiMundo/region/r.0.0.mca', Buffer.from([1, 2, 3, 4]));
+  fakeIDB.sembrar('ies-craft-worlds', 'OtroMundo/level.dat', Buffer.from([40, 50]));
+  // La 26.2 ya tiene un mundo con la misma carpeta: MiMundo tocara renombrarse.
+  fakeIDB.sembrar(destino, 'MiMundo/level.dat', Buffer.from([99]));
+  fakeIDB.sembrar(destino, 'worlds_list.txt', Buffer.from('MiMundo\n'));
+
+  const opts = globalThis.eaglercraftXOpts;
+  const btnPasador = buscarPorId(fakeDocGuardado.body, 'iesCraftPasadorBtn');
+  assert.ok(btnPasador, 'botón del pasador creado');
+  opts.screenChanged('TitleScreen', 854, 480, 854, 480, 1);
+  assert.equal(btnPasador.style.display, 'none', 'en el menú el pasador no sale');
+  opts.screenChanged('SelectWorldScreen', 854, 480, 854, 480, 1);
+  assert.equal(btnPasador.style.display, 'block', 'en «Un jugador» el pasador sale');
+  opts.screenChanged(null, 854, 480, 854, 480, 1);
+  assert.equal(btnPasador.style.display, 'none', 'en partida el pasador se va');
+  opts.screenChanged('SelectWorldScreen', 854, 480, 854, 480, 1);
+
+  btnPasador.listeners.click[0]({ preventDefault() {} });
+  const panelPasador = buscarPorId(fakeDocGuardado.body, 'iesCraftPasadorPanel');
+  assert.ok(panelPasador && panelPasador.style.display === 'block', 'el panel del pasador se abre');
+  buscarBotonesPorTexto(panelPasador, 'Buscar mundos en otras versiones')[0].listeners.click[0]({ preventDefault() {} });
+  await vaciarCola(10);
+  const textosBusqueda = textosEn(panelPasador);
+  assert.ok(textosBusqueda.some((t) => t.includes('MiMundo')), 'encuentra MiMundo en la 1.8.8');
+  assert.ok(textosBusqueda.some((t) => t.includes('OtroMundo')), 'encuentra OtroMundo en la 1.8.8');
+  assert.ok(textosBusqueda.some((t) => t.includes('ies-craft-worlds')), 'dice de qué base viene');
+
+  buscarBotonesPorTexto(panelPasador, 'Pasar los seleccionados a la 26.2')[0].listeners.click[0]({ preventDefault() {} });
+  await vaciarCola(20);
+  const filas = fakeIDB.filas(destino);
+  assert.deepEqual([...Buffer.from(filas.get('MiMundo (2)/level.dat').data)], [10, 20, 30], 'MiMundo se copia renombrado');
+  assert.deepEqual([...Buffer.from(filas.get('MiMundo (2)/region/r.0.0.mca').data)], [1, 2, 3, 4], 'la región se copia con el mundo');
+  assert.deepEqual([...Buffer.from(filas.get('OtroMundo/level.dat').data)], [40, 50], 'OtroMundo se copia tal cual');
+  assert.deepEqual([...Buffer.from(filas.get('MiMundo/level.dat').data)], [99], 'el mundo que ya habia en la 26.2 no se toca');
+  const lista = Buffer.from(filas.get('worlds_list.txt').data).toString('utf8');
+  assert.ok(lista.includes('MiMundo\n') && lista.includes('MiMundo (2)') && lista.includes('OtroMundo'), 'la lista de mundos se fusiona sin duplicar: ' + JSON.stringify(lista));
+  assert.ok(textosEn(panelPasador).some((t) => t.includes('✓ Pasados 2 mundo(s)')), 'el panel confirma la copia');
 });
 
 test('descubre la base real del juego (prefijo PlatformFilesystem) por el pack previo', async () => {
