@@ -230,6 +230,15 @@ test('la página zeus entra con tu nombre elegido (defaultUsername), no con Gues
   assert.ok(versionado.includes('porcentajeDescarga'), 'calculo del porcentaje de cada descarga');
   assert.ok(versionado.includes('Limpiar terminadas'), 'limpieza de descargas terminadas');
   assert.ok(html.includes('iesCraftDescargas'), 'buildZeusHtml inyecta la zona de descargas');
+  // Pasador de mundos: botón en «Un jugador» que copia mundos de otras
+  // versiones (p. ej. la base ies-craft-worlds de la 1.8.8) a la 26.2.
+  assert.ok(versionado.includes('iesCraftPasadorBtn'), 'boton del pasador de mundos');
+  assert.ok(versionado.includes('iesCraftPasadorPanel'), 'panel del pasador de mundos');
+  assert.ok(versionado.includes('copiarMundosA26'), 'copia de mundos a la base de la 26.2');
+  assert.ok(versionado.includes('escanearFuentesMundos'), 'busqueda de mundos en otras bases del navegador');
+  assert.ok(versionado.includes('ies-craft-worlds'), 'la base de mundos de la 1.8.8 del centro es una fuente');
+  assert.ok(versionado.includes('RE_PASADOR'), 'el pasador solo sale en la pantalla de Un jugador');
+  assert.ok(html.includes('iesCraftPasadorBtn'), 'buildZeusHtml inyecta el pasador de mundos');
   // Bootstrap del server-worker: tamaños de assets.epk corregidos a los del
   // payload reempaquetado (si no: "inline server asset size mismatch").
   const mTag = versionado.match(/id="eag-inline-assets-br" data-size="(\d+)" data-raw-size="(\d+)"/);

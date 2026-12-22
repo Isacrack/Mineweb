@@ -2402,6 +2402,13 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
   // La columna va en la esquina inferior derecha del canvas, libre
   // en el menu principal y en Opciones (Done va centrado).
   var esMenuPrincipal = true;
+  var esPantallaMundos = false;
+  var botonPasador = null;
+  var panelPasador = null;
+  var cajaPasadorEstado = null;
+  var cajaPasadorLista = null;
+  var casillasPasador = [];
+  var fuentesPasador = [];
   var pantallaInformada = false;
   var pantallaLogN = 0;
   function describirPantalla(args) {
@@ -2469,6 +2476,26 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     if (window.__iesMenuBtns) window.__iesMenuBtns.forEach(function (b) { b.style.display = disp; });
     if (esMenuPrincipal) colocarBotonesMenu();
   }
+  function colocarPasador() {
+    var el = botonPasador;
+    if (!el) return;
+    try {
+      var cvs = document.querySelector('canvas');
+      var rect = cvs && cvs.getBoundingClientRect();
+      if (!rect || !(rect.width > 0 && rect.height > 0)) return;
+      var w = el.offsetWidth || 230;
+      var h = el.offsetHeight || 36;
+      el.style.right = 'auto';
+      el.style.bottom = 'auto';
+      el.style.left = Math.max(rect.left + 8, rect.right - w - 14) + 'px';
+      el.style.top = Math.max(rect.top + 8, rect.bottom - h - 14) + 'px';
+    } catch (e) {}
+  }
+  function aplicarPasador() {
+    if (botonPasador) botonPasador.style.display = esPantallaMundos ? 'block' : 'none';
+    if (!esPantallaMundos && panelPasador) panelPasador.style.display = 'none';
+    if (esPantallaMundos) colocarPasador();
+  }
   var previoScreenArriba = null;
   var previoScreenHooks = null;
   function handlerPantalla() {
@@ -2482,18 +2509,22 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     if (typeof arguments[2] === 'number' && arguments[2] > 0) altoGuiConocido = arguments[2];
     var RE_MENU = /title|menu|main|home|welcome|start|inicio|principal|lobby|portada|option/i;
     var RE_NO_MENU = /select|create|multiplayer|join|connect|chat|pause|game|world|server|edit|skin|loading|progress|death|credits|demo|alert|confirm|accessibility|language|keybind|resourcepack/i;
+    var RE_PASADOR = /selectworld|worldselect|select.*world|world.*select|singleplayer|worldlist|listworld/i;
     var esMenu = null;
     if (typeof arguments[0] === 'string' && arguments[0]) {
       if (RE_MENU.test(arguments[0])) esMenu = true;
       else if (RE_NO_MENU.test(arguments[0])) esMenu = false;
+      esPantallaMundos = RE_PASADOR.test(arguments[0]);
     } else if (arguments.length > 0 && arguments[0] == null) {
       esMenu = false;
+      esPantallaMundos = false;
     } else {
       var textos = textosDePantalla(arguments);
       if (textos.length) {
         var todo = textos.join(' ');
         if (RE_MENU.test(todo)) esMenu = true;
         else if (RE_NO_MENU.test(todo)) esMenu = false;
+        esPantallaMundos = RE_PASADOR.test(todo);
       }
     }
     // Pantalla desconocida (esMenu null): se mantiene el estado
@@ -2504,6 +2535,7 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
       esMenuPrincipal = esMenu;
     }
     aplicarMenuPrincipal();
+    aplicarPasador();
     if (typeof previoScreenArriba === 'function' && previoScreenArriba !== handlerPantalla) { try { previoScreenArriba.apply(null, arguments); } catch (e) {} }
     if (typeof previoScreenHooks === 'function' && previoScreenHooks !== handlerPantalla && previoScreenHooks !== previoScreenArriba) { try { previoScreenHooks.apply(null, arguments); } catch (e) {} }
   }
@@ -2523,13 +2555,13 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
       esMenuPrincipal = !document.pointerLockElement;
       aplicarMenuPrincipal();
     });
-    window.addEventListener('resize', colocarBotonesMenu);
-    window.addEventListener('orientationchange', colocarBotonesMenu);
+    window.addEventListener('resize', function () { colocarBotonesMenu(); colocarPasador(); });
+    window.addEventListener('orientationchange', function () { colocarBotonesMenu(); colocarPasador(); });
   } catch (e) {}
   try {
     // El canvas se dimensiona al arrancar y la barra del navegador
     // movil cambia el area visible: recolocar unos segundos.
-    var recolocaTimer = setInterval(colocarBotonesMenu, 1500);
+    var recolocaTimer = setInterval(function () { colocarBotonesMenu(); colocarPasador(); }, 1500);
     setTimeout(function () { clearInterval(recolocaTimer); }, 20000);
   } catch (e) {}
 
@@ -3530,6 +3562,276 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
       });
   }
 
+  // Pasador de mundos: copia tal cual los mundos guardados por otras
+  // versiones en este mismo navegador (p. ej. la 1.8.8 del centro, con
+  // la base «ies-craft-worlds») a la base de la 26.2, para que salgan en
+  // «Un jugador». Ojo: el formato 1.8.8 y el 26.2 son distintos; la
+  // copia es literal y un mundo de formato distinto puede no abrirse.
+  function pasadorEstado(msg) { if (cajaPasadorEstado) cajaPasadorEstado.textContent = msg || ''; }
+
+  function alternarPasador(abrir) {
+    if (!panelPasador) return;
+    var mostrar = abrir != null ? abrir : panelPasador.style.display === 'none';
+    panelPasador.style.display = mostrar ? 'block' : 'none';
+    if (mostrar) { try { if (document.exitPointerLock) document.exitPointerLock(); } catch (e) {} }
+  }
+
+  function datosDeFila(fila) {
+    return Promise.resolve(fila).then(function (f) {
+      if (!f) return null;
+      if (f instanceof ArrayBuffer) return f;
+      if (typeof Blob !== 'undefined' && f instanceof Blob) return f.arrayBuffer();
+      if (f instanceof Uint8Array) return f.buffer.slice(f.byteOffset, f.byteOffset + f.byteLength);
+      if (f.data !== undefined) return datosDeFila(f.data);
+      return null;
+    });
+  }
+
+  function sinBarraFinal(p) {
+    return p && p.charAt(p.length - 1) === '/' ? p.slice(0, p.length - 1) : p;
+  }
+
+  function ultimoSegmento(p) {
+    var s = sinBarraFinal(p);
+    var i = s.lastIndexOf('/');
+    return i >= 0 ? s.slice(i + 1) : s;
+  }
+
+  function carpetasDeMundos(rutas) {
+    var out = [];
+    rutas.forEach(function (p) {
+      if (p.slice(-10) === '/level.dat') {
+        var carpeta = p.slice(0, p.length - 'level.dat'.length);
+        if (out.indexOf(carpeta) < 0) out.push(carpeta);
+      }
+    });
+    return out;
+  }
+
+  function escanearFuentesMundos() {
+    var destino = PREFIJO_DB + 'worlds';
+    return nombresBases().then(function (nombres) {
+      var lista = (nombres || []).slice();
+      ['ies-craft-worlds', 'worlds'].forEach(function (n) { if (lista.indexOf(n) < 0) lista.push(n); });
+      var candidatas = lista.filter(function (n) {
+        var bajo = String(n).toLowerCase();
+        return n !== destino && bajo.indexOf('resource') < 0;
+      });
+      var fuentes = [];
+      var cadena = Promise.resolve();
+      candidatas.forEach(function (nombre) {
+        cadena = cadena.then(function () {
+          return abrirSiExiste(nombre, nombres).then(function (db) {
+            if (!db) return null;
+            var info = infoTienda(db);
+            return leerRutas(db, info).then(function (claves) {
+              detectarFormato(info, claves);
+              var rutas = claves.map(function (c) { return rutaDeClave(info, c); });
+              var carpetas = carpetasDeMundos(rutas);
+              var tieneLista = rutas.some(function (p) { return p === 'worlds_list.txt' || p.slice(-16) === '/worlds_list.txt'; });
+              if (!carpetas.length && !tieneLista) { try { db.close(); } catch (e) {} return null; }
+              fuentes.push({ nombre: nombre, db: db, info: info, rutas: rutas, carpetas: carpetas });
+              return null;
+            });
+          }).catch(function () { return null; });
+        });
+      });
+      return cadena.then(function () { return fuentes; });
+    });
+  }
+
+  function nombreCarpetaLibre(carpeta, ocupadas) {
+    if (ocupadas.indexOf(carpeta) < 0) return carpeta;
+    var base = sinBarraFinal(carpeta);
+    var n = 2;
+    var candidata = carpeta;
+    while (ocupadas.indexOf(candidata) >= 0) { candidata = base + ' (' + n + ')/'; n++; }
+    return candidata;
+  }
+
+  function copiarCarpetaMundo(fuente, carpeta, carpetaNueva, dbDest, infoDest, alProgreso) {
+    var rutas = fuente.rutas.filter(function (p) { return p.indexOf(carpeta) === 0; });
+    var cadena = Promise.resolve();
+    rutas.forEach(function (ruta, i) {
+      cadena = cadena.then(function () {
+        return leerFila(fuente.db, fuente.info, ruta).then(function (fila) {
+          return datosDeFila(fila);
+        }).then(function (ab) {
+          if (!ab) return null;
+          var nueva = carpetaNueva + ruta.slice(carpeta.length);
+          return escribirFila(dbDest, infoDest, nueva, new Uint8Array(ab)).then(function () {
+            if (alProgreso) alProgreso(i + 1, rutas.length);
+            return null;
+          });
+        });
+      });
+    });
+    return cadena.then(function () { return rutas.length; });
+  }
+
+  function lineasDeLista(texto) {
+    var out = [];
+    String(texto || '').split('\n').forEach(function (l) {
+      var limpia = l.trim();
+      if (limpia && out.indexOf(limpia) < 0) out.push(limpia);
+    });
+    return out;
+  }
+
+  function lineaParaCarpeta(lineas, vieja, nueva) {
+    var segViejo = ultimoSegmento(vieja);
+    var segNuevo = ultimoSegmento(nueva);
+    for (var i = 0; i < lineas.length; i++) {
+      if (lineas[i].indexOf(segViejo) >= 0) {
+        return segViejo === segNuevo ? lineas[i] : lineas[i].split(segViejo).join(segNuevo);
+      }
+    }
+    return segNuevo;
+  }
+
+  function fusionarListaPasador(dbDest, infoDest, rutaListaDest, mapa) {
+    if (!mapa.length) return Promise.resolve();
+    var nuevas = [];
+    var porFuente = {};
+    mapa.forEach(function (m) {
+      if (!porFuente[m.fuente.nombre]) porFuente[m.fuente.nombre] = { fuente: m.fuente, items: [] };
+      porFuente[m.fuente.nombre].items.push(m);
+    });
+    var cadena = Promise.resolve();
+    Object.keys(porFuente).forEach(function (clave) {
+      var datosFuente = porFuente[clave];
+      cadena = cadena.then(function () {
+        var fuente = datosFuente.fuente;
+        var rutaLista = null;
+        for (var i = 0; i < fuente.rutas.length && !rutaLista; i++) {
+          if (fuente.rutas[i] === 'worlds_list.txt') rutaLista = fuente.rutas[i];
+        }
+        if (!rutaLista) {
+          for (var j = 0; j < fuente.rutas.length && !rutaLista; j++) {
+            if (fuente.rutas[j].slice(-16) === '/worlds_list.txt') rutaLista = fuente.rutas[j];
+          }
+        }
+        var prom = rutaLista ? leerFila(fuente.db, fuente.info, rutaLista).then(function (fila) { return datosDeFila(fila); }) : Promise.resolve(null);
+        return prom.then(function (ab) {
+          var lineas = ab ? lineasDeLista(aTexto(ab)) : [];
+          datosFuente.items.forEach(function (m) { nuevas.push(lineaParaCarpeta(lineas, m.vieja, m.nueva)); });
+          return null;
+        });
+      });
+    });
+    return cadena.then(function () {
+      return leerFila(dbDest, infoDest, rutaListaDest).then(function (fila) { return datosDeFila(fila); }).then(function (abDest) {
+        var lineasDest = abDest ? lineasDeLista(aTexto(abDest)) : [];
+        nuevas.forEach(function (l) { if (l && lineasDest.indexOf(l) < 0) lineasDest.push(l); });
+        if (!lineasDest.length) return null;
+        return escribirFila(dbDest, infoDest, rutaListaDest, new TextEncoder().encode(lineasDest.join('\n') + '\n'));
+      });
+    });
+  }
+
+  function copiarMundosA26(seleccion) {
+    var destino = PREFIJO_DB + 'worlds';
+    var dbDest = null;
+    var infoDest = null;
+    var ocupadas = [];
+    var rutaListaDest = 'worlds_list.txt';
+    var mapaLineas = [];
+    var renombrados = 0;
+    var fuentesAbiertas = [];
+    function cerrar(b) { try { if (b) b.close(); } catch (e) {} }
+    seleccion.forEach(function (s) { if (fuentesAbiertas.indexOf(s.fuente.db) < 0) fuentesAbiertas.push(s.fuente.db); });
+    return abrirDB(destino, true).then(function (db) {
+      dbDest = db;
+      infoDest = infoTienda(db);
+      return leerRutas(db, infoDest);
+    }).then(function (claves) {
+      detectarFormato(infoDest, claves);
+      var rutasDest = claves.map(function (c) { return rutaDeClave(infoDest, c); });
+      ocupadas = carpetasDeMundos(rutasDest);
+      var conLista = rutasDest.filter(function (p) { return p === 'worlds_list.txt' || p.slice(-16) === '/worlds_list.txt'; });
+      if (conLista.length) rutaListaDest = conLista[0];
+      var cadena = Promise.resolve();
+      seleccion.forEach(function (s) {
+        cadena = cadena.then(function () {
+          var carpetaNueva = nombreCarpetaLibre(s.carpeta, ocupadas);
+          if (carpetaNueva !== s.carpeta) renombrados++;
+          ocupadas.push(carpetaNueva);
+          var seg = ultimoSegmento(s.carpeta);
+          pasadorEstado('Copiando «' + seg + '» (de «' + s.fuente.nombre + '»)…');
+          return copiarCarpetaMundo(s.fuente, s.carpeta, carpetaNueva, dbDest, infoDest, function (i, t) {
+            pasadorEstado('Copiando «' + seg + '»: ' + i + '/' + t + ' archivos…');
+          }).then(function () {
+            mapaLineas.push({ fuente: s.fuente, vieja: s.carpeta, nueva: carpetaNueva });
+            return null;
+          });
+        });
+      });
+      return cadena;
+    }).then(function () {
+      return fusionarListaPasador(dbDest, infoDest, rutaListaDest, mapaLineas);
+    }).then(function () {
+      cerrar(dbDest);
+      fuentesAbiertas.forEach(cerrar);
+      return { copiados: seleccion.length, renombrados: renombrados };
+    });
+  }
+
+  function pintarFuentesPasador(fuentes) {
+    if (!cajaPasadorLista) return;
+    fuentesPasador.forEach(function (f) { try { f.db.close(); } catch (e) {} });
+    fuentesPasador = fuentes;
+    casillasPasador = [];
+    limpiarNodos(cajaPasadorLista);
+    if (!fuentes.length) {
+      cajaPasadorLista.appendChild(estilo(crear('div', 'No he encontrado mundos de otras versiones en este navegador. (Los mundos de la 26.2 no hace falta pasarlos: ya salen en «Un jugador».)'), 'color:rgba(255,255,255,.7);font-size:13px;'));
+      return;
+    }
+    fuentes.forEach(function (fuente) {
+      cajaPasadorLista.appendChild(estilo(crear('div', 'Base «' + fuente.nombre + '» — ' + fuente.carpetas.length + ' mundo(s)'), 'margin:10px 0 2px;font-weight:700;color:#fff;font-size:13px;'));
+      fuente.carpetas.forEach(function (carpeta) {
+        var fila = estilo(crear('label'), 'display:flex;align-items:center;gap:8px;padding:7px 10px;margin:4px 0;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:rgba(255,255,255,.05);cursor:pointer;');
+        var chk = crear('input');
+        chk.type = 'checkbox';
+        chk.checked = true;
+        casillasPasador.push({ chk: chk, fuente: fuente, carpeta: carpeta });
+        fila.appendChild(chk);
+        fila.appendChild(estilo(crear('span', '«' + ultimoSegmento(carpeta) + '»'), 'flex:1;color:#fff;'));
+        fila.appendChild(estilo(crear('span', carpeta), 'color:rgba(255,255,255,.55);font-size:11px;'));
+        cajaPasadorLista.appendChild(fila);
+      });
+    });
+  }
+
+  function escanearYPintarPasador() {
+    pasadorEstado('Buscando mundos en las otras versiones guardadas en este navegador…');
+    return escanearFuentesMundos().then(function (fuentes) {
+      pintarFuentesPasador(fuentes);
+      var total = 0;
+      fuentes.forEach(function (f) { total += f.carpetas.length; });
+      pasadorEstado(total ? 'Encontrados ' + total + ' mundo(s). Marca los que quieras pasar y pulsa «Pasar los seleccionados».' : 'Sin mundos de otras versiones en este navegador.');
+      return fuentes;
+    }).catch(function (e) {
+      var msg = e && e.message ? e.message : String(e);
+      pasadorEstado('No pude buscar: ' + msg);
+      registrarErrorPack('pasador buscar: ' + msg);
+      return [];
+    });
+  }
+
+  function pasarSeleccionados() {
+    var sel = [];
+    casillasPasador.forEach(function (c) { if (c.chk.checked) sel.push({ fuente: c.fuente, carpeta: c.carpeta }); });
+    if (!sel.length) { pasadorEstado('Pulsa primero «Buscar mundos» y marca al menos un mundo.'); return; }
+    pasadorEstado('Pasando ' + sel.length + ' mundo(s) a la 26.2…');
+    copiarMundosA26(sel).then(function (r) {
+      pasadorEstado('✓ Pasados ' + r.copiados + ' mundo(s) a la 26.2' + (r.renombrados ? ' (' + r.renombrados + ' renombrado(s) porque la carpeta ya existia)' : '') + '. Vuelve a «Un jugador» y te saldran en la lista. Ojo: la copia es tal cual; si el mundo viene de la 1.8.8, puede que la 26.2 no lo abra por el formato.');
+    }).catch(function (e) {
+      var msg = e && e.message ? e.message : String(e);
+      pasadorEstado('No se pudo pasar: ' + msg);
+      registrarErrorPack('pasador copiar: ' + msg);
+    });
+  }
+
   function buscar() {
     var texto = inputQ.value.trim();
     limpiarVersiones();
@@ -3614,7 +3916,9 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
 
   function protegerTecladoDelJuego() {
     function dentro(ev) {
-      return !!(panel && panel.style.display !== 'none' && ev && ev.target && panel.contains && panel.contains(ev.target));
+      var enPanel = panel && panel.style.display !== 'none' && panel.contains && panel.contains(ev.target);
+      var enPasador = panelPasador && panelPasador.style.display !== 'none' && panelPasador.contains && panelPasador.contains(ev.target);
+      return !!(ev && ev.target && (enPanel || enPasador));
     }
     function parar(ev) {
       if (ev && ev.stopPropagation) ev.stopPropagation();
@@ -3683,6 +3987,22 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
       location.reload();
     });
     contenedorMenu.appendChild(btnCopyright);
+    // Boton del pasador de mundos: solo en «Un jugador» (SelectWorld),
+    // esquina inferior derecha del canvas como los de menu.
+    botonPasador = botonMenu('⇄ Pasar mundos');
+    botonPasador.id = 'iesCraftPasadorBtn';
+    botonPasador.setAttribute('aria-label', 'Pasar mundos de otras versiones (p. ej. 1.8.8) a la 26.2');
+    botonPasador.style.position = 'fixed';
+    botonPasador.style.right = '12px';
+    botonPasador.style.bottom = '12px';
+    botonPasador.style.zIndex = '999990';
+    botonPasador.style.display = 'none';
+    botonPasador.style.width = 'min(230px,58vw)';
+    botonPasador.addEventListener('click', function (ev) {
+      if (ev && ev.preventDefault) ev.preventDefault();
+      alternarPasador(true);
+    });
+    document.body.appendChild(botonPasador);
     window.__iesMenuBtns = [contenedorMenu];
     document.body.appendChild(contenedorMenu);
     aplicarMenuPrincipal();
@@ -3768,6 +4088,32 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     // El boton de Packs ya va dentro de contenedorMenu (appendChild lo
     // moveria fuera de la columna si aqui se anadiera al body).
     document.body.appendChild(panel);
+
+    // Panel del pasador de mundos (se abre desde «Un jugador»).
+    panelPasador = estilo(crear('div'), 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,94vw);max-height:88vh;overflow-y:auto;z-index:999992;display:none;padding:18px;border-radius:16px;border:2px solid rgba(255,255,255,.35);background:rgba(8,19,14,.97);color:#eef7f1;font:14px system-ui,sans-serif;box-shadow:0 18px 60px rgba(0,0,0,.6);');
+    panelPasador.id = 'iesCraftPasadorPanel';
+    panelPasador.addEventListener('mousedown', function (ev) { if (ev && ev.stopPropagation) ev.stopPropagation(); });
+    panelPasador.addEventListener('pointerdown', function (ev) { if (ev && ev.stopPropagation) ev.stopPropagation(); });
+    var cabPasador = estilo(crear('div'), 'display:flex;align-items:center;gap:10px;margin-bottom:6px;');
+    cabPasador.appendChild(estilo(crear('strong', '⇄ Pasar mundos de versiones viejas'), 'flex:1;font-size:17px;color:#fff;'));
+    var cerrarPasador = botonAccion('✕', false);
+    cerrarPasador.addEventListener('click', function () { alternarPasador(false); });
+    cabPasador.appendChild(cerrarPasador);
+    panelPasador.appendChild(cabPasador);
+    panelPasador.appendChild(estilo(crear('p', 'Busca los mundos que otras versiones guardaron en este navegador (por ejemplo los de la 1.8.8) y cópialos a la 26.2 para que salgan en «Un jugador». Ojo: la copia es tal cual, sin convertir; el formato de la 1.8.8 es distinto al de la 26.2, asi que un mundo antiguo puede no abrirse en la 26.2.'), 'color:rgba(255,255,255,.7);font-size:13px;line-height:1.5;margin:0 0 12px;'));
+    var filaPasador = estilo(crear('div'), 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;');
+    var btnEscanearPasador = botonAccion('Buscar mundos en otras versiones', true);
+    btnEscanearPasador.addEventListener('click', function () { escanearYPintarPasador(); });
+    filaPasador.appendChild(btnEscanearPasador);
+    var btnPasarPasador = botonAccion('Pasar los seleccionados a la 26.2', true);
+    btnPasarPasador.addEventListener('click', function () { pasarSeleccionados(); });
+    filaPasador.appendChild(btnPasarPasador);
+    panelPasador.appendChild(filaPasador);
+    cajaPasadorEstado = estilo(crear('div'), 'min-height:20px;font-size:13px;line-height:1.5;color:#8fe3b0;margin:6px 0;');
+    panelPasador.appendChild(cajaPasadorEstado);
+    cajaPasadorLista = crear('div');
+    panelPasador.appendChild(cajaPasadorLista);
+    document.body.appendChild(panelPasador);
     protegerTecladoDelJuego();
     // Repara una sola vez los pack.mcmeta de packs ya instalados.
     repararPacksInstalados();
