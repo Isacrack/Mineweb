@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = path.join(ROOT, 'public', 'client', 'v262');
-const EPKS = ['music.epk', 'music2.epk', 'music3.epk'];
+const EPKS = ['music.epk', 'music2.epk', 'music3.epk', 'music4.epk'];
 
 // CRC32 (tabla) para verificar los FILE del EPK.
 const TABLA = (() => {
@@ -80,7 +80,7 @@ function rutasDeEpkV2(ruta) {
   return { rutas, metas };
 }
 
-test('la música oficial viene en music.epk/music2.epk/music3.epk junto al cliente', () => {
+test('la música oficial viene en music.epk/music2.epk/music3.epk/music4.epk junto al cliente', () => {
   const todas = [];
   for (const nombre of EPKS) {
     const ruta = path.join(DIR, nombre);
@@ -109,12 +109,20 @@ test('la música oficial viene en music.epk/music2.epk/music3.epk junto al clien
   ]) {
     assert.ok(todas.includes(esperada), 'falta ' + esperada);
   }
-  // El primer EPK trae la música de menú (suena en cuanto carga).
+  // El primer EPK trae SOLO los archivos de music.menu (4 de menu y 5 del
+  // juego que el evento menu tambien usa): es el que va en primer plano
+  // para que el menu suene al arrancar sin esperar la descarga completa.
   const delPrimero = rutasDeEpkV2(path.join(DIR, 'music.epk')).rutas;
+  assert.equal(delPrimero.length, 9, 'music.epk: solo los 9 de music.menu');
   assert.ok(delPrimero.some((r) => r.includes('/music/menu/')), 'music.epk debe traer el menú');
-  // Y el cliente horneado los pide en assetsURI, en segundo plano.
+  assert.ok(fs.statSync(path.join(DIR, 'music.epk')).size < 35_000_000, 'music.epk debe ser ligero (primer plano)');
+  // Y el cliente horneado los pide en assetsURI: el primero en primer
+  // plano (sin background) y el resto en segundo plano.
   const html = fs.readFileSync(path.join(DIR, 'index.html'), 'utf8');
   for (const nombre of EPKS) {
     assert.ok(html.includes(`url: "${nombre}"`), nombre + ' en assetsURI');
   }
+  assert.match(html, /\{ url: "music\.epk", path: "" \}/, 'music.epk en primer plano');
+  assert.ok(!html.includes('{ url: "music.epk", path: "", background: true }'), 'music.epk no debe ir en segundo plano');
+  assert.match(html, /\{ url: "music4\.epk", path: "", background: true \}/, 'music4.epk en segundo plano');
 });

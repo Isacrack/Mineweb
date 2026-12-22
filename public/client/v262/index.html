@@ -1474,9 +1474,10 @@ Z12aSGrXHoYwXux247w3UelvBftWMZo0Wlbr3iVBUh8E3CfkL+41ZHFc3Qbaqn8YqSFHaWIH21A2KQEL
 				// title screen (background: true) so that its 26 MB does not hold up startup.
 				{ url: "sounds-boot.epk?v=5c66d02fc999a4a1", path: "" },
 				{ url: "sounds.epk?v=5c66d02fc999a4a1", path: "", background: true },
-				{ url: "music.epk", path: "", background: true },
+				{ url: "music.epk", path: "" },
 				{ url: "music2.epk", path: "", background: true },
-				{ url: "music3.epk", path: "", background: true }
+				{ url: "music3.epk", path: "", background: true },
+				{ url: "music4.epk", path: "", background: true },
 			],
 			localesURI: "lang/",
 			worldsDB: "worlds",
@@ -2580,6 +2581,166 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     return cadena.then(function () { return archivos; });
   }
 
+  // CRC32 para reconstruir un ZIP (almacenado, sin comprimir) cuando hay
+  // que reescribir su pack.mcmeta: el juego monta los packs desde la
+  // entrada .zip, asi que no basta con parchear la carpeta expandida.
+  function crc32Zip(u8) {
+    if (!crc32Zip.tabla) {
+      var tabla = new Int32Array(256);
+      for (var n = 0; n < 256; n++) {
+        var c = n;
+        for (var k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+        tabla[n] = c;
+      }
+      crc32Zip.tabla = tabla;
+    }
+    var crc = 0xffffffff;
+    for (var i = 0; i < u8.length; i++) crc = crc32Zip.tabla[(crc ^ u8[i]) & 0xff] ^ (crc >>> 8);
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+
+  function construirZip(archivos) {
+    var partes = [];
+    var centro = [];
+    var desplazamiento = 0;
+    var enc = new TextEncoder();
+    function push(u8) { partes.push(u8); desplazamiento += u8.length; }
+    archivos.forEach(function (datos, nombre) {
+      var nb = enc.encode(nombre);
+      var crc = crc32Zip(datos);
+      var inicio = desplazamiento;
+      var lh = new DataView(new ArrayBuffer(30));
+      lh.setUint32(0, 0x04034b50, true);
+      lh.setUint16(4, 20, true);
+      lh.setUint16(6, 0x0800, true);
+      lh.setUint16(8, 0, true);
+      lh.setUint32(14, crc, true);
+      lh.setUint32(18, datos.length, true);
+      lh.setUint32(22, datos.length, true);
+      lh.setUint16(26, nb.length, true);
+      push(new Uint8Array(lh.buffer));
+      push(nb);
+      push(datos);
+      var cd = new DataView(new ArrayBuffer(46));
+      cd.setUint32(0, 0x02014b50, true);
+      cd.setUint16(4, 20, true);
+      cd.setUint16(6, 20, true);
+      cd.setUint16(8, 0x0800, true);
+      cd.setUint16(10, 0, true);
+      cd.setUint32(16, crc, true);
+      cd.setUint32(20, datos.length, true);
+      cd.setUint32(24, datos.length, true);
+      cd.setUint16(28, nb.length, true);
+      cd.setUint32(42, inicio, true);
+      centro.push(new Uint8Array(cd.buffer));
+      centro.push(nb);
+    });
+    var inicioCentro = desplazamiento;
+    centro.forEach(push);
+    var fin = new DataView(new ArrayBuffer(22));
+    fin.setUint32(0, 0x06054b50, true);
+    fin.setUint16(8, archivos.size, true);
+    fin.setUint16(10, archivos.size, true);
+    fin.setUint32(12, desplazamiento - inicioCentro, true);
+    fin.setUint32(16, inicioCentro, true);
+    push(new Uint8Array(fin.buffer));
+    var salida = new Uint8Array(desplazamiento);
+    var o = 0;
+    partes.forEach(function (p) { salida.set(p, o); o += p.length; });
+    return salida;
+  }
+
+  // Los packs con pack_format > 64 necesitan min_format/max_format en
+  // pack.mcmeta o el juego avisa «missing mandatory fields» y usa un
+  // tipo de reserva. Devuelve el texto parcheado, o null si no hace falta.
+  function arreglarPackMcmeta(texto) {
+    var obj;
+    try { obj = JSON.parse(texto); } catch (e) { return null; }
+    var pack = obj && obj.pack;
+    if (!pack || typeof pack.pack_format !== 'number' || pack.pack_format <= 64) return null;
+    var cambio = false;
+    if (!Array.isArray(pack.min_format)) { pack.min_format = [pack.pack_format, 0]; cambio = true; }
+    if (!Array.isArray(pack.max_format)) { pack.max_format = [pack.pack_format, 0]; cambio = true; }
+    return cambio ? JSON.stringify(obj) : null;
+  }
+
+  // Una sola vez: repara el pack.mcmeta de los packs ya instalados (su
+  // carpeta expandida y su entrada .zip) para que dejen de dar el aviso
+  // «missing mandatory fields». Los que se instalen despues ya nacen bien.
+  function repararPacksInstalados() {
+    var ya = false;
+    try { ya = localStorage.getItem('iesCraftMcmetaV1') === '1'; } catch (e) {}
+    if (ya) return Promise.resolve(false);
+    function repararEnBase(db, info, claves) {
+      detectarFormato(info, claves);
+      var cadena = Promise.resolve(false);
+      claves.forEach(function (clave) {
+        var p = rutaDeClave(info, clave);
+        cadena = cadena.then(function (hecho) {
+          var esMcmeta = p === 'pack.mcmeta' || p.slice(-12) === '/pack.mcmeta';
+          var esZip = /\.zip$/i.test(p) && p.indexOf('resourcepacks/') >= 0;
+          if (!esMcmeta && !esZip) return hecho;
+          return leerFila(db, info, p).then(function (fila) {
+            if (!fila || fila.data == null) return hecho;
+            if (esMcmeta) {
+              var nuevo = arreglarPackMcmeta(aTexto(fila.data));
+              if (!nuevo) return hecho;
+              return escribirFila(db, info, p, new TextEncoder().encode(nuevo)).then(function () { return true; });
+            }
+            var ab = fila.data instanceof Uint8Array
+              ? fila.data.buffer.slice(fila.data.byteOffset, fila.data.byteOffset + fila.data.byteLength)
+              : fila.data;
+            return leerZip(ab).then(function (archivos) {
+              var raiz = null;
+              var profMin = 1e9;
+              archivos.forEach(function (datos, pp) {
+                if (pp === 'pack.mcmeta' || pp.slice(-12) === '/pack.mcmeta') {
+                  var prof = pp.split('/').length;
+                  if (prof < profMin) { profMin = prof; raiz = pp.slice(0, pp.length - 'pack.mcmeta'.length); }
+                }
+              });
+              if (raiz === null) return hecho;
+              var ruta = raiz + 'pack.mcmeta';
+              var datos = archivos.get(ruta);
+              var nuevo2 = datos ? arreglarPackMcmeta(aTexto(datos)) : null;
+              if (!nuevo2) return hecho;
+              archivos.set(ruta, new TextEncoder().encode(nuevo2));
+              return escribirFila(db, info, p, construirZip(archivos)).then(function () { return true; });
+            }).catch(function () { return hecho; });
+          }).catch(function () { return hecho; });
+        });
+      });
+      return cadena;
+    }
+    return nombresBases().then(function (nombres) {
+      var lista = [];
+      candidatos('resourcePacks', nombres).forEach(function (n) { if (lista.indexOf(n) < 0) lista.push(n); });
+      candidatos('worlds', nombres).forEach(function (n) { if (lista.indexOf(n) < 0) lista.push(n); });
+      var cadena = Promise.resolve(false);
+      lista.forEach(function (nombre) {
+        cadena = cadena.then(function (hecho) {
+          return abrirSiExiste(nombre, nombres).then(function (db) {
+            if (!db) return hecho;
+            var info = infoTienda(db);
+            return leerRutas(db, info).then(function (claves) {
+              return repararEnBase(db, info, claves);
+            }).then(function (r) {
+              try { db.close(); } catch (e) {}
+              return hecho || r;
+            }).catch(function () {
+              try { db.close(); } catch (e) {}
+              return hecho;
+            });
+          }).catch(function () { return hecho; });
+        });
+      });
+      return cadena.then(function (hecho) {
+        try { localStorage.setItem('iesCraftMcmetaV1', '1'); } catch (e) {}
+        return hecho;
+      });
+    }).catch(function () { return false; });
+  }
+
   function activarEnTxt(texto, ids) {
     var lineas = texto.split('\n');
     for (var i = 0; i < lineas.length; i++) {
@@ -2734,6 +2895,17 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
       });
       if (raizPack === null) {
         throw new Error('Ese ZIP no es un texture pack válido: falta pack.mcmeta en su raíz.');
+      }
+      // Si el pack.mcmeta necesita min/max_format, se parchea en la
+      // carpeta expandida y se reconstruye el ZIP que se guarda entero.
+      var rutaMcmeta = raizPack + 'pack.mcmeta';
+      var datosMcmeta = archivos.get(rutaMcmeta);
+      if (datosMcmeta) {
+        var nuevoMcmeta = arreglarPackMcmeta(aTexto(datosMcmeta));
+        if (nuevoMcmeta) {
+          archivos.set(rutaMcmeta, new TextEncoder().encode(nuevoMcmeta));
+          bytesZip = construirZip(archivos);
+        }
       }
       var carpeta = carpetaSegura(nombreArchivo);
       return nombresBases().then(function (nombres) {
@@ -3031,6 +3203,7 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     if (!clave) throw new Error('Pega tu clave API de CurseForge en la casilla de arriba (se guarda solo en tu navegador) o usa Modrinth.');
     return fetch('https://api.curseforge.com/v1/mods/search?gameId=4321&classId=12&searchFilter=' + encodeURIComponent(texto) + '&pageSize=20&sortField=Relevancy&sortOrder=desc', { headers: { 'x-api-key': clave } })
       .then(function (res) {
+        if (res.status === 403) throw new Error('CurseForge respondió 403 (bloquea el navegador o la clave no vale)');
         if (!res.ok) throw new Error('CurseForge respondió ' + res.status);
         return res.json();
       })
@@ -3052,8 +3225,24 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
       pintarResultados(lista);
       estado(lista.length ? '' : 'Sin resultados. Prueba otro nombre.');
     }).catch(function (e) {
-      registrarErrorPack('buscar: ' + (e && e.message ? e.message : e));
-      estado('No pude buscar: ' + (e && e.message ? e.message : e) + (selectFuente.value === 'curseforge' ? ' CurseForge suele bloquear el navegador: usa Modrinth.' : ''));
+      var msg = e && e.message ? e.message : String(e);
+      // CurseForge suele dar 403 al navegador: no es un fallo del juego,
+      // asi que no va a la lista de errores y se busca en Modrinth.
+      if (selectFuente.value === 'curseforge' && msg.indexOf('403') >= 0) {
+        estado('CurseForge bloqueó el navegador (403). Buscando en Modrinth…');
+        buscarModrinth(texto).then(function (lista) {
+          pintarResultados(lista);
+          estado(lista.length
+            ? 'CurseForge bloqueó el navegador (403); estos resultados son de Modrinth.'
+            : 'Sin resultados en Modrinth tampoco. Prueba otro nombre.');
+        }).catch(function (e2) {
+          registrarErrorPack('buscar (Modrinth tras 403): ' + (e2 && e2.message ? e2.message : e2));
+          estado('Tampoco pude buscar en Modrinth: ' + (e2 && e2.message ? e2.message : e2));
+        });
+        return;
+      }
+      registrarErrorPack('buscar: ' + msg);
+      estado('No pude buscar: ' + msg + (selectFuente.value === 'curseforge' ? ' CurseForge suele bloquear el navegador: usa Modrinth.' : ''));
     });
   }
 
@@ -3066,6 +3255,7 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
       var clave = inputCf ? inputCf.value.trim() : '';
       prom = fetch('https://api.curseforge.com/v1/mods/' + encodeURIComponent(pack.id) + '/files?pageSize=50', { headers: { 'x-api-key': clave } })
         .then(function (res) {
+          if (res.status === 403) throw new Error('CurseForge respondió 403 (bloquea el navegador o la clave no vale)');
           if (!res.ok) throw new Error('CurseForge respondió ' + res.status);
           return res.json();
         })
@@ -3099,8 +3289,9 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     prom.then(function (lista) {
       pintarVersiones(lista, pack);
     }).catch(function (e) {
-      registrarErrorPack('versiones: ' + (e && e.message ? e.message : e));
-      estado('No pude cargar las versiones: ' + (e && e.message ? e.message : e));
+      var msgV = e && e.message ? e.message : String(e);
+      if (msgV.indexOf('403') < 0) registrarErrorPack('versiones: ' + msgV);
+      estado('No pude cargar las versiones: ' + msgV + (msgV.indexOf('403') >= 0 ? ' Busca este pack en Modrinth.' : ''));
       limpiarVersiones();
     });
   }
@@ -3210,6 +3401,8 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     document.body.appendChild(boton);
     document.body.appendChild(panel);
     protegerTecladoDelJuego();
+    // Repara una sola vez los pack.mcmeta de packs ya instalados.
+    repararPacksInstalados();
   }
 
   if (document.readyState === 'loading') {
