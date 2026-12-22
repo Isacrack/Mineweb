@@ -469,7 +469,10 @@ test('el pasador copia mundos de la 1.8.8 a la 26.2 y solo se ve en «Un jugador
   assert.deepEqual([...Buffer.from(filas.get('MiMundo/level.dat').data)], [99], 'el mundo que ya habia en la 26.2 no se toca');
   const lista = Buffer.from(filas.get('worlds_list.txt').data).toString('utf8');
   assert.ok(lista.includes('MiMundo\n') && lista.includes('MiMundo (2)') && lista.includes('OtroMundo'), 'la lista de mundos se fusiona sin duplicar: ' + JSON.stringify(lista));
+  await new Promise((r) => setTimeout(r, 400)); // la descarga automatica del ZIP de cada mundo ya pasada
+  await vaciarCola(8);
   assert.ok(textosEn(panelPasador).some((t) => t.includes('✓ Pasados 2 mundo(s)')), 'el panel confirma la copia');
+  assert.ok(textosEn(panelPasador).some((t) => t.includes('Su ZIP se ha descargado')), 'el panel confirma la descarga del ZIP');
 });
 
 test('el pasador sube un mundo desde un ZIP seleccionado, sin que estuviera guardado', async () => {
@@ -521,6 +524,46 @@ test('el pasador sube un mundo desde un ZIP seleccionado, sin que estuviera guar
   assert.deepEqual([...Buffer.from(filas.get('OtroMundo/region/r.0.0.mca').data)], [5, 6]);
   lista = Buffer.from(filas.get('worlds_list.txt').data).toString('utf8');
   assert.ok(lista.includes('OtroMundo'), 'la raiz tambien entra en la lista de mundos');
+});
+
+test('al pasar un mundo a la 26.2 tambien se descarga su ZIP al dispositivo', async () => {
+  cargarPanel();
+  const PREFIJO = '_net_lax1dude_eaglercraft_v1_8_internal_PlatformFilesystem_1_8_8_';
+  const destino = PREFIJO + 'worlds';
+  globalThis.eaglercraftXOpts.screenChanged('SelectWorldScreen', 854, 480, 854, 480, 1);
+  buscarPorId(fakeDocGuardado.body, 'iesCraftPasadorBtn').listeners.click[0]({ preventDefault() {} });
+  const panelPasador = buscarPorId(fakeDocGuardado.body, 'iesCraftPasadorPanel');
+  const inputZip = buscarPorId(panelPasador, 'iesCraftPasadorZip');
+
+  // Captura el Blob que el panel descarga como ZIP.
+  let zipCapturado = null;
+  const createOriginal = URL.createObjectURL;
+  URL.createObjectURL = (blob) => { zipCapturado = blob; return 'blob:fake'; };
+  try {
+    const zip1 = zipDesde([
+      { nombre: 'MiMundo/level.dat', datos: Buffer.from([10, 20, 30]), metodo: 0 },
+      { nombre: 'MiMundo/region/r.0.0.mca', datos: Buffer.from([1, 2, 3, 4]), metodo: 0 },
+    ]);
+    inputZip.files = [{ name: 'MiMundo.zip', arrayBuffer: async () => bufferDe(zip1) }];
+    inputZip.listeners.change[0]();
+    await vaciarCola(10);
+    buscarBotonesPorTexto(panelPasador, 'Pasar los seleccionados a la 26.2')[0].listeners.click[0]({ preventDefault() {} });
+    await vaciarCola(15);
+    await new Promise((r) => setTimeout(r, 400)); // descarga automatica del ZIP ya pasado
+    await vaciarCola(8);
+    assert.ok(fakeIDB.filas(destino).get('MiMundo/level.dat'), 'el mundo quedo en la 26.2');
+    assert.ok(zipCapturado && zipCapturado.size > 0, 'se genero la descarga del ZIP del mundo');
+    const bytesZip = Buffer.from(await zipCapturado.arrayBuffer());
+    assert.ok(bytesZip.includes('MiMundo/level.dat'), 'el ZIP descargado trae la carpeta del mundo, listo para volver a pasarlo');
+    assert.ok(textosEn(panelPasador).some((t) => t.includes('Su ZIP se ha descargado')), 'el panel confirma la descarga');
+    const btnDescarga = buscarBotonesPorTexto(panelPasador, '⬇ Descargar «MiMundo» (.zip)')[0];
+    assert.ok(btnDescarga, 'boton manual para re-descargar el ZIP si el navegador bloqueo la automatica');
+    btnDescarga.listeners.click[0]({ preventDefault() {} });
+    await vaciarCola(10);
+    assert.ok(textosEn(panelPasador).some((t) => t.includes('✓ ZIP de «MiMundo» descargado')), 'el boton manual tambien descarga el ZIP');
+  } finally {
+    URL.createObjectURL = createOriginal;
+  }
 });
 
 test('descubre la base real del juego (prefijo PlatformFilesystem) por el pack previo', async () => {
