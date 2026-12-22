@@ -4,12 +4,13 @@
 El cliente oficial solo trae en_us y zh_cn (assets/*/lang/), por lo que el
 español ni siquiera aparece en la lista de idiomas del juego. Este script
 inserta tres registros FILE en el payload EAGP embebido en
-public/client/v262/index.html (bloque eag-inline-assets-br) y además
-sustituye el contenido de los en_us por el mismo español: inyectado sin
-mod, cualquier perfil guardado en en_us ve español directamente (en esta
-build el inglés queda sustituido; para inglés de verdad, el cliente
-oficial). El selector sigue mostrando «English», pero sus textos son
-españoles:
+public/client/v262/index.html (bloque eag-inline-assets-br) con el español
+completo como es_es. El en_us queda con el inglés REAL original (extraído
+del cliente sin parchear, dadfff7^): sin mod, el juego arranca en español
+por el `lang: "es_es"` de las opciones, y elegir English en el selector
+muestra inglés de verdad. (Hubo una época en que el en_us se sustituía
+por el español para forzar el idioma en perfiles guardados; eso rompía
+la opción de inglés y se deshizo.)
 
   lang-es/minecraft.json -> assets/minecraft/lang/es_es.json
   lang-es/eagler.json    -> assets/eagler/lang/es_es.json
@@ -38,6 +39,8 @@ sin cambiar textos ni claves (4810). Las claves ausentes caen a en_us.
 eagler.json e iris.json son traducciones completas de sus en_us.
 """
 import base64
+import os
+import subprocess
 import json
 import re
 import struct
@@ -58,11 +61,39 @@ ENTRADAS = [
     ("minecraft.json", "assets/minecraft/lang/es_es.json"),
     ("eagler.json", "assets/eagler/lang/es_es.json"),
     ("iris.json", "assets/iris/lang/es_es.json"),
-    # Inyectado sin mod: el en_us del propio cliente pasa a ser el español.
-    ("minecraft.json", "assets/minecraft/lang/en_us.json"),
-    ("eagler.json", "assets/eagler/lang/en_us.json"),
-    ("iris.json", "assets/iris/lang/en_us.json"),
 ]
+
+_originales_cache = None
+
+
+def cargar_originales():
+    """en_us originales (bytes) de los tres espacios, del cliente sin
+    parchear (git dadfff7^). Se cachean en /tmp/en-original.json."""
+    global _originales_cache
+    if _originales_cache is not None:
+        return _originales_cache
+    cache = "/tmp/en-original.json"
+    if os.path.exists(cache):
+        datos = json.load(open(cache, encoding="utf-8"))
+    else:
+        txt = subprocess.run(
+            ["git", "show", "dadfff7^:public/client/v262/index.html"],
+            cwd=str(RAIZ), capture_output=True, check=True).stdout
+        _b, _c, data = extraer_payload(txt.decode("utf-8"))
+        fich = dict(parsear_epk(data)["ficheros"])
+        datos = {}
+        crudos = {}
+        for ns in ("minecraft", "eagler", "iris"):
+            crudo = fich[f"assets/{ns}/lang/en_us.json"]
+            datos[ns] = json.loads(crudo)
+            crudos[ns] = crudo
+        json.dump(datos, open(cache, "w", encoding="utf-8"), ensure_ascii=False)
+        _originales_cache = crudos
+        return _originales_cache
+    _originales_cache = {
+        ns: json.dumps(datos[ns], ensure_ascii=False, indent=4).encode("utf-8")
+        for ns in ("minecraft", "eagler", "iris")}
+    return _originales_cache
 BLOQUE_RE = re.compile(
     r'(<script[^>]*id="eag-inline-assets-br"[^>]*>)(.*?)(</script>)', re.S
 )
@@ -200,8 +231,13 @@ def main():
     presentes = dict(epk_trabajo["ficheros"])
     por_anadir = []
     por_reemplazar = []
-    for origen, destino in ENTRADAS:
-        contenido = (LANG_ES / origen).read_bytes()
+    entradas_todas = [( (LANG_ES / origen).read_bytes(), destino)
+                      for origen, destino in ENTRADAS]
+    originales_en = cargar_originales()
+    for ns in ("minecraft", "eagler", "iris"):
+        entradas_todas.append(
+            (originales_en[ns], f"assets/{ns}/lang/en_us.json"))
+    for contenido, destino in entradas_todas:
         if destino in presentes and presentes[destino] == contenido:
             print(f"ya presente y al dia, se omite: {destino}")
         elif destino in presentes:

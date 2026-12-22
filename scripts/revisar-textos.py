@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """PC virtual revisor de textos: audita TODOS los idiomas del cliente horneado.
 
-Compara el español empaquetado en public/client/v262/index.html (es_es y
-en_us inyectado, en los tres espacios minecraft/eagler/iris) contra el
-en_us original del cliente sin parchear (git dadfff7^) y contra
-lang-es/*.json y el zip del mod de idioma. Busca:
+Compara el español empaquetado en public/client/v262/index.html (es_es en
+los tres espacios minecraft/eagler/iris; el en_us horneado debe ser el
+inglés real original) contra el en_us original del cliente sin parchear
+(git dadfff7^) y contra lang-es/*.json y el zip del mod de idioma. Busca:
 
   - claves del original ausentes en español (saldrían crudas en el juego)
   - marcadores %s / %1$s / %% que no coinciden con el original
@@ -131,8 +131,9 @@ def main():
         if set(disco) != set(es):
             falla(f'{ns}: lang-es y el EPK difieren en claves '
                   f'({len(set(disco) ^ set(es))} distintas)')
-        if es != enus:
-            falla(f'{ns}: es_es y en_us horneados no son el mismo contenido')
+        if enus != en:
+            falla(f'{ns}: en_us horneado no es el inglés real original '
+                  f'(antes llevaba el español inyectado y elegir English no funcionaba)')
 
         faltan = sorted(set(en) - set(es))
         for k in faltan:
@@ -176,17 +177,32 @@ def main():
 
     # Zip del mod de idioma: el minecraft debe ser el mismo archivo completo.
     zips = [f for f in os.listdir(os.path.join(RAIZ, 'zeus-mods'))
-            if f.startswith('español') and f.endswith('.zip')]
+            if f.startswith('idiomas') and f.endswith('.zip')]
     if len(zips) != 1:
-        falla(f'lle: se esperaba 1 zip del mod de idioma, hay {len(zips)}: {zips}')
+        falla(f'mod: se esperaba 1 zip del pack de idiomas, hay {len(zips)}: {zips}')
     else:
         z = zipfile.ZipFile(os.path.join(RAIZ, 'zeus-mods', zips[0]))
         mc_disco = json.load(open(os.path.join(RAIZ, 'lang-es/minecraft.json'), encoding='utf-8'))
-        for lang in ('es_es', 'en_us'):
-            datos = json.loads(z.read(f'assets/minecraft/lang/{lang}.json'))
-            if datos != mc_disco:
-                falla(f'mod {zips[0]}: assets/minecraft/lang/{lang}.json no coincide con lang-es/minecraft.json')
-        print(f'[mod] {zips[0]}: minecraft coincide con lang-es')
+        datos_es = json.loads(z.read('assets/minecraft/lang/es_es.json'))
+        if datos_es != mc_disco:
+            falla(f'mod {zips[0]}: assets/minecraft/lang/es_es.json no coincide con lang-es/minecraft.json')
+        datos_en = json.loads(z.read('assets/minecraft/lang/en_us.json'))
+        if datos_en != orig['minecraft']:
+            falla(f'mod {zips[0]}: en_us no es el inglés real original '
+                  f'(el antiguo mod metía el español como en_us)')
+        for lang in ('fr_fr', 'de_de', 'it_it', 'pt_br', 'ca_es', 'ja_jp', 'ko_kr', 'ru_ru'):
+            try:
+                datos = json.loads(z.read(f'assets/minecraft/lang/{lang}.json'))
+                if len(datos) < 1000:
+                    falla(f'mod {zips[0]}: {lang} trae solo {len(datos)} claves')
+            except Exception as e:
+                falla(f'mod {zips[0]}: {lang} no es JSON válido: {e}')
+        lua_mod = z.read('main.lua').decode('utf-8')
+        if 'setOption' in lua_mod:
+            falla(f'mod {zips[0]}: main.lua fuerza el idioma con setOption '
+                  f'(la elección del selector debe respetarse)')
+        print(f'[mod] {zips[0]}: es_es = lang-es, en_us = inglés real, '
+              f'10 idiomas JSON válidos, sin forzar idioma')
 
     print()
     if avisos:

@@ -47,16 +47,20 @@ const VACIOS_PERMITIDOS = {
   iris: new Set(),
 };
 
-test('el cliente horneado trae el español completo en los tres espacios, sin claves crudas', () => {
+test('el cliente horneado trae el español completo en es_es y el inglés real en en_us', () => {
   const langs = leerLangsDelCliente();
   for (const ns of ['minecraft', 'eagler', 'iris']) {
     const crudoEs = langs[`assets/${ns}/lang/es_es.json`];
     const es = JSON.parse(crudoEs);
     const enUs = JSON.parse(langs[`assets/${ns}/lang/en_us.json`]);
     const disco = JSON.parse(fs.readFileSync(path.join(ROOT, 'lang-es', `${ns}.json`), 'utf8'));
-    // Mismo contenido en disco, en es_es y en el en_us inyectado.
-    assert.deepEqual(Object.keys(enUs).sort(), Object.keys(es).sort(), `${ns}: en_us y es_es difieren`);
-    assert.deepEqual(es, disco, `${ns}: el EPK no coincide con lang-es/${ns}.json`);
+    // es_es empaquetado == archivo en disco.
+    assert.deepEqual(es, disco, `${ns}: es_es no coincide con lang-es/${ns}.json`);
+    // en_us es el inglés real original: nada de español inyectado ahí.
+    // (Hubo una época en que en_us llevaba el español y elegir English
+    // no funcionaba; el jugador lo reportó y se corrigió.)
+    assert.notDeepEqual(enUs, es, `${ns}: en_us debe ser inglés real, no español`);
+    assert.ok(Object.keys(enUs).length > 50, `${ns}: en_us incompleto`);
     // Sin claves duplicadas en el JSON empaquetado (clave tras '{' o ',').
     const veces = (crudoEs.match(/(?:^|[{,]\s*)"(?:[^"\\]|\\.)*"\s*:/gm) || []).length;
     assert.equal(veces, Object.keys(es).length, `${ns}: claves duplicadas en el JSON`);
@@ -72,6 +76,10 @@ test('el cliente horneado trae el español completo en los tres espacios, sin cl
       }
     }
   }
+  // Señales inequívocas de inglés real en el minecraft en_us.
+  const enMc = JSON.parse(langs['assets/minecraft/lang/en_us.json']);
+  assert.equal(enMc['title.credits'], 'Copyright Mojang AB. Do not distribute!');
+  assert.equal(enMc['language.name'], 'English');
   const mc = JSON.parse(langs['assets/minecraft/lang/es_es.json']);
   assert.ok(Object.keys(mc).length >= 8000, 'minecraft debe traer el español completo (8728 claves)');
   // Las dos claves reportadas por el jugador: que nunca vuelvan a salir crudas.
