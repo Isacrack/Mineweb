@@ -38,6 +38,8 @@ plugins-src/*/target/
 IES-Craft.apk
 *.jks
 *.keystore
+# Registro del panel de administracion (quien entra y con que nombre).
+data/
 # Certificados y cuentas si algun dia se activan WSS/online en el puente.
 bridge262/bridge-cert.pem
 bridge262/bridge-key.pem

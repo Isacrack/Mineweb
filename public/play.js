@@ -155,6 +155,72 @@ function updateCurrentServer() {
   document.title = `${server && isPortalVariant(variant) ? server.name : 'Jugar'} — ${playState.config.school.name}`;
 }
 
+// Aviso al panel de administración (/admin) del nombre que el jugador se ha
+// puesto en el cliente. Se busca en el almacenamiento del navegador (el propio
+// y el del iframe del juego, mismo origen) una clave tipo username/nombre con
+// un valor con pinta de nombre de jugador. Es solo un aviso: el panel tambien
+// lee el nombre del login cuando alguien entra en multijugador por el gateway.
+// Si el cliente guarda el nombre en otro sitio, este aviso simplemente no salta.
+let beaconNameGuardado = null;
+
+function esNombreAvisable(valor) {
+  return typeof valor === 'string'
+    && /^[A-Za-z0-9_.\-]{3,24}$/.test(valor)
+    && !['steve', 'guest', 'player', 'alex', 'undefined', 'null'].includes(valor.toLowerCase());
+}
+
+function buscarNombreEnObjeto(objeto, profundidad) {
+  if (!objeto || typeof objeto !== 'object' || profundidad > 3) return null;
+  for (const [clave, valor] of Object.entries(objeto)) {
+    if (typeof valor === 'string' && /user|nick|name/i.test(clave) && esNombreAvisable(valor)) return valor;
+    if (valor && typeof valor === 'object') {
+      const encontrado = buscarNombreEnObjeto(valor, profundidad + 1);
+      if (encontrado) return encontrado;
+    }
+  }
+  return null;
+}
+
+function buscarNombreEnStorage(storage) {
+  try {
+    const total = Math.min(storage.length, 300);
+    for (let i = 0; i < total; i++) {
+      const clave = storage.key(i);
+      if (!clave) continue;
+      const raw = storage.getItem(clave);
+      if (!raw || raw.length > 20000) continue;
+      if (/user|nick|name|profile/i.test(clave)) {
+        if (esNombreAvisable(raw)) return raw;
+      }
+      if (raw[0] === '{' || raw[0] === '[') {
+        try {
+          const encontrado = buscarNombreEnObjeto(JSON.parse(raw), 0);
+          if (encontrado) return encontrado;
+        } catch { /* no era JSON util */ }
+      }
+    }
+  } catch { /* storage no accesible (cross-origin, etc.) */ }
+  return null;
+}
+
+function avisarNombreDetectado() {
+  let nombre = buscarNombreEnStorage(localStorage);
+  if (!nombre) {
+    const frame = byId('game-frame');
+    try {
+      if (frame?.contentWindow) nombre = buscarNombreEnStorage(frame.contentWindow.localStorage);
+    } catch { /* iframe de otro origen: no se puede leer */ }
+  }
+  if (!nombre || nombre === beaconNameGuardado) return;
+  beaconNameGuardado = nombre;
+  fetch('/api/beacon', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: nombre, client: playState.variant || '' }),
+    keepalive: true
+  }).catch(() => { /* el registro es secundario: nunca molestar al juego */ });
+}
+
 // El teclado tiene que ir al juego: si el foco queda en un botón del portal
 // (p. ej. el de la red elegida), WASD/Espacio no mueven al jugador.
 function focusGameFrame() {
@@ -267,6 +333,9 @@ async function init() {
     renderServerList();
     loadClient();
     refreshStatus();
+    setInterval(() => {
+      if (document.visibilityState === 'visible') avisarNombreDetectado();
+    }, 4000);
   } catch (error) {
     console.error(error);
     byId('game-loading').hidden = true;
@@ -289,6 +358,8 @@ document.querySelectorAll('.client-variant').forEach((button) => {
     }
     if (playState.variant === variant.id) return;
     playState.variant = variant.id;
+    beaconNameGuardado = null; // al cambiar de cliente, volver a avisar el nombre
+    setTimeout(avisarNombreDetectado, 2000);
     try { localStorage.setItem('iescraft-client-variant', variant.id); } catch { /* sin storage */ }
     loadClient();
     closeSidebar();
