@@ -320,3 +320,19 @@ test('el EPK del cliente trae español en es_es e inglés real en en_us', () => 
   assert.ok(Object.keys(JSON.parse(halladas['assets/eagler/lang/en_us.json'])).length > 50);
   assert.ok(Object.keys(JSON.parse(halladas['assets/iris/lang/en_us.json'])).length > 50);
 });
+
+test('la 26.4 (zeus) se sirve con la misma inyeccion que la 26.2', () => {
+  const crudo = fs.readFileSync(path.join(ROOT, 'public', 'client', 'v264', 'index.html'), 'utf8');
+  assert.ok(crudo.includes('<title>Eaglercraft 26.4 (zeus/master)</title>'), 'el archivo versionado es el cliente 26.4');
+  const horneado = buildZeusHtml(crudo);
+  assert.ok(horneado.includes('lang: "es_es"'), 'espanol por defecto en la 26.4');
+  assert.ok(horneado.includes('allowBootMenu: true'), 'menu de arranque activado');
+  assert.ok(horneado.includes('music.epk'), 'musica externa anadida a la 26.4');
+  assert.ok(horneado.includes('iesCraftPasadorBtn'), 'panel de packs y pasador inyectado en la 26.4');
+  const servidor = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
+  assert.ok(servidor.includes("'/client/v264/'"), 'ruta /client/v264/ en el servidor');
+  assert.ok(servidor.includes('npm run client:update:v264'), 'instalador de la 26.4 anunciado en el servidor');
+  assert.ok(servidor.includes('music'), 'la musica de la 26.4 se sirve desde la carpeta v262');
+  const playHtml = fs.readFileSync(path.join(ROOT, 'public', 'play.html'), 'utf8');
+  assert.ok(playHtml.includes('data-variant="v264"'), 'boton 26.4 en la pantalla de juego');
+});

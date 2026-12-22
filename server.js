@@ -62,6 +62,19 @@ function zeusHtml() {
   }
   return clientV262Html;
 }
+
+const clientV264Path = process.env.CLIENT_V264_PATH
+  || path.join(ROOT, 'public', 'client', 'v264', 'index.html');
+let clientV264Html = null;
+
+// La pagina zeus 26.4 se construye igual que la 26.2 (buildZeusHtml es
+// generico: lee los tamanos del propio archivo) y se cachea al primer uso.
+function zeusHtml264() {
+  if (clientV264Html === null && fs.existsSync(clientV264Path)) {
+    clientV264Html = buildZeusHtml(fs.readFileSync(clientV264Path, 'utf8'));
+  }
+  return clientV264Html;
+}
 function ownClientEntry(id, label, version, description, stateLabel) {
   return {
     id,
@@ -116,6 +129,17 @@ const clientVariants = [
     available: fs.existsSync(clientV262Path),
     path: '/client/v262/',
     installCommand: 'npm run client:update:v262',
+    kind: 'own'
+  },
+  {
+    id: 'v264',
+    label: '26.4',
+    version: '26.4',
+    description: 'Eaglercraft 26.4 (zeus): menú propio; no entra en los Paper 1.8.8.',
+    stateLabel: 'zeus · menú propio',
+    available: fs.existsSync(clientV264Path),
+    path: '/client/v264/',
+    installCommand: 'npm run client:update:v264',
     kind: 'own'
   },
 ];
@@ -352,6 +376,35 @@ app.get(['/client/v262', '/client/v262/', '/client/v262/index.html'], (req, res,
     res.type('html');
     if (html !== null) res.send(html);
     else res.sendFile(clientV262Path);
+  } catch (error) {
+    next(error);
+  }
+});
+
+// La musica que buildZeusHtml anade a la 26.4 (music*.epk junto a la pagina)
+// se sirve desde la carpeta de la 26.2, que ya los trae.
+app.get(/^\/client\/v264\/(music\d*\.epk)$/, (req, res, next) => {
+  const archivo = path.join(ROOT, 'public', 'client', 'v262', req.params[0]);
+  if (fs.existsSync(archivo)) res.sendFile(archivo);
+  else next();
+});
+
+app.get(['/client/v264', '/client/v264/', '/client/v264/index.html'], (req, res, next) => {
+  if (!fs.existsSync(clientV264Path)) {
+    res.status(404).type('text/plain').send(
+      'Cliente 26.4 (zeus) no instalado en el servidor.\n'
+      + 'En el PC del servidor ejecuta: npm run client:update:v264\n'
+      + 'y reinicia con npm start. Mientras tanto, usa la versión 1.8.8 o la 26.2.'
+    );
+    return;
+  }
+  try {
+    setClientCSP(req, res, [...ZEUS_LAN_RELAY_ORIGINS, ...ZEUS_PACK_ORIGINS, ...getZeusBridgeConnectSources(req)]);
+    res.set('Cache-Control', 'no-store');
+    const html = zeusHtml264();
+    res.type('html');
+    if (html !== null) res.send(html);
+    else res.sendFile(clientV264Path);
   } catch (error) {
     next(error);
   }

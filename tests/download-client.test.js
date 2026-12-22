@@ -47,6 +47,12 @@ test('ambas variantes tienen hash fijado; --sha256 explícito manda', () => {
   assert.equal(VARIANTS.v262.pinnedSha256.length, 64);
   assert.ok(VARIANTS.v262.pinnedSha256.startsWith('fc4acefb'));
   assert.equal(expectedSha256(VARIANTS.v262), VARIANTS.v262.pinnedSha256);
+  // 26.4: HTML directo (sin ZIP oficial todavia), hash fijado del HTML tal cual.
+  assert.equal(VARIANTS.v264.pinnedSha256.length, 64);
+  assert.ok(VARIANTS.v264.pinnedSha256.startsWith('36d1b23d'));
+  assert.equal(VARIANTS.v264.directHtml, true);
+  assert.equal(expectedSha256(VARIANTS.v264), VARIANTS.v264.pinnedSha256);
+  assert.ok(VARIANTS.v264.output.replaceAll('\\', '/').endsWith('client/v264/index.html'));
   assert.equal(expectedSha256(VARIANTS.v262, { cliSha256: 'DEF456' }), 'def456');
   assert.equal(expectedSha256(VARIANTS.v188, { cliSha256: 'DEF456' }), 'def456');
 });
