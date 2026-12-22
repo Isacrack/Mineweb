@@ -208,6 +208,8 @@ test('la página zeus entra con tu nombre elegido (defaultUsername), no con Gues
   assert.ok(versionado.includes('iesCraftCopyrightBtn'), 'boton de modo sin copyright en el menu');
   assert.ok(versionado.includes('screenChanged'), 'deteccion del menu principal por hook');
   assert.ok(versionado.includes('[IESCraft][pantalla]'), 'el formato de screenChanged se registra para el volcado');
+  assert.ok(versionado.includes('.screenChanged = handlerPantalla'), 'el hook se registra arriba y en hooks');
+  assert.ok(versionado.includes('colocarBotonesMenu'), 'la columna se coloca bajo los botones nativos');
   assert.ok(!versionado.includes('position:fixed;left:10px;bottom:10px;z-index:999990'), 'sin la pildora flotante de packs');
   assert.ok(html.includes('iesCraftCopyrightBtn'), 'buildZeusHtml inyecta los botones de menu');
   // Bootstrap del server-worker: tamaños de assets.epk corregidos a los del
