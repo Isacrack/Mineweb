@@ -44,6 +44,7 @@ function rutasDeEpkV2(ruta) {
   const inner = zlib.gunzipSync(data.subarray(off, data.length - 8));
   let o = 0;
   const rutas = [];
+  const metas = [];
   let registros = 0;
   for (;;) {
     const tag = inner.subarray(o, o + 4).toString('ascii');
@@ -60,11 +61,15 @@ function rutasDeEpkV2(ruta) {
       const crc = inner.readUInt32BE(o); o += 4;
       const contenido = inner.subarray(o, o + tam - 5);
       assert.equal(crc32(contenido), crc, rutaF + ': CRC');
-      assert.equal(contenido.subarray(0, 4).toString('ascii'), 'OggS', rutaF + ': debe ser Ogg');
+      if (rutaF === 'pack.mcmeta') {
+        metas.push(JSON.parse(contenido.toString('utf-8')));
+      } else {
+        assert.equal(contenido.subarray(0, 4).toString('ascii'), 'OggS', rutaF + ': debe ser Ogg');
+        rutas.push(rutaF);
+      }
       o += tam - 5;
       assert.equal(inner.subarray(o, o + 2).toString('ascii'), ':>');
       o += 2;
-      rutas.push(rutaF);
     } else {
       assert.fail(ruta + ': registro desconocido ' + tag);
     }
@@ -72,7 +77,7 @@ function rutasDeEpkV2(ruta) {
   }
   assert.equal(o, inner.length, ruta + ': sobran bytes en el stream');
   assert.equal(count, registros, ruta + ': count de cabecera');
-  return rutas;
+  return { rutas, metas };
 }
 
 test('la música oficial viene en music.epk/music2.epk/music3.epk junto al cliente', () => {
@@ -81,7 +86,13 @@ test('la música oficial viene en music.epk/music2.epk/music3.epk junto al clien
     const ruta = path.join(DIR, nombre);
     assert.ok(fs.existsSync(ruta), 'falta ' + nombre + ' (python3 scripts/build-musica.py)');
     assert.ok(fs.statSync(ruta).size < 100_000_000, nombre + ' debe caber en el limite de GitHub');
-    todas.push(...rutasDeEpkV2(ruta));
+    const leido = rutasDeEpkV2(ruta);
+    // Cada EPK lleva su pack.mcmeta con formato declarado: sin el, el juego
+    // se queja de «missing mandatory fields» y lo trata como pack de reserva.
+    assert.equal(leido.metas.length, 1, nombre + ': un pack.mcmeta propio');
+    assert.deepEqual(leido.metas[0].pack.min_format, [88, 0], nombre + ': min_format');
+    assert.deepEqual(leido.metas[0].pack.max_format, [88, 0], nombre + ': max_format');
+    todas.push(...leido.rutas);
   }
   assert.equal(new Set(todas).size, todas.length, 'sin rutas duplicadas entre EPKs');
   assert.equal(todas.length, 92, 'los 92 .ogg que pide sounds.json');
@@ -99,7 +110,7 @@ test('la música oficial viene en music.epk/music2.epk/music3.epk junto al clien
     assert.ok(todas.includes(esperada), 'falta ' + esperada);
   }
   // El primer EPK trae la música de menú (suena en cuanto carga).
-  const delPrimero = rutasDeEpkV2(path.join(DIR, 'music.epk'));
+  const delPrimero = rutasDeEpkV2(path.join(DIR, 'music.epk')).rutas;
   assert.ok(delPrimero.some((r) => r.includes('/music/menu/')), 'music.epk debe traer el menú');
   // Y el cliente horneado los pide en assetsURI, en segundo plano.
   const html = fs.readFileSync(path.join(DIR, 'index.html'), 'utf8');
