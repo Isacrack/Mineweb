@@ -82,6 +82,14 @@ def construir_epk(nombre, rutas_a_contenido):
     inner += registro_head("file-type", "epk/resources")
     inner += registro_head("world-name", nombre)
     inner += registro_head("world-owner", "eagler-26.2")
+    # pack.mcmeta propio: sin él, el juego sintetiza unos metadatos con
+    # pack_format nuevo y sin min/max («missing mandatory fields») y trata
+    # el pack con tipo de reserva; con él, se registra como pack normal.
+    meta = {"pack": {"min_format": [88, 0], "max_format": [88, 0],
+                     "description": f"Música oficial del juego ({nombre})"}}
+    rutas_a_contenido = dict(rutas_a_contenido)
+    rutas_a_contenido.setdefault(
+        "pack.mcmeta", json.dumps(meta, ensure_ascii=False).encode("utf-8"))
     for ruta in sorted(rutas_a_contenido):
         inner += registro_file(ruta, rutas_a_contenido[ruta])
     inner += b"END$"

@@ -249,6 +249,26 @@ def main():
         print(f'[mod] {zips[0]}: es_es = lang-es, en_us = inglés real, '
               f'10 idiomas JSON válidos, sin forzar idioma')
 
+    # Los otros 8 idiomas van horneados en el EPK (mismo contenido que el
+    # zip del mod) y registrados en pack.mcmeta: sin registro, el selector
+    # de Options -> Language no los ofrece aunque el fichero exista.
+    meta = json.loads(horneado['pack.mcmeta'].decode('utf-8'))
+    idiomas_meta = meta.get('language', {})
+    zmod = zipfile.ZipFile(os.path.join(RAIZ, 'zeus-mods', zips[0])) if len(zips) == 1 else None
+    for lang in ('fr_fr', 'de_de', 'it_it', 'pt_br', 'ca_es', 'ja_jp', 'ko_kr', 'ru_ru'):
+        ruta = f'assets/minecraft/lang/{lang}.json'
+        if ruta not in horneado:
+            falla(f'{ruta}: falta en el EPK horneado (Options -> Language no lo ofrece)')
+            continue
+        datos = json.loads(horneado[ruta].decode('utf-8'))
+        if len(datos) < 1000:
+            falla(f'{ruta}: solo {len(datos)} claves horneadas')
+        if zmod is not None and datos != json.loads(zmod.read(ruta).decode('utf-8')):
+            falla(f'{ruta}: el EPK y el zip del mod difieren')
+        if lang not in idiomas_meta:
+            falla(f'pack.mcmeta: {lang} no está registrado en la sección language')
+    print('[idiomas] 8 idiomas horneados en el EPK y registrados en pack.mcmeta')
+
     # EPKs de música oficial junto al cliente: exactamente los .ogg que pide
     # sounds.json para music/* y records/*, sin duplicados entre EPKs.
     dir_v262 = os.path.join(RAIZ, 'public/client/v262')
@@ -257,7 +277,12 @@ def main():
     rutas_musica = []
     for f in epks_musica:
         try:
-            rutas_musica += rutas_epk_v2(open(os.path.join(dir_v262, f), 'rb').read())
+            # pack.mcmeta queda fuera del recuento de .ogg (no es audio) pero
+            # debe estar: sin formato declarado, el juego lo trata mal.
+            estas = rutas_epk_v2(open(os.path.join(dir_v262, f), 'rb').read())
+            if 'pack.mcmeta' not in estas:
+                falla(f'música {f}: falta pack.mcmeta (min/max_format)')
+            rutas_musica += [r for r in estas if r != 'pack.mcmeta']
         except Exception as e:
             falla(f'música {f}: EPK v2 inválido: {e}')
     sj = json.loads(horneado['assets/minecraft/sounds.json'])

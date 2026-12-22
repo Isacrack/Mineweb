@@ -16,6 +16,13 @@ la opción de inglés y se deshizo.)
   lang-es/eagler.json    -> assets/eagler/lang/es_es.json
   lang-es/iris.json      -> assets/iris/lang/es_es.json
 
+Además hornea en el EPK los otros 8 idiomas del pack (fr_fr, de_de, it_it,
+pt_br, ca_es, ja_jp, ko_kr, ru_ru) tomados del zip del mod de idiomas
+(zeus-mods/idiomas x10 (*).zip, generado por scripts/build-idiomas.py),
+registrados también en pack.mcmeta: el selector ofrece los 10 idiomas sin
+instalar ningún mod. (El mod sigue existiendo para clientes zeus oficiales
+sin modificar; su contenido es el mismo.)
+
 Formato EAGP v2.0 (verificable en el compilador oficial de lax1dude,
 EPKCompiler.java): cabecera "EAGPKG$$" + u8 ver + u8 nombre + u16 comentario
 + u64 timestamp + u32 registros + u8 compresión, seguida de registros HEAD
@@ -46,6 +53,7 @@ import re
 import struct
 import sys
 import time
+import zipfile
 import zlib
 from pathlib import Path
 
@@ -57,6 +65,26 @@ except ImportError:
 RAIZ = Path(__file__).resolve().parent.parent
 HTML = RAIZ / "public" / "client" / "v262" / "index.html"
 LANG_ES = RAIZ / "lang-es"
+# Los otros 8 idiomas del pack se hornean también en el EPK, tomados del zip
+# del mod de idiomas (ver la cabecera del archivo).
+IDIOMAS_EXTRA = ["fr_fr", "de_de", "it_it", "pt_br", "ca_es", "ja_jp",
+                 "ko_kr", "ru_ru"]
+
+
+def cargar_idiomas_extra():
+    """Bytes de assets/minecraft/lang/<codigo>.json desde el zip del mod."""
+    zips = sorted((RAIZ / "zeus-mods").glob("idiomas x10 (*).zip"))
+    if not zips:
+        sys.exit("Falta el zip del mod de idiomas en zeus-mods/; abortando.")
+    datos = {}
+    with zipfile.ZipFile(zips[-1]) as z:
+        for codigo in IDIOMAS_EXTRA:
+            ruta = f"assets/minecraft/lang/{codigo}.json"
+            try:
+                datos[codigo] = z.read(ruta)
+            except KeyError:
+                sys.exit(f"El mod {zips[-1].name} no trae {ruta}; abortando.")
+    return datos
 ENTRADAS = [
     ("minecraft.json", "assets/minecraft/lang/es_es.json"),
     ("eagler.json", "assets/eagler/lang/es_es.json"),
@@ -203,18 +231,29 @@ def main():
     if epk["comp"] != "0":
         sys.exit(f"EPK con compresion '{epk['comp']}': este script solo "
                  f"soporta EPK sin compresion interna (comp='0').")
-    # 1) Registrar es_es en el indice de idiomas de pack.mcmeta: la lista de
-    #    Options -> Language sale de esa seccion "language", no del escaneo
-    #    de ficheros; sin la entrada, los es_es.json no aparecen en el juego.
+    # 1) Registrar los idiomas horneados en el indice de pack.mcmeta: la
+    #    lista de Options -> Language sale de esa seccion "language", no del
+    #    escaneo de ficheros; sin la entrada, el idioma no aparece en el juego.
     data_trabajo = data
     epk_trabajo = epk
     meta_txt = dict(epk["ficheros"]).get("pack.mcmeta")
     if meta_txt is None:
         sys.exit("pack.mcmeta no encontrado en el EPK; abortando.")
     meta = json.loads(meta_txt.decode("utf-8"))
-    if "es_es" not in meta.get("language", {}):
-        meta.setdefault("language", {})["es_es"] = {
-            "name": "Español", "region": "España", "bidirectional": False}
+    idiomas_extra = cargar_idiomas_extra()
+    registros = {"es_es": {"name": "Español", "region": "España",
+                           "bidirectional": False}}
+    for codigo, contenido in idiomas_extra.items():
+        datos_idioma = json.loads(contenido.decode("utf-8"))
+        registros[codigo] = {
+            "name": datos_idioma.get("language.name", codigo),
+            "region": datos_idioma.get("language.region", ""),
+            "bidirectional": False}
+    faltan_meta = [c for c in registros
+                   if c not in meta.get("language", {})]
+    if faltan_meta:
+        for codigo in faltan_meta:
+            meta.setdefault("language", {})[codigo] = registros[codigo]
         nuevo_meta = json.dumps(
             meta, ensure_ascii=False, separators=(',', ':')).encode("utf-8")
         ini, fin = epk["spans"]["pack.mcmeta"]
@@ -224,15 +263,19 @@ def main():
         struct.pack_into(">I", data_trabajo, ini - 4, crc)
         data_trabajo = bytes(data_trabajo)
         epk_trabajo = parsear_epk(data_trabajo)
-        print(f"pack.mcmeta: es_es registrado ({len(nuevo_meta)} bytes)")
+        print("pack.mcmeta: idiomas registrados: " + ", ".join(faltan_meta)
+              + f" ({len(nuevo_meta)} bytes)")
     else:
-        print("pack.mcmeta: es_es ya estaba registrado")
+        print("pack.mcmeta: los idiomas ya estaban registrados")
 
     presentes = dict(epk_trabajo["ficheros"])
     por_anadir = []
     por_reemplazar = []
     entradas_todas = [( (LANG_ES / origen).read_bytes(), destino)
                       for origen, destino in ENTRADAS]
+    for codigo, contenido in idiomas_extra.items():
+        entradas_todas.append(
+            (contenido, f"assets/minecraft/lang/{codigo}.json"))
     originales_en = cargar_originales()
     for ns in ("minecraft", "eagler", "iris"):
         entradas_todas.append(

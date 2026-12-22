@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
+import AdmZip from 'adm-zip';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -24,6 +25,9 @@ function leerLangsDelCliente() {
   for (const ns of ['minecraft', 'eagler', 'iris']) {
     buscadas.add(`assets/${ns}/lang/es_es.json`);
     buscadas.add(`assets/${ns}/lang/en_us.json`);
+  }
+  for (const codigo of ['fr_fr', 'de_de', 'it_it', 'pt_br', 'ca_es', 'ja_jp', 'ko_kr', 'ru_ru']) {
+    buscadas.add(`assets/minecraft/lang/${codigo}.json`);
   }
   const halladas = {};
   for (;;) {
@@ -85,4 +89,15 @@ test('el cliente horneado trae el español completo en es_es y el inglés real e
   // Las dos claves reportadas por el jugador: que nunca vuelvan a salir crudas.
   assert.match(mc['options.accessibility'], /accesibilidad/);
   assert.match(mc['options.languageAccuracyWarning'], /traducciones/);
+  // Los otros 8 idiomas del pack tambien van horneados en el EPK (desde el
+  // zip del mod), asi que el selector los ofrece sin instalar el mod.
+  const nombreZip = fs.readdirSync(path.join(ROOT, 'zeus-mods')).find((f) => f.startsWith('idiomas'));
+  assert.ok(nombreZip, 'zip del mod de idiomas en zeus-mods/');
+  const zip = new AdmZip(path.join(ROOT, 'zeus-mods', nombreZip));
+  for (const codigo of ['fr_fr', 'de_de', 'it_it', 'pt_br', 'ca_es', 'ja_jp', 'ko_kr', 'ru_ru']) {
+    const horneado = JSON.parse(langs[`assets/minecraft/lang/${codigo}.json`]);
+    const delZip = JSON.parse(zip.readAsText(`assets/minecraft/lang/${codigo}.json`));
+    assert.deepEqual(horneado, delZip, codigo + ': el EPK no coincide con el zip del mod');
+    assert.ok(Object.keys(horneado).length > 1000, codigo + ' horneado incompleto');
+  }
 });
