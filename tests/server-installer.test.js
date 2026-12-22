@@ -362,3 +362,31 @@ test('el respaldo de GitHub Pages publica el HTML de cada versión sin servidor 
     assert.ok(landing.includes(`https://isacrack.github.io/Quenq-server/${id}/`), id);
   }
 });
+
+test('las versiones se listan de la mas nueva a la mas vieja y estan todas', async () => {
+  // Portal (/play): el orden lo manda el array clientVariants de server.js.
+  const servidor = await fsp.readFile(path.join(ROOT, 'server.js'), 'utf8');
+  const bloque = servidor.slice(
+    servidor.indexOf('const clientVariants'),
+    servidor.indexOf('// LAN al instante')
+  );
+  const ordenPortal = [...bloque.matchAll(/(?:id: '|ownClientEntry\(')([a-z0-9]+)/g)].map((m) => m[1]);
+  assert.deepEqual(
+    ordenPortal,
+    ['v264', 'v262', 'vbedrock', 'v1122w', 'v1122', 'v188w', 'v188', 'quenq', 'v152'],
+    'portal: 26.4, 26.2, Bedrock, 1.12.2, 1.8.8 y 1.5.2 (WASM-GC antes que JS)'
+  );
+  // Todas las instalables (scripts/download-client.js) estan en el portal.
+  for (const id of ['v188', 'v262', 'v264', 'vbedrock', 'v152', 'v188w', 'v1122', 'v1122w']) {
+    assert.ok(ordenPortal.includes(id), `el portal ofrece ${id}`);
+  }
+  // Pagina de Pages: mismas tarjetas en el mismo orden (sin la pestana
+  // quenq-server, que alli es la misma 1.8.8: lo explica la nota final).
+  const landing = await fsp.readFile(path.join(ROOT, 'pages', 'index.html'), 'utf8');
+  const ordenPaginas = [...landing.matchAll(/<a class="card" href="(v[0-9a-z]+)\/"/g)].map((m) => m[1]);
+  assert.deepEqual(
+    ordenPaginas,
+    ['v264', 'v262', 'vbedrock', 'v1122w', 'v1122', 'v188w', 'v188', 'v152'],
+    'Pages: las 8 versiones desplegadas, de la mas nueva a la mas vieja'
+  );
+});
