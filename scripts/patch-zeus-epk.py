@@ -23,6 +23,10 @@ registrados también en pack.mcmeta: el selector ofrece los 10 idiomas sin
 instalar ningún mod. (El mod sigue existiendo para clientes zeus oficiales
 sin modificar; su contenido es el mismo.)
 
+También sube a 1.0 el volumen declarado de la música en sounds.json (las
+pistas tranquilas de music.* traen 0.4 y en el móvil casi no se oyen); los
+efectos de sonido no se tocan.
+
 Formato EAGP v2.0 (verificable en el compilador oficial de lax1dude,
 EPKCompiler.java): cabecera "EAGPKG$$" + u8 ver + u8 nombre + u16 comentario
 + u64 timestamp + u32 registros + u8 compresión, seguida de registros HEAD
@@ -224,6 +228,33 @@ def extraer_payload(html: str):
     return m, crudo, brotli.decompress(crudo)
 
 
+def volumen_musica_alto(datos):
+    """Sube a 1.0 el volumen (<1) declarado de la musica en sounds.json.
+
+    Las pistas tranquilas de music.* traen volume 0.4 por defecto; en el
+    movil apenas se oyen. Solo se tocan los eventos music.* y music_disc.*;
+    si ninguno necesita cambio, devuelve los bytes tal cual (idempotente).
+    """
+    sj = json.loads(datos.decode("utf-8"))
+    cambio = False
+    for evento, defn in sj.items():
+        if not (evento.startswith("music.") or evento.startswith("music_disc.")):
+            continue
+        if not isinstance(defn, dict):
+            continue
+        for s in defn.get("sounds", []):
+            if (isinstance(s, dict)
+                    and isinstance(s.get("volume"), (int, float))
+                    and not isinstance(s.get("volume"), bool)
+                    and s["volume"] < 1.0):
+                s["volume"] = 1.0
+                cambio = True
+    if not cambio:
+        return datos
+    return json.dumps(sj, ensure_ascii=False,
+                      separators=(',', ':')).encode("utf-8")
+
+
 def main():
     html = HTML.read_text(encoding="utf-8")
     bloque, crudo, data = extraer_payload(html)
@@ -276,6 +307,10 @@ def main():
     for codigo, contenido in idiomas_extra.items():
         entradas_todas.append(
             (contenido, f"assets/minecraft/lang/{codigo}.json"))
+    if "assets/minecraft/sounds.json" in presentes:
+        entradas_todas.append(
+            (volumen_musica_alto(presentes["assets/minecraft/sounds.json"]),
+             "assets/minecraft/sounds.json"))
     originales_en = cargar_originales()
     for ns in ("minecraft", "eagler", "iris"):
         entradas_todas.append(

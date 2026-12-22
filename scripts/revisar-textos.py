@@ -287,19 +287,28 @@ def main():
             falla(f'música {f}: EPK v2 inválido: {e}')
     sj = json.loads(horneado['assets/minecraft/sounds.json'])
     pedidos = set()
-    for defn in sj.values():
+    flojos = []
+    for evento, defn in sj.items():
         for s in defn.get('sounds', []):
             if isinstance(s, dict) and s.get('type') != 'event':
                 nm = s.get('name', '')
                 if nm.startswith('music/') or nm.startswith('records/'):
                     pedidos.add(f'assets/minecraft/sounds/{nm}.ogg')
+            if (evento.startswith('music.') or evento.startswith('music_disc.')) \
+                    and isinstance(s, dict) \
+                    and isinstance(s.get('volume'), (int, float)) \
+                    and s['volume'] < 1.0:
+                flojos.append(f"{evento}:{s.get('name')}={s['volume']}")
+    if flojos:
+        falla(f'música: volumen declarado <1 en {len(flojos)} sonidos '
+              f'(en el movil no se oye): {flojos[:5]}')
     if set(rutas_musica) != pedidos or len(rutas_musica) != len(set(rutas_musica)):
         falla(f'música: los EPK traen {len(rutas_musica)} rutas y sounds.json pide '
               f'{len(pedidos)} (faltan {sorted(pedidos - set(rutas_musica))[:5]}, '
               f'sobran {sorted(set(rutas_musica) - pedidos)[:5]})')
     else:
         print(f'[música] {len(epks_musica)} EPKs con los {len(pedidos)} .ogg '
-              f'oficiales que pide sounds.json')
+              f'oficiales que pide sounds.json, volumen de music.* a 1.0')
 
     print()
     if avisos:
