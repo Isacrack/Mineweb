@@ -347,6 +347,18 @@ export function buildZeusHtml(template) {
       'new Uint8Array(' + mAssets[2] + ')).buffer');
   }
   html = html.replace(/\ballowBootMenu\s*:\s*false\b/, 'allowBootMenu: true');
+  // Musica oficial: EPKs externos junto a la pagina (music.epk, music2.epk,
+  // music3.epk; ver scripts/build-musica.py). Sin ellos el cliente trae los
+  // efectos pero no la musica: desactiva la musica de fondo y los discos
+  // («Optional music pack is not installed») y music.menu suena vacio cada
+  // poco. Se anaden a assetsURI tras sounds.epk, en segundo plano
+  // (background), como los EPK del cliente oficial. Idempotente.
+  if (!html.includes('"music.epk"')) {
+    html = html.replace(
+      /(\{\s*url:\s*"sounds\.epk[^"]*",\s*path:\s*"",\s*background:\s*true\s*\})/,
+      '$1,\n\t\t\t\t{ url: "music.epk", path: "", background: true },\n\t\t\t\t{ url: "music2.epk", path: "", background: true },\n\t\t\t\t{ url: "music3.epk", path: "", background: true }'
+    );
+  }
   // El idioma de arranque hay que fijarlo en el <head>, antes de que
   // arranque el cliente (WASM): al final del body ya ha decidido el locale
   // y sale en ingles. Se fuerza navigator/Intl a es-ES para nacer en

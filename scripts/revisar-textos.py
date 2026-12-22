@@ -20,10 +20,12 @@ nombres propios, símbolos o formatos, pero hay que echarles un ojo).
 Uso:  python3 scripts/revisar-textos.py [--original /tmp/en-original.json]
 Salida: resumen por comprobación; código de salida 1 si algo falla.
 """
+import gzip
 import importlib.util
 import json
 import os
 import re
+import struct
 import subprocess
 import sys
 import zipfile
@@ -51,6 +53,49 @@ def entradas_epk(html):
     _bloque, _crudo, data = pk.extraer_payload(html)
     epk = pk.parsear_epk(data)
     return {ruta: contenido for ruta, contenido in epk['ficheros']}
+
+
+def rutas_epk_v2(data):
+    """Rutas FILE de un EPK v2 (registros gzip tras la cabecera, comp 'G')."""
+    if data[:8] != b'EAGPKG$$':
+        raise ValueError('magic EAGPKG$$ no encontrado')
+    off = 8
+    off += 1 + data[off]          # versión
+    off += 1 + data[off]          # nombre
+    off += 2                      # comentario (u16) + su contenido
+    off += struct.unpack('>H', data[off - 2:off])[0]
+    off += 8                      # timestamp
+    count = struct.unpack('>I', data[off:off + 4])[0]
+    off += 4
+    if data[off:off + 1] != b'G':
+        raise ValueError('comp distinto de G en EPK v2')
+    off += 1
+    if data[-8:] != b':::YEE:>':
+        raise ValueError('trailer :::YEE:> ausente')
+    inner = gzip.decompress(data[off:-8])
+    rutas = []
+    registros = 0
+    o = 0
+    while True:
+        tag = inner[o:o + 4]
+        o += 4
+        if tag == b'END$':
+            break
+        if tag == b'HEAD':
+            kl = inner[o]
+            vl = struct.unpack('>I', inner[o + 1 + kl:o + 1 + kl + 4])[0]
+            o += 1 + kl + 4 + vl + 1
+        elif tag == b'FILE':
+            pl = inner[o]
+            rutas.append(inner[o + 1:o + 1 + pl].decode('utf-8'))
+            tam = struct.unpack('>I', inner[o + 1 + pl:o + 1 + pl + 4])[0]
+            o += 1 + pl + 8 + (tam - 5) + 2
+        else:
+            raise ValueError(f'registro desconocido {tag!r}')
+        registros += 1
+    if registros != count:
+        raise ValueError(f'count de cabecera {count} != registros {registros}')
+    return rutas
 
 
 def originales():
@@ -203,6 +248,33 @@ def main():
                   f'(la elección del selector debe respetarse)')
         print(f'[mod] {zips[0]}: es_es = lang-es, en_us = inglés real, '
               f'10 idiomas JSON válidos, sin forzar idioma')
+
+    # EPKs de música oficial junto al cliente: exactamente los .ogg que pide
+    # sounds.json para music/* y records/*, sin duplicados entre EPKs.
+    dir_v262 = os.path.join(RAIZ, 'public/client/v262')
+    epks_musica = sorted(f for f in os.listdir(dir_v262)
+                         if re.fullmatch(r'music\d*\.epk', f))
+    rutas_musica = []
+    for f in epks_musica:
+        try:
+            rutas_musica += rutas_epk_v2(open(os.path.join(dir_v262, f), 'rb').read())
+        except Exception as e:
+            falla(f'música {f}: EPK v2 inválido: {e}')
+    sj = json.loads(horneado['assets/minecraft/sounds.json'])
+    pedidos = set()
+    for defn in sj.values():
+        for s in defn.get('sounds', []):
+            if isinstance(s, dict) and s.get('type') != 'event':
+                nm = s.get('name', '')
+                if nm.startswith('music/') or nm.startswith('records/'):
+                    pedidos.add(f'assets/minecraft/sounds/{nm}.ogg')
+    if set(rutas_musica) != pedidos or len(rutas_musica) != len(set(rutas_musica)):
+        falla(f'música: los EPK traen {len(rutas_musica)} rutas y sounds.json pide '
+              f'{len(pedidos)} (faltan {sorted(pedidos - set(rutas_musica))[:5]}, '
+              f'sobran {sorted(set(rutas_musica) - pedidos)[:5]})')
+    else:
+        print(f'[música] {len(epks_musica)} EPKs con los {len(pedidos)} .ogg '
+              f'oficiales que pide sounds.json')
 
     print()
     if avisos:
