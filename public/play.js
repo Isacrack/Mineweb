@@ -65,6 +65,13 @@ function renderZeusBridgeInfo() {
   box.hidden = activeVariant().id !== 'v262';
 }
 
+// Modo sin copyright: la 26.2 no descarga la musica oficial de Mojang/C418
+// (audio con copyright). El interruptor de la caja zeus lo guarda en
+// localStorage; el cliente lo lee al arrancar (o por ?sincopyright=1).
+function sinCopyrightActivo() {
+  try { return localStorage.getItem('iesCraftSinCopyright') === '1'; } catch { return false; }
+}
+
 async function copyText(text, message) {
   try {
     if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(text);
@@ -183,7 +190,11 @@ function loadClient() {
 
   const frame = byId('game-frame');
   frame.title = variant.id === 'v262' ? 'Cliente Eaglercraft 26.2 (zeus)' : `Cliente ${variant.label}`;
-  frame.src = isPortalVariant(variant) ? `/client/?${params.toString()}` : (variant.path || `/client/${variant.id}/`);
+  let rutaCliente = variant.path || `/client/${variant.id}/`;
+  if (variant.id === 'v262' && sinCopyrightActivo()) {
+    rutaCliente += (rutaCliente.includes('?') ? '&' : '?') + 'sincopyright=1';
+  }
+  frame.src = isPortalVariant(variant) ? `/client/?${params.toString()}` : rutaCliente;
   history.replaceState(null, '', `/play?${params.toString()}`);
   focusGameFrame();
   renderVariantSwitch();
@@ -483,6 +494,20 @@ try {
   const enlacePrev = localStorage.getItem('iesCraftSkinEnlace');
   if (enlacePrev && byId('skin-enlace-url')) byId('skin-enlace-url').value = enlacePrev;
 } catch {}
+const sinCopyrightBox = byId('sin-copyright');
+if (sinCopyrightBox) {
+  sinCopyrightBox.checked = sinCopyrightActivo();
+  sinCopyrightBox.addEventListener('change', () => {
+    try {
+      if (sinCopyrightBox.checked) localStorage.setItem('iesCraftSinCopyright', '1');
+      else localStorage.removeItem('iesCraftSinCopyright');
+    } catch {}
+    showToast(sinCopyrightBox.checked
+      ? 'Modo sin copyright activado: la 26.2 arranca sin la música oficial.'
+      : 'Modo sin copyright desactivado: la 26.2 vuelve a cargar la música oficial.');
+    if (activeVariant().id === 'v262') loadClient();
+  });
+}
 cargarPacksDescargados();
 byId('skin-upload-button')?.addEventListener('click', async () => {
   const nombreUsuario = byId('skin-username')?.value.trim() || '';

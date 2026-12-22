@@ -305,6 +305,10 @@ export function serializeForInlineScript(value) {
 // - Tecla F4 = perspectiva: un <script> anadido traduce F4 a F5 (la tecla de
 //   perspectiva de Minecraft) con eventos sinteticos en canvas, documento y
 //   ventana; en pantallas tactiles sin teclado anade un boton "Persp.".
+// - Modo sin copyright (?sincopyright=1 o el ajuste guardado desde la
+//   pagina de jugar): el panel de packs retira los EPK de la musica oficial
+//   de Mojang/C418 de assetsURI antes del arranque del juego; menu y discos
+//   quedan en silencio y no se descarga audio con copyright.
 // Si el archivo cambiara y no aparecieran los anclajes, el idioma y el menu
 // simplemente no se inyectan; el script de F4 se anade igualmente al final.
 export function buildZeusHtml(template) {
@@ -984,6 +988,23 @@ export function buildZeusHtml(template) {
     '(function () {',
     '  if (window.__iesCraftPacksV4) return;',
     '  window.__iesCraftPacksV4 = true;',
+    '',
+    '  // Modo sin copyright: con ?sincopyright=1 en la URL o el ajuste',
+    '  // guardado desde la pagina de jugar, fuera del assetsURI los EPK de',
+    '  // la musica oficial de Mojang/C418 (music.epk..music4.epk, ~290 MB):',
+    '  // el juego arranca sin el pack de musica opcional (menu y discos en',
+    '  // silencio) en vez de descargar audio con copyright. Este script',
+    '  // clasico corre antes del modulo de arranque, que es quien lee',
+    '  // assetsURI (en __eagPrepareInlineAssets), asi que el filtro llega.',
+    '  try {',
+    '    var sinCopyright = /[?&]sincopyright(=|&|$)/.test(location.search)',
+    '      || localStorage.getItem(\'iesCraftSinCopyright\') === \'1\';',
+    '    if (sinCopyright && window.eaglercraftXOpts && Array.isArray(window.eaglercraftXOpts.assetsURI)) {',
+    '      window.eaglercraftXOpts.assetsURI = window.eaglercraftXOpts.assetsURI.filter(function (entrada) {',
+    '        return !/music\\d*\\.epk/.test((entrada && entrada.url) || \'\');',
+    '      });',
+    '    }',
+    '  } catch (e) {}',
     '',
     '  var PREFIJO_DB = \'_net_lax1dude_eaglercraft_v1_8_internal_PlatformFilesystem_1_8_8_\';',
     '',
