@@ -206,7 +206,7 @@ test('la página zeus entra con tu nombre elegido (defaultUsername), no con Gues
   assert.equal(versionado.includes('new Uint8Array(15589048)'), false);
 });
 
-test('el EPK del cliente trae el español inyectado como en_us (sin mod)', () => {
+test('el EPK del cliente trae español en es_es e inglés real en en_us', () => {
   const html = fs.readFileSync(path.join(ROOT, 'public', 'client', 'v262', 'index.html'), 'utf8');
   const m = html.match(/<script[^>]*id="eag-inline-assets-br"[^>]*>([\s\S]*?)<\/script>/);
   assert.ok(m, 'bloque payload de assets');
@@ -218,7 +218,7 @@ test('el EPK del cliente trae el español inyectado como en_us (sin mod)', () =>
   take(u8()); take(u8());
   const clen = datos.readUInt16BE(off); off += 2; take(clen);
   off += 8; u32(); u8();
-  const buscadas = new Set(['assets/minecraft/lang/en_us.json', 'assets/eagler/lang/en_us.json', 'assets/iris/lang/en_us.json']);
+  const buscadas = new Set(['assets/minecraft/lang/en_us.json', 'assets/eagler/lang/en_us.json', 'assets/iris/lang/en_us.json', 'assets/minecraft/lang/es_es.json', 'assets/eagler/lang/es_es.json', 'assets/iris/lang/es_es.json']);
   const halladas = {};
   for (;;) {
     const tag = take(4).toString('ascii');
@@ -232,9 +232,16 @@ test('el EPK del cliente trae el español inyectado como en_us (sin mod)', () =>
     if (buscadas.has(ruta)) halladas[ruta] = contenido.toString('utf-8');
   }
   for (const ruta of buscadas) assert.ok(halladas[ruta], 'falta ' + ruta);
-  assert.ok(halladas['assets/minecraft/lang/en_us.json'].includes('"language.name": "Español"'));
+  // Español completo como es_es.
+  assert.ok(halladas['assets/minecraft/lang/es_es.json'].includes('"language.name": "Español"'));
+  assert.ok(Object.keys(JSON.parse(halladas['assets/minecraft/lang/es_es.json'])).length > 8000);
+  assert.ok(Object.keys(JSON.parse(halladas['assets/eagler/lang/es_es.json'])).length > 50);
+  assert.ok(Object.keys(JSON.parse(halladas['assets/iris/lang/es_es.json'])).length > 50);
+  // en_us es el inglés real original (antes llevaba el español inyectado
+  // y elegir English en el selector no funcionaba).
+  assert.ok(halladas['assets/minecraft/lang/en_us.json'].includes('"language.name": "English"'));
   assert.ok(Object.keys(JSON.parse(halladas['assets/minecraft/lang/en_us.json'])).length > 1000);
-  assert.equal(JSON.parse(halladas['assets/minecraft/lang/en_us.json'])['title.credits'], 'Copyright Mojang AB. Prohibida su distribución.');
+  assert.equal(JSON.parse(halladas['assets/minecraft/lang/en_us.json'])['title.credits'], 'Copyright Mojang AB. Do not distribute!');
   assert.ok(Object.keys(JSON.parse(halladas['assets/eagler/lang/en_us.json'])).length > 50);
   assert.ok(Object.keys(JSON.parse(halladas['assets/iris/lang/en_us.json'])).length > 50);
 });

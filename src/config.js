@@ -280,10 +280,10 @@ export function serializeForInlineScript(value) {
 //   (Java/WASM) y su arranque no lee allowBootMenu ni trae el menu de
 //   perfiles de la 1.8.8, asi que el idioma se fuerza por opts y por
 //   navigator.language en es-ES, para que el Locale del juego nazca en
-//   espanol. Ademas, el EPK del cliente trae el espanol inyectado como
-//   en_us (lo sustituye patch-zeus-epk.py), asi que sin mod el juego ya
-//   arranca en espanol aunque el perfil guardado sea en_us; en esta build
-//   el ingles queda sustituido por espanol (para ingles, cliente oficial).
+//   espanol. Ademas, el EPK del cliente trae el espanol completo como
+//   es_es (lo inserta patch-zeus-epk.py) y el en_us queda con el ingles
+//   real original, asi que elegir English en el selector funciona; el
+//   arranque es en espanol por el lang es_es de las opciones.
 // - allowBootMenu: true: se mantiene por compatibilidad (en la 1.8.8 si
 //   abre su menu de arranque con Edit Profile; en la zeus no tiene lector).
 // - Nombre con el que te ven los demas: el shell zeus lee la opcion
@@ -347,10 +347,13 @@ export function buildZeusHtml(template) {
       'new Uint8Array(' + mAssets[2] + ')).buffer');
   }
   html = html.replace(/\ballowBootMenu\s*:\s*false\b/, 'allowBootMenu: true');
-  // El idioma hay que forzarlo en el <head>, antes de que arranque el cliente
-  // (WASM): al final del body ya ha decidido el locale y sale en ingles. Se
-  // fuerza navigator/Intl a es-ES y se parchea una preferencia en_us ya
-  // guardada en localStorage (opciones de sesiones anteriores), si la hay.
+  // El idioma de arranque hay que fijarlo en el <head>, antes de que
+  // arranque el cliente (WASM): al final del body ya ha decidido el locale
+  // y sale en ingles. Se fuerza navigator/Intl a es-ES para nacer en
+  // espanol (el idioma por defecto es es_es en las opciones). Lo que el
+  // jugador elija despues en el selector de idioma se respeta tal cual:
+  // nada de reescribir claves guardadas (antes se cambiaba en_us a es_es
+  // en localStorage y elegir ingles no funcionaba).
   const headScript = [
     '<script>',
     '(function () {',
@@ -371,9 +374,16 @@ export function buildZeusHtml(template) {
     '      } catch (e2) { return \'<?>\'; }',
     '    }',
     '    function empujarError(linea) { if (listaErrores.length < 300) listaErrores.push(linea); }',
+    '    // Ruido conocido sin accion: el cliente zeus no trae el pack de',
+    '    // musica opcional y avisa cada vez que intenta sonar music.menu.',
+    '    // Se sigue viendo en consola, pero no ensucia la lista copiable.',
+    '    function esRuidoConocido(texto) {',
+    '      return texto.indexOf("Unable to play empty soundEvent") !== -1',
+    '        || texto.indexOf("Optional music pack is not installed") !== -1;',
+    '    }',
     '    function registrarError(origen, texto) {',
     '      var linea = \'[IESCraft][\' + origen + \'] \' + texto;',
-    '      empujarError(linea);',
+    '      if (!esRuidoConocido(texto)) empujarError(linea);',
     '      try { errOrig(linea); } catch (e2) {}',
     '    }',
     '    window.__iesCraftRegistrarError = registrarError;',
@@ -390,7 +400,8 @@ export function buildZeusHtml(template) {
     '      console.error = function () {',
     '        var partes = [];',
     '        for (var i = 0; i < arguments.length; i++) partes.push(textoDeArg(arguments[i]));',
-    '        empujarError(\'[IESCraft][console] \' + partes.join(\' \'));',
+    '        var textoE = partes.join(\' \');',
+    '        if (!esRuidoConocido(textoE)) empujarError(\'[IESCraft][console] \' + textoE);',
     '        return errOrig.apply(null, arguments);',
     '      };',
     '    }',
@@ -398,7 +409,8 @@ export function buildZeusHtml(template) {
     '      console.warn = function () {',
     '        var partesW = [];',
     '        for (var j = 0; j < arguments.length; j++) partesW.push(textoDeArg(arguments[j]));',
-    '        empujarError(\'[IESCraft][warn] \' + partesW.join(\' \'));',
+    '        var textoW = partesW.join(\' \');',
+    '        if (!esRuidoConocido(textoW)) empujarError(\'[IESCraft][warn] \' + textoW);',
     '        return warnOrig.apply(null, arguments);',
     '      };',
     '    }',
@@ -447,16 +459,6 @@ export function buildZeusHtml(template) {
     '      };',
     '      parche.__iesCraft = true;',
     '      window.Intl.DateTimeFormat = parche;',
-    '    }',
-    '  } catch (e) {}',
-    '  try {',
-    '    for (var i = 0; i < localStorage.length; i++) {',
-    '      var clave = localStorage.key(i);',
-    "      if (!clave) continue;",
-    '      var valor = localStorage.getItem(clave);',
-    "      if (valor && valor.length <= 65536 && valor.indexOf('en_us') !== -1) {",
-    "        try { localStorage.setItem(clave, valor.replace(/en_us/g, 'es_es')); } catch (e) {}",
-    "      }",
     '    }',
     '  } catch (e) {}',
     '  try {',
