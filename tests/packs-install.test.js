@@ -472,6 +472,57 @@ test('el pasador copia mundos de la 1.8.8 a la 26.2 y solo se ve en «Un jugador
   assert.ok(textosEn(panelPasador).some((t) => t.includes('✓ Pasados 2 mundo(s)')), 'el panel confirma la copia');
 });
 
+test('el pasador sube un mundo desde un ZIP seleccionado, sin que estuviera guardado', async () => {
+  cargarPanel();
+  const PREFIJO = '_net_lax1dude_eaglercraft_v1_8_internal_PlatformFilesystem_1_8_8_';
+  const destino = PREFIJO + 'worlds';
+  fakeIDB.sembrar(destino, 'MiMundo/level.dat', Buffer.from([99]));
+  fakeIDB.sembrar(destino, 'worlds_list.txt', Buffer.from('MiMundo\n'));
+
+  globalThis.eaglercraftXOpts.screenChanged('SelectWorldScreen', 854, 480, 854, 480, 1);
+  const btnPasador = buscarPorId(fakeDocGuardado.body, 'iesCraftPasadorBtn');
+  btnPasador.listeners.click[0]({ preventDefault() {} });
+  const panelPasador = buscarPorId(fakeDocGuardado.body, 'iesCraftPasadorPanel');
+  const inputZip = buscarPorId(panelPasador, 'iesCraftPasadorZip');
+  assert.ok(inputZip, 'selector de ZIP en el panel del pasador');
+
+  // ZIP con carpeta de mundo (exportado tal cual) que choca con el que ya hay.
+  const zip1 = zipDesde([
+    { nombre: 'MiMundo/level.dat', datos: Buffer.from([10, 20, 30]), metodo: 0 },
+    { nombre: 'MiMundo/region/r.0.0.mca', datos: Buffer.from([1, 2, 3, 4]), metodo: 0 },
+    { nombre: 'worlds_list.txt', datos: Buffer.from('MiMundo\n'), metodo: 0 },
+  ]);
+  inputZip.files = [{ name: 'MiMundo.zip', arrayBuffer: async () => bufferDe(zip1) }];
+  inputZip.listeners.change[0]();
+  await vaciarCola(10);
+  assert.ok(textosEn(panelPasador).some((t) => t.includes('Mundos en el ZIP seleccionado')), 'el ZIP se analiza y lista el mundo');
+  buscarBotonesPorTexto(panelPasador, 'Pasar los seleccionados a la 26.2')[0].listeners.click[0]({ preventDefault() {} });
+  await vaciarCola(15);
+  let filas = fakeIDB.filas(destino);
+  assert.ok(filas.get('MiMundo (2)/level.dat'), 'el mundo del ZIP se copia renombrado: ' + [...filas.keys()].join(','));
+  assert.deepEqual([...Buffer.from(filas.get('MiMundo (2)/level.dat').data)], [10, 20, 30]);
+  assert.deepEqual([...Buffer.from(filas.get('MiMundo (2)/region/r.0.0.mca').data)], [1, 2, 3, 4]);
+  let lista = Buffer.from(filas.get('worlds_list.txt').data).toString('utf8');
+  assert.ok(lista.includes('MiMundo (2)'), 'la lista fusiona la linea del ZIP ya renombrada: ' + JSON.stringify(lista));
+
+  // ZIP con level.dat en la raiz: la carpeta sale del nombre del archivo.
+  const zip2 = zipDesde([
+    { nombre: 'level.dat', datos: Buffer.from([40, 50]), metodo: 0 },
+    { nombre: 'region/r.0.0.mca', datos: Buffer.from([5, 6]), metodo: 0 },
+  ]);
+  inputZip.files = [{ name: 'OtroMundo.zip', arrayBuffer: async () => bufferDe(zip2) }];
+  inputZip.listeners.change[0]();
+  await vaciarCola(10);
+  buscarBotonesPorTexto(panelPasador, 'Pasar los seleccionados a la 26.2')[0].listeners.click[0]({ preventDefault() {} });
+  await vaciarCola(15);
+  filas = fakeIDB.filas(destino);
+  assert.ok(filas.get('OtroMundo/level.dat'), 'level.dat en la raiz usa el nombre del ZIP como carpeta: ' + [...filas.keys()].join(','));
+  assert.deepEqual([...Buffer.from(filas.get('OtroMundo/level.dat').data)], [40, 50]);
+  assert.deepEqual([...Buffer.from(filas.get('OtroMundo/region/r.0.0.mca').data)], [5, 6]);
+  lista = Buffer.from(filas.get('worlds_list.txt').data).toString('utf8');
+  assert.ok(lista.includes('OtroMundo'), 'la raiz tambien entra en la lista de mundos');
+});
+
 test('descubre la base real del juego (prefijo PlatformFilesystem) por el pack previo', async () => {
   cargarPanel();
   const prefijo = '_net_lax1dude_eaglercraft_v1_8_internal_PlatformFilesystem_1_8_8_';

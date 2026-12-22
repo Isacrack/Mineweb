@@ -239,6 +239,14 @@ test('la página zeus entra con tu nombre elegido (defaultUsername), no con Gues
   assert.ok(versionado.includes('ies-craft-worlds'), 'la base de mundos de la 1.8.8 del centro es una fuente');
   assert.ok(versionado.includes('RE_PASADOR'), 'el pasador solo sale en la pantalla de Un jugador');
   assert.ok(html.includes('iesCraftPasadorBtn'), 'buildZeusHtml inyecta el pasador de mundos');
+  // El pasador pide un ZIP del mundo desde su panel (sin que el mundo tenga
+  // que estar ya guardado en el navegador por la version vieja).
+  assert.ok(versionado.includes('iesCraftPasadorZip'), 'selector de ZIP del mundo en el pasador');
+  assert.ok(versionado.includes('Seleccionar ZIP del mundo'), 'el pasador pide seleccionar un ZIP');
+  assert.ok(versionado.includes('manejarArchivoZipPasador'), 'lectura del ZIP elegido por el usuario');
+  assert.ok(versionado.includes('analizarMundosZip'), 'busqueda de level.dat dentro del ZIP');
+  assert.ok(versionado.includes('copiarMundosZipA26'), 'copia del mundo del ZIP a la 26.2');
+  assert.ok(html.includes('iesCraftPasadorZip'), 'buildZeusHtml inyecta el selector de ZIP');
   // Bootstrap del server-worker: tamaños de assets.epk corregidos a los del
   // payload reempaquetado (si no: "inline server asset size mismatch").
   const mTag = versionado.match(/id="eag-inline-assets-br" data-size="(\d+)" data-raw-size="(\d+)"/);
