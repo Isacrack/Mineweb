@@ -32,7 +32,7 @@ class FakeEl {
     this.classList = { add() {}, remove() {}, toggle() {}, contains() { return false; } };
   }
   get firstChild() { return this.childNodes[0] || null; }
-  appendChild(c) { this.childNodes.push(c); c.parentNode = this; return c; }
+  appendChild(c) { if (c.parentNode) c.parentNode.removeChild(c); this.childNodes.push(c); c.parentNode = this; return c; }
   removeChild(c) { this.childNodes = this.childNodes.filter((x) => x !== c); return c; }
   contains(otro) { let n = otro; while (n) { if (n === this) return true; n = n.parentNode; } return false; }
   addEventListener(t, f) { (this.listeners[t] = this.listeners[t] || []).push(f); }
@@ -235,11 +235,20 @@ function cargarPanel() {
   new Function(panel)();
   instalar = globalThis.__iesCraftInstalarPackDesdeBytes;
   assert.equal(typeof instalar, 'function', 'el panel expone el instalador');
-  assert.ok(fakeDoc.body.childNodes.some((c) => c.id === 'iesCraftPacksBtn'), 'botón de packs creado');
+  const btnPacks = buscarPorId(fakeDoc.body, 'iesCraftPacksBtn');
+  assert.ok(btnPacks, 'botón de packs creado');
+  const contMenu = buscarPorId(fakeDoc.body, 'iesCraftMenuBtns');
+  assert.ok(contMenu && contMenu.childNodes.includes(btnPacks), 'el botón de packs vive dentro del contenedor de menú (no suelto en el body)');
   assert.ok(fakeDoc.body.childNodes.some((c) => c.id === 'iesCraftPacksPanel'), 'panel creado');
   panelEl = fakeDoc.body.childNodes.find((c) => c.id === 'iesCraftPacksPanel');
 }
 
+function buscarPorId(raiz, id) {
+  if (!raiz) return null;
+  if (raiz.id === id) return raiz;
+  for (const h of raiz.childNodes || []) { const r = buscarPorId(h, id); if (r) return r; }
+  return null;
+}
 function buscarPorTag(raiz, tag) {
   if (!raiz) return null;
   if (raiz.tagName === tag) return raiz;
@@ -292,7 +301,7 @@ test('el instalador rechaza ZIP sin pack.mcmeta y bytes que no son ZIP', async (
 });
 
 test('con el panel abierto las teclas no llegan al juego pero el texto sí entra en el buscador', () => {
-  const boton = fakeDocGuardado.body.childNodes.find((c) => c.id === 'iesCraftPacksBtn');
+  const boton = buscarPorId(fakeDocGuardado.body, 'iesCraftPacksBtn');
   assert.equal(panelEl.style.display, 'none', 'el panel empieza cerrado');
   boton.listeners.click[0]({ preventDefault() {} });
   assert.equal(panelEl.style.display, 'block', 'el panel se abre');

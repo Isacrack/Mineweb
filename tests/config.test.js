@@ -214,6 +214,12 @@ test('la página zeus entra con tu nombre elegido (defaultUsername), no con Gues
   assert.ok(versionado.includes('portada|option'), 'los botones tambien viven en Opciones');
   assert.ok(versionado.includes('rect.right - w - 14'), 'la columna va en la esquina inferior derecha del canvas');
   assert.ok(versionado.includes('recolocaTimer'), 'la columna se recoloca mientras el canvas se asienta');
+  // El boton Packs vive dentro de contenedorMenu: si al final de crearUI se
+  // re-anade al body, appendChild lo mueve fuera de la columna y no se ve
+  // (solo se veia «Sin copyright» en la captura del usuario).
+  assert.ok(versionado.includes('contenedorMenu.appendChild(boton)'), 'Packs va dentro del contenedor de menu');
+  assert.equal(versionado.includes('document.body.appendChild(boton);\n    document.body.appendChild(panel)'), false, 'Packs no se re-anade suelto al body al cerrar crearUI');
+  assert.equal(html.includes('document.body.appendChild(boton);\n    document.body.appendChild(panel)'), false, 'buildZeusHtml tampoco re-anade Packs al body');
   assert.ok(!versionado.includes('position:fixed;left:10px;bottom:10px;z-index:999990'), 'sin la pildora flotante de packs');
   assert.ok(html.includes('iesCraftCopyrightBtn'), 'buildZeusHtml inyecta los botones de menu');
   // Bootstrap del server-worker: tamaños de assets.epk corregidos a los del
