@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { buscarPacks, versionesPack, descargarPack, listarPacks, nombreSeguroPack } from '../src/pack-downloader.js';
+import { buscarPacks, versionesPack, descargarPack, listarPacks, nombreSeguroPack, esVersionJuegoCompatible, versionCompatibleConObjetivo } from '../src/pack-downloader.js';
 
 function fetchJsonDe(datos) {
   return async () => ({ ok: true, status: 200, json: async () => datos, headers: { get: () => null } });
@@ -14,13 +14,26 @@ test('Modrinth: busca packs y mapea los resultados', async () => {
     fuente: 'modrinth',
     consulta: 'faithful',
     fetchImpl: fetchJsonDe({
-      hits: [{ project_id: 'p1', title: 'Faithful 32x', description: 'Clásico', downloads: 1234, icon_url: 'https://cdn/i.png' }]
+      hits: [{ project_id: 'p1', title: 'Faithful 32x', description: 'Clásico', downloads: 1234, icon_url: 'https://cdn/i.png', versions: ['1.21.11', '26.2'] }]
     })
   });
   assert.equal(buscar.length, 1);
   assert.equal(buscar[0].id, 'p1');
   assert.equal(buscar[0].nombre, 'Faithful 32x');
   assert.equal(buscar[0].descargas, 1234);
+  assert.deepEqual(buscar[0].juegoVersiones, ['1.21.11', '26.2']);
+  assert.equal(buscar[0].compatible26, true);
+});
+
+test('compatibilidad 26.2: exacta y de la misma serie; el resto no', () => {
+  assert.equal(esVersionJuegoCompatible('26.2'), true);
+  assert.equal(esVersionJuegoCompatible('26.2.1'), true);
+  assert.equal(esVersionJuegoCompatible('26.2-snapshot-1'), true);
+  assert.equal(esVersionJuegoCompatible('26.1'), false);
+  assert.equal(esVersionJuegoCompatible('1.21.11'), false);
+  assert.equal(versionCompatibleConObjetivo(['1.21.11', '26.2']), true);
+  assert.equal(versionCompatibleConObjetivo([]), false);
+  assert.equal(versionCompatibleConObjetivo(null), false);
 });
 
 test('CurseForge sin clave API avisa claro y no busca', async () => {
@@ -48,6 +61,8 @@ test('Modrinth: versiones solo ZIP descargable', async () => {
   assert.equal(versiones.length, 1);
   assert.equal(versiones[0].versionId, 'v1');
   assert.equal(versiones[0].tam, 2048);
+  assert.deepEqual(versiones[0].juegoVersiones, ['1.8.9']);
+  assert.equal(versiones[0].compatible26, false);
 });
 
 test('descargarPack guarda el ZIP en packs/ y devuelve su URL del portal', async () => {

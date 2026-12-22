@@ -301,6 +301,61 @@ function tamPack(bytes) {
   const n = Number(bytes) || 0;
   return n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
 }
+const VERSION_OBJETIVO_PACKS = '26.2';
+let soloCompatiblesPacks = true;
+let ultimasVersionesPacks = [];
+function listaVersionesJuegoPack(v) {
+  const origen = v?.juegoVersiones || v?.versions || v?.gameVersions || v?.game_versions;
+  if (!Array.isArray(origen)) return [];
+  const salida = [];
+  for (const x of origen) {
+    const s = String(x || '').trim();
+    if (s && !salida.includes(s)) salida.push(s);
+  }
+  return salida;
+}
+function esVersionObjetivoPack(version) {
+  const s = String(version || '').trim().toLowerCase();
+  const o = VERSION_OBJETIVO_PACKS.toLowerCase();
+  return s === o || s.startsWith(`${o}.`) || s.startsWith(`${o}-`);
+}
+function compatible26Pack(v) {
+  if (typeof v?.compatible26 === 'boolean') return v.compatible26;
+  return listaVersionesJuegoPack(v).some(esVersionObjetivoPack);
+}
+function textoVersionesJuegoPack(v) {
+  const lista = listaVersionesJuegoPack(v);
+  if (!lista.length) return 'sin versión del juego';
+  const cortos = lista.slice(0, 4).join(', ');
+  return lista.length > 4 ? `${cortos} +${lista.length - 4}` : cortos;
+}
+function metaPackVersion(v) {
+  const lista = listaVersionesJuegoPack(v);
+  const etiqueta = compatible26Pack(v)
+    ? `Compatible con ${VERSION_OBJETIVO_PACKS}`
+    : (lista.length ? `No marcada para ${VERSION_OBJETIVO_PACKS}` : 'Sin versión declarada');
+  return `${v.tam ? `${tamPack(v.tam)} · ` : ''}Juego: ${textoVersionesJuegoPack(v)} · ${etiqueta}`;
+}
+function pintarVersionesPacks() {
+  const vers = byId('pack-versiones');
+  if (!vers) return;
+  const ordenadas = ultimasVersionesPacks.slice().sort((a, b) => Number(compatible26Pack(b)) - Number(compatible26Pack(a)));
+  const compatibles = ordenadas.filter(compatible26Pack);
+  const visibles = soloCompatiblesPacks ? compatibles : ordenadas;
+  const aPintar = visibles.slice(0, 25);
+  const resumen = soloCompatiblesPacks
+    ? `Mostrando ${aPintar.length} de ${ordenadas.length} · compatibles con ${VERSION_OBJETIVO_PACKS}`
+    : `Mostrando todas: ${ordenadas.length} (${compatibles.length} compatibles con ${VERSION_OBJETIVO_PACKS})`;
+  const toggle = `<button type="button" data-toggle-compat-pack="1">${soloCompatiblesPacks ? 'Ver todas' : `Solo compatibles con ${VERSION_OBJETIVO_PACKS}`}</button>`;
+  let html = `<div class="pack-item"><span>${escaparHtmlPack(resumen)}</span>${toggle}</div>`;
+  if (!aPintar.length) {
+    html += `<span>Ninguna versión está marcada como compatible con ${VERSION_OBJETIVO_PACKS}. Pulsa «Ver todas» para ver el resto.</span>`;
+  } else {
+    html += aPintar.map((v) => `<div class="pack-item"><span>${escaparHtmlPack(v.nombre)} (${escaparHtmlPack(metaPackVersion(v))})</span><button type="button" data-descargar-pack="${escaparHtmlPack(ultimoPackFuenteId.fuente)}|${escaparHtmlPack(ultimoPackFuenteId.id)}|${escaparHtmlPack(v.versionId)}">Descargar</button></div>`).join('');
+  }
+  vers.innerHTML = html;
+}
+let ultimoPackFuenteId = { fuente: '', id: '' };
 async function cargarPacksDescargados() {
   const cont = byId('pack-lista');
   if (!cont) return;
@@ -330,7 +385,11 @@ byId('pack-buscar')?.addEventListener('click', async () => {
     if (!res.ok) { cont.innerHTML = `<span>${escaparHtmlPack(datos.error || `Error ${res.status} al buscar.`)}</span>`; return; }
     const lista = Array.isArray(datos.resultados) ? datos.resultados : [];
     cont.innerHTML = lista.length
-      ? lista.map((r) => `<div class="pack-item"><span>${escaparHtmlPack(r.nombre)} · ${Number(r.descargas || 0).toLocaleString('es-ES')} desc.</span><button type="button" data-ver-pack="${escaparHtmlPack(r.fuente)}|${escaparHtmlPack(r.id)}">Versiones</button></div>`).join('')
+      ? lista.map((r) => {
+          const lj = listaVersionesJuegoPack(r);
+          const metaJuego = lj.length ? ` · Juego: ${textoVersionesJuegoPack(r)} · ${compatible26Pack(r) ? `Compatible con ${VERSION_OBJETIVO_PACKS}` : `No marcada para ${VERSION_OBJETIVO_PACKS}`}` : '';
+          return `<div class="pack-item"><span>${escaparHtmlPack(r.nombre)} · ${Number(r.descargas || 0).toLocaleString('es-ES')} desc.${escaparHtmlPack(metaJuego)}</span><button type="button" data-ver-pack="${escaparHtmlPack(r.fuente)}|${escaparHtmlPack(r.id)}">Versiones</button></div>`;
+        }).join('')
       : '<span>Sin resultados. Prueba otro nombre.</span>';
   } catch {
     cont.innerHTML = '<span>No pude buscar (portal apagado).</span>';
@@ -348,14 +407,21 @@ byId('pack-resultados')?.addEventListener('click', async (ev) => {
     const datos = await res.json().catch(() => ({}));
     if (!res.ok) { vers.innerHTML = `<span>${escaparHtmlPack(datos.error || `Error ${res.status}.`)}</span>`; return; }
     const lista = Array.isArray(datos.versiones) ? datos.versiones : [];
-    vers.innerHTML = lista.length
-      ? lista.slice(0, 25).map((v) => `<div class="pack-item"><span>${escaparHtmlPack(v.nombre)}${v.tam ? ` (${tamPack(v.tam)})` : ''}</span><button type="button" data-descargar-pack="${escaparHtmlPack(fuente)}|${escaparHtmlPack(id)}|${escaparHtmlPack(v.versionId)}">Descargar</button></div>`).join('')
-      : '<span>Este pack no tiene versiones ZIP.</span>';
+    ultimoPackFuenteId = { fuente, id };
+    ultimasVersionesPacks = lista;
+    if (lista.length) pintarVersionesPacks();
+    else vers.innerHTML = '<span>Este pack no tiene versiones ZIP.</span>';
   } catch {
     vers.innerHTML = '<span>No pude cargar las versiones.</span>';
   }
 });
 byId('pack-versiones')?.addEventListener('click', async (ev) => {
+  const toggle = ev.target.closest?.('[data-toggle-compat-pack]');
+  if (toggle) {
+    soloCompatiblesPacks = !soloCompatiblesPacks;
+    pintarVersionesPacks();
+    return;
+  }
   const boton = ev.target.closest?.('[data-descargar-pack]');
   if (!boton) return;
   const [fuente, id, versionId] = boton.dataset.descargarPack.split('|');

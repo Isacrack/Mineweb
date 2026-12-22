@@ -14,6 +14,19 @@ import path from 'node:path';
 export const PACK_MAX_BYTES = 100 * 1024 * 1024;
 const AGENTE = 'IESCraft-Portal/1.0 (portal educativo en LAN)';
 
+/** Versión del juego (zeus 26.2) contra la que se marcan los packs compatibles. */
+export const VERSION_JUEGO_OBJETIVO = '26.2';
+
+export function esVersionJuegoCompatible(version, objetivo = VERSION_JUEGO_OBJETIVO) {
+  const s = String(version ?? '').trim().toLowerCase();
+  const o = String(objetivo ?? '').trim().toLowerCase();
+  return !!o && (s === o || s.startsWith(`${o}.`) || s.startsWith(`${o}-`));
+}
+
+export function versionCompatibleConObjetivo(juegoVersiones) {
+  return (Array.isArray(juegoVersiones) ? juegoVersiones : []).some((v) => esVersionJuegoCompatible(v));
+}
+
 function errorHttp(status, error) {
   const e = new Error(error);
   e.status = status;
@@ -63,7 +76,9 @@ export async function buscarPacks({ fuente, consulta, apiKey = '', fetchImpl = f
     nombre: h.title ?? '(sin nombre)',
     descripcion: h.description ?? '',
     descargas: h.downloads ?? 0,
-    icono: h.icon_url ?? null
+    icono: h.icon_url ?? null,
+    juegoVersiones: h.versions ?? [],
+    compatible26: versionCompatibleConObjetivo(h.versions ?? [])
   }));
 }
 
@@ -84,6 +99,7 @@ export async function versionesPack({ fuente, id, apiKey = '', fetchImpl = fetch
         nombre: f.displayName ?? f.fileName,
         version: f.fileName,
         juegoVersiones: f.gameVersions ?? [],
+        compatible26: versionCompatibleConObjetivo(f.gameVersions ?? []),
         tam: f.fileLength ?? null
       }));
   }
@@ -97,6 +113,7 @@ export async function versionesPack({ fuente, id, apiKey = '', fetchImpl = fetch
       nombre: v.name ?? v.version_number ?? v.id,
       version: v.version_number ?? '',
       juegoVersiones: v.game_versions ?? [],
+      compatible26: versionCompatibleConObjetivo(v.game_versions ?? []),
       tam: archivo.size ?? null
     });
   }
