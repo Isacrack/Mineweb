@@ -2398,7 +2398,9 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
   // con la geometria del canvas y el alto de GUI que da el hook.
   // Pantalla de nombre desconocido: se mantiene el estado (al
   // arrancar, visibles); solo ocultan las pantallas conocidas que
-  // no son el menu principal, y el null de estar en partida.
+  // no son ni el menu principal ni Opciones, y el null de partida.
+  // La columna va en la esquina inferior derecha del canvas, libre
+  // en el menu principal y en Opciones (Done va centrado).
   var esMenuPrincipal = true;
   var pantallaInformada = false;
   var pantallaLogN = 0;
@@ -2448,19 +2450,18 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     var cont = window.__iesMenuBtns && window.__iesMenuBtns[0];
     if (!cont) return;
     try {
+      // Esquina inferior derecha del canvas: en el menu principal y
+      // en Opciones esa zona esta libre (los botones nativos van al
+      // centro y los textos de autor quedan en las esquinas).
       var cvs = document.querySelector('canvas');
-      if (!cvs) return;
-      var rect = cvs.getBoundingClientRect();
-      if (!(rect.width > 0 && rect.height > 0)) return;
-      var altoGui = altoGuiConocido > 0 ? altoGuiConocido : Math.max(240, rect.height / Math.max(1, Math.floor(rect.height / 240)));
-      var frac = 0.5 + 105 / altoGui;
-      if (frac > 0.86) frac = 0.86;
-      cont.style.left = (rect.left + rect.width / 2) + 'px';
-      cont.style.top = (rect.top + rect.height * frac) + 'px';
-      var h = cont.offsetHeight || 0;
-      if (h > 0 && rect.top + rect.height * frac + h > rect.bottom - 6) {
-        cont.style.top = Math.max(rect.top + 4, rect.bottom - 6 - h) + 'px';
-      }
+      var rect = cvs && cvs.getBoundingClientRect();
+      if (!rect || !(rect.width > 0 && rect.height > 0)) return;
+      var w = cont.offsetWidth || 230;
+      var h = cont.offsetHeight || 72;
+      cont.style.right = 'auto';
+      cont.style.bottom = 'auto';
+      cont.style.left = Math.max(rect.left + 8, rect.right - w - 14) + 'px';
+      cont.style.top = Math.max(rect.top + 8, rect.bottom - h - 14) + 'px';
     } catch (e) {}
   }
   function aplicarMenuPrincipal() {
@@ -2479,8 +2480,8 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     // scaledHeight, realWidth, realHeight, scaleFactor).
     // Sin pantalla (en partida) screenName llega null.
     if (typeof arguments[2] === 'number' && arguments[2] > 0) altoGuiConocido = arguments[2];
-    var RE_MENU = /title|menu|main|home|welcome|start|inicio|principal|lobby|portada/i;
-    var RE_NO_MENU = /option|select|create|multiplayer|join|connect|chat|pause|game|world|server|edit|skin|loading|progress|death|credits|demo|alert|confirm|accessibility|language|keybind|resourcepack/i;
+    var RE_MENU = /title|menu|main|home|welcome|start|inicio|principal|lobby|portada|option/i;
+    var RE_NO_MENU = /select|create|multiplayer|join|connect|chat|pause|game|world|server|edit|skin|loading|progress|death|credits|demo|alert|confirm|accessibility|language|keybind|resourcepack/i;
     var esMenu = null;
     if (typeof arguments[0] === 'string' && arguments[0]) {
       if (RE_MENU.test(arguments[0])) esMenu = true;
@@ -3508,11 +3509,12 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     // Botones del menu principal (estilo Minecraft), no flotantes en
     // partida: columna centrada bajo los botones del juego, visibles
     // solo en el menu (ver screenChanged mas arriba).
-    var contenedorMenu = estilo(crear('div'), 'position:fixed;left:50%;top:62%;transform:translateX(-50%);z-index:999990;display:flex;flex-direction:column;gap:6px;width:min(260px,60vw);');
+    var contenedorMenu = estilo(crear('div'), 'position:fixed;right:12px;bottom:12px;z-index:999990;display:flex;flex-direction:column;gap:6px;width:min(230px,58vw);');
     contenedorMenu.id = 'iesCraftMenuBtns';
     function botonMenu(texto) {
-      var b = crear('button', texto);
+      var b = crear('button');
       b.type = 'button';
+      b.textContent = texto || '';
       estilo(b, 'width:100%;padding:5px 10px;cursor:pointer;color:#fff;font:700 14px system-ui,sans-serif;text-shadow:2px 2px 0 #383838;background:#6f6f6f;background-image:linear-gradient(rgba(255,255,255,.13),rgba(0,0,0,.15));border:2px solid #000;box-shadow:inset 2px 2px 0 rgba(255,255,255,.5),inset -2px -2px 0 rgba(0,0,0,.55);');
       b.addEventListener('pointerdown', function (ev) { if (ev && ev.stopPropagation) ev.stopPropagation(); });
       return b;
@@ -3553,6 +3555,7 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     window.__iesMenuBtns = [contenedorMenu];
     document.body.appendChild(contenedorMenu);
     aplicarMenuPrincipal();
+    try { console.warn('[IESCraft][menu] botones creados: ' + contenedorMenu.children.length); } catch (e) {}
     } catch (e) {}
 
     panel = estilo(crear('div'), 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(640px,94vw);max-height:88vh;overflow-y:auto;z-index:999991;display:none;padding:18px;border-radius:16px;border:2px solid rgba(255,255,255,.35);background:rgba(8,19,14,.97);color:#eef7f1;font:14px system-ui,sans-serif;box-shadow:0 18px 60px rgba(0,0,0,.6);');
