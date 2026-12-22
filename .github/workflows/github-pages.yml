@@ -54,6 +54,7 @@ jobs:
           test -f public/client/v262/music.epk
           test -f public/client/v262/music2.epk
           test -f public/client/v262/music3.epk
+          test -f public/client/v262/music4.epk
           test -f public/client/v152/index.html
           test -f public/client/v188w/index.html
           test -f public/client/v1122/index.html
@@ -70,6 +71,7 @@ jobs:
           cp public/client/v262/music.epk _site/v262/music.epk
           cp public/client/v262/music2.epk _site/v262/music2.epk
           cp public/client/v262/music3.epk _site/v262/music3.epk
+          cp public/client/v262/music4.epk _site/v262/music4.epk
           cp public/client/v152/index.html _site/v152/index.html
           cp public/client/v188w/index.html _site/v188w/index.html
           cp public/client/v1122/index.html _site/v1122/index.html

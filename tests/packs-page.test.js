@@ -44,3 +44,12 @@ test('packs: se ve la compatibilidad con 26.2 y por defecto solo salen las compa
   assert.ok(juego.includes('juegoVersiones'), 'el panel conserva game_versions/gameVersions');
   assert.ok(portal.includes('data-toggle-compat-pack'), 'el portal comparte el mismo filtro');
 });
+
+test('packs: el panel arregla pack.mcmeta >64 y el 403 de CurseForge no ensucia errores', () => {
+  const juego = leer('public/client/v262/index.html');
+  assert.ok(juego.includes('arreglarPackMcmeta'), 'parchea min_format/max_format al instalar');
+  assert.ok(juego.includes('iesCraftMcmetaV1'), 'repara una sola vez los packs ya instalados');
+  assert.ok(juego.includes('construirZip'), 'reconstruye el ZIP guardado con el mcmeta arreglado');
+  assert.ok(juego.includes('bloqueó el navegador (403)'), 'el 403 de CurseForge se explica en el panel');
+  assert.ok(juego.includes('esto') === false || juego.includes('estos resultados son de Modrinth'), 'tras el 403 busca en Modrinth');
+});

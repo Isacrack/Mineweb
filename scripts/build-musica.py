@@ -8,7 +8,11 @@ empaqueta los .ogg oficiales (extraídos del .jar de la 26.2, misma fuente
 que el resto de assets: InventivetalentDev/minecraft-assets, rama 26.2) en
 EPK v2 con el mismo formato que sounds.epk (cabecera EAGPKG + stream de
 registros gzip + trailer :::YEE:>), partidos en trozos de <100 MB para el
-límite de fichero de GitHub. El primero (music.epk) lleva la música de menú.
+límite de fichero de GitHub. El primero (music.epk) lleva SOLO los archivos
+del evento music.menu (4 de music/menu/ y 5 tranquilos de music/game/,
+unos 29 MB): va en primer plano en assetsURI para que el juego lo tenga
+cargado al arrancar y no desactive la música («Optional music pack is
+not installed»); el resto va en segundo plano (music2.epk, …).
 
 La lista exacta de archivos sale del sounds.json empaquetado en el cliente
 (eventos music.* y music_disc.*): ni uno más, ni uno menos.
@@ -141,8 +145,9 @@ def main():
     total = sum(len(c) for c in contenidos.values())
     print(f"total .ogg: {total} bytes ({total / 1e6:.1f} MB)")
 
-    # Reparto: el primer EPK lleva la música de menú; el resto, first-fit
-    # decreasing por tamaño, sin pasar de LIMITE_BIN por EPK.
+    # Reparto: el primer EPK lleva SOLO los archivos de music.menu (primer
+    # plano, para que suene al arrancar); el resto, first-fit decreasing
+    # por tamaño en los siguientes EPK, sin pasar de LIMITE_BIN por EPK.
     def ruta_de(nm):
         return f"assets/minecraft/sounds/{nm}.ogg"
 
@@ -156,7 +161,7 @@ def main():
         r = ruta_de(nm)
         tam = len(contenidos[r])
         puesto = False
-        for b in bins:
+        for b in bins[1:]:
             if sum(len(contenidos[x]) for x in b) + tam <= LIMITE_BIN:
                 b.append(r)
                 puesto = True
