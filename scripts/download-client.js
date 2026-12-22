@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Descarga/instala un cliente oficial de eaglercraft.com/downloads con Node.
 //
-//   node scripts/download-client.js [--variant v188|v262|v152|v188w|v1122|v1122w] [--zip RUTA] [--sha256 HASH]
+//   node scripts/download-client.js [--variant v188|v262|v264|v152|v188w|v1122|v1122w] [--zip RUTA] [--sha256 HASH]
 //
 // v188: EaglercraftX 1.8.8 JS con los gateways del centro (hash fijado; se
 //       prepara con scripts/prepare_client.py, que busca python3/python/py).
@@ -35,6 +35,17 @@ export const VARIANTS = {
     pinnedSha256: 'fc4acefba9a8290ca8783ed9373f433709394e4e6c74e1f19d28346fc25a8ddf',
     envSha256: null,
     output: path.join(ROOT, 'public', 'client', 'v262', 'index.html'),
+    prepare: false
+  },
+  // 26.4 (zeus): todavia sin ZIP oficial en eaglercraft.com/downloads; el
+  // HTML directo se baja de un repo publico fijado por commit (el SHA-256
+  // de abajo es el del HTML tal cual, verificado al fijarlo).
+  v264: {
+    label: 'Eaglercraft 26.4 (zeus)',
+    url: 'https://raw.githubusercontent.com/boingusling/eaglercraft-26.4/584a03dd82175947708899a0a6005ad528e616a6/Eaglercraft%2026.4.html',
+    pinnedSha256: '36d1b23dfad46bb2f18a69452e52cd539ace3f4ffa526665f29516c4d8997c65',
+    directHtml: true,
+    output: path.join(ROOT, 'public', 'client', 'v264', 'index.html'),
     prepare: false
   },
   v152: {
@@ -164,7 +175,7 @@ function runPrepare(sourcePath, outputPath) {
 export async function main(argv = process.argv.slice(2)) {
   const args = parseArgs(argv);
   if (args.help) {
-    console.log('Uso: node scripts/download-client.js [--variant v188|v262|v152|v188w|v1122|v1122w] [--zip RUTA] [--sha256 HASH]');
+    console.log('Uso: node scripts/download-client.js [--variant v188|v262|v264|v152|v188w|v1122|v1122w] [--zip RUTA] [--sha256 HASH]');
     return;
   }
   const variant = VARIANTS[args.variant];

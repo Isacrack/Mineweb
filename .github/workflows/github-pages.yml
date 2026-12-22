@@ -51,6 +51,7 @@ jobs:
         run: |
           test -f public/client/index.html
           test -f public/client/v262/index.html
+          test -f public/client/v264/index.html
           test -f public/client/v262/music.epk
           test -f public/client/v262/music2.epk
           test -f public/client/v262/music3.epk
@@ -63,11 +64,12 @@ jobs:
       - name: Montar el sitio de respaldo
         run: |
           rm -rf _site
-          mkdir -p _site/v188 _site/v262 _site/v152 _site/v188w _site/v1122 _site/v1122w
+          mkdir -p _site/v188 _site/v262 _site/v264 _site/v152 _site/v188w _site/v1122 _site/v1122w
           cp pages/index.html _site/index.html
           cp pages/packs.html _site/packs.html
           cp public/client/index.html _site/v188/index.html
           cp public/client/v262/index.html _site/v262/index.html
+          cp public/client/v264/index.html _site/v264/index.html
           cp public/client/v262/music.epk _site/v262/music.epk
           cp public/client/v262/music2.epk _site/v262/music2.epk
           cp public/client/v262/music3.epk _site/v262/music3.epk

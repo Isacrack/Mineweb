@@ -6,7 +6,7 @@ Portal web propio para un instituto, con **EaglercraftX 1.8.8 en el navegador**,
 
 - Portal responsive en español, con identidad editable, tarjetas de redes, normas, ayuda y monitor de estado.
 - Cliente oficial autocontenido de EaglercraftX 1.8.8 (variante JS), servido desde el propio dominio.
-- Selector **1.8.8 / 26.2** en la pantalla de juego: la 26.2 (zeus) se instala aparte con `npm run client:update:v262` (no va en git) y tiene menú propio; **no** entra en los Paper 1.8.8, para eso está la 1.8.8.
+- Selector **1.8.8 / 26.2 / 26.4** en la pantalla de juego: las zeus (26.2 y 26.4) se instalan aparte con `npm run client:update:v262` / `npm run client:update:v264` (no van en git) y tiene menú propio; **no** entra en los Paper 1.8.8, para eso está la 1.8.8.
 - Al arrancar, la consola y la propia página muestran la **dirección LAN** (para otros dispositivos de tu red) y la **IP pública detectada** (usable desde Internet solo si reenvías el puerto en el router/VPN).
 - Pantalla de juego con selector de redes, conexión automática opcional, pantalla completa y guía rápida.
 - Gateway WebSocket binario con allowlist de destinos, validación de `Origin`, límites por IP y límite global.

@@ -144,8 +144,8 @@ function updateCurrentServer() {
   byId('current-server-name').textContent = server ? server.name : 'Menú principal';
   if (isPortalVariant(variant)) {
     byId('current-server-category').textContent = server ? server.category : `Modo individual · EaglercraftX ${playState.config.client.version}`;
-  } else if (variant.id === 'v262') {
-    byId('current-server-category').textContent = 'Eaglercraft 26.2 (zeus) · menú propio, sin tus redes Paper';
+  } else if (variant.id === 'v262' || variant.id === 'v264') {
+    byId('current-server-category').textContent = `Eaglercraft ${variant.label} (zeus) · menú propio, sin tus redes Paper`;
   } else {
     byId('current-server-category').textContent = `${variant.label} · menú propio, sin tus redes del centro`;
   }
@@ -246,8 +246,8 @@ function loadClient() {
   loading.hidden = false;
   loading.classList.remove('is-hidden');
   byId('game-error').hidden = true;
-  byId('loading-message').textContent = variant.id === 'v262'
-    ? 'Cargando Eaglercraft 26.2 (zeus). Es un cliente grande (~57 MB): la primera vez puede tardar. Ojo: no entra en tus redes Paper 1.8.8.'
+  byId('loading-message').textContent = (variant.id === 'v262' || variant.id === 'v264')
+    ? `Cargando Eaglercraft ${variant.label} (zeus). Es un cliente grande: la primera vez puede tardar. Ojo: no entra en tus redes Paper 1.8.8.`
     : server
       ? `Abriendo el cliente para ${server.name}. ${shouldJoin ? 'La conexión se iniciará automáticamente.' : 'Podrás entrar desde el menú de multijugador.'}`
       : isPortalVariant(variant)
@@ -255,9 +255,9 @@ function loadClient() {
         : `Cargando ${variant.label}. Es un cliente grande: la primera vez puede tardar. Ojo: no entra en tus redes del centro (usa 1.8.8 o quenq-server).`;
 
   const frame = byId('game-frame');
-  frame.title = variant.id === 'v262' ? 'Cliente Eaglercraft 26.2 (zeus)' : `Cliente ${variant.label}`;
+  frame.title = (variant.id === 'v262' || variant.id === 'v264') ? `Cliente Eaglercraft ${variant.label} (zeus)` : `Cliente ${variant.label}`;
   let rutaCliente = variant.path || `/client/${variant.id}/`;
-  if (variant.id === 'v262' && sinCopyrightActivo()) {
+  if ((variant.id === 'v262' || variant.id === 'v264') && sinCopyrightActivo()) {
     rutaCliente += (rutaCliente.includes('?') ? '&' : '?') + 'sincopyright=1';
   }
   frame.src = isPortalVariant(variant) ? `/client/?${params.toString()}` : rutaCliente;
@@ -574,9 +574,9 @@ if (sinCopyrightBox) {
       else localStorage.removeItem('iesCraftSinCopyright');
     } catch {}
     showToast(sinCopyrightBox.checked
-      ? 'Modo sin copyright activado: la 26.2 arranca sin la música oficial.'
-      : 'Modo sin copyright desactivado: la 26.2 vuelve a cargar la música oficial.');
-    if (activeVariant().id === 'v262') loadClient();
+      ? 'Modo sin copyright activado: la versión zeus arranca sin la música oficial.'
+      : 'Modo sin copyright desactivado: la versión zeus vuelve a cargar la música oficial.');
+    if (activeVariant().id === 'v262' || activeVariant().id === 'v264') loadClient();
   });
 }
 cargarPacksDescargados();
