@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Descarga/instala un cliente oficial de eaglercraft.com/downloads con Node.
 //
-//   node scripts/download-client.js [--variant v188|v262|v263|v264|vbedrock|v152|v188w|v1122|v1122w] [--zip RUTA] [--sha256 HASH]
+//   node scripts/download-client.js [--variant v188|v262|v263|v264|vbedrock|vbv|v152|v188w|v1122|v1122w] [--zip RUTA] [--sha256 HASH]
 //
 // v188: EaglercraftX 1.8.8 JS con los gateways del centro (hash fijado; se
 //       prepara con scripts/prepare_client.py, que busca python3/python/py).
@@ -85,6 +85,20 @@ export const VARIANTS = {
       url: 'https://raw.githubusercontent.com/r-2b/Eaglercraft-Bedrock-/889588bcf390443df43e8bbd4124109e622da9f2/coi-serviceworker.js',
       pinnedSha256: 'd12bd536e27e39a773d7dc7adb1a1167d24002293e97ac81c995fb00cf8d4d5a'
     }]
+  },
+  // VBV (26.4 modificado por melonman106, GPL-3.0): cliente de terceros
+  // con mods y motor de shader packs experimental (dibuja el terreno y
+  // el agua del Overworld; el resto lo sigue dibujando el juego). El HTML
+  // unico de su release de GitHub, fijado por el SHA-256 de su digest
+  // oficial. Se deja crudo, como la Bedrock: sin hornear en espanol (su
+  // interfaz viene en ingles) y todavia sin verificar en este portal.
+  vbv: {
+    label: 'VBV 26.4 (con shaders)',
+    url: 'https://github.com/melonman106/Eagler-26.2-Client/releases/download/v3.1.0/vbv-client-v-3-1-0.html',
+    pinnedSha256: 'bac4eed7cd90b362e538e47a8062326fef6972d5c8a402cd980149d6b3b957a5',
+    directHtml: true,
+    output: path.join(ROOT, 'public', 'client', 'vbv', 'index.html'),
+    prepare: false
   },
   // 1.5.2: ZIP oficial. El archivo versionado va horneado con el español
   // inyectado en su EPK (scripts/patch-lang-epk.py v152, desde
@@ -223,7 +237,7 @@ function runPrepare(sourcePath, outputPath) {
 export async function main(argv = process.argv.slice(2)) {
   const args = parseArgs(argv);
   if (args.help) {
-    console.log('Uso: node scripts/download-client.js [--variant v188|v262|v263|v264|vbedrock|v152|v188w|v1122|v1122w] [--zip RUTA] [--sha256 HASH]');
+    console.log('Uso: node scripts/download-client.js [--variant v188|v262|v263|v264|vbedrock|vbv|v152|v188w|v1122|v1122w] [--zip RUTA] [--sha256 HASH]');
     return;
   }
   const variant = VARIANTS[args.variant];

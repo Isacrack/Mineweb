@@ -53,6 +53,12 @@ test('ambas variantes tienen hash fijado; --sha256 explícito manda', () => {
   assert.equal(VARIANTS.v264.directHtml, true);
   assert.equal(expectedSha256(VARIANTS.v264), VARIANTS.v264.pinnedSha256);
   assert.ok(VARIANTS.v264.output.replaceAll('\\', '/').endsWith('client/v264/index.html'));
+  assert.equal(VARIANTS.vbv.pinnedSha256.length, 64);
+  assert.ok(VARIANTS.vbv.pinnedSha256.startsWith('bac4eed7'));
+  assert.equal(VARIANTS.vbv.directHtml, true);
+  assert.equal(expectedSha256(VARIANTS.vbv), VARIANTS.vbv.pinnedSha256);
+  assert.ok(VARIANTS.vbv.output.replaceAll('\\', '/').endsWith('client/vbv/index.html'));
+  assert.ok(VARIANTS.vbv.url.includes('/releases/download/v3.1.0/vbv-client-v-3-1-0.html'));
   // 26.3: HTML directo (empaquetado plano), hash fijado del HTML tal cual.
   assert.equal(VARIANTS.v263.pinnedSha256.length, 64);
   assert.ok(VARIANTS.v263.pinnedSha256.startsWith('6d3b6c34'));
