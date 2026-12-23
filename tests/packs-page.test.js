@@ -30,6 +30,11 @@ test('packs trae instancias zeus, mods VBV de ejemplo y registro del SW', () => 
   assert.ok(pagina.includes('vbv-mods/ruby_tools.zip'), 'enlace al mod de ejemplo ruby_tools');
   assert.ok(pagina.includes('vbv-mods/fabric_style_demo.zip'), 'enlace al mod de ejemplo fabric_style_demo');
   assert.ok(pagina.includes('Imported Mods'), 'explica la importacion dentro de VBV');
+  assert.ok(pagina.includes('CLIENT MOD SETTINGS'), 'da la ruta exacta del menu de VBV');
+  // En el móvil las secciones nuevas tienen que verse sin bajar hasta el final.
+  const posInst = pagina.indexOf('id="instancias-titulo"');
+  assert.ok(posInst > 0 && posInst < pagina.indexOf('id="q"'), 'Instancias va antes del buscador de packs');
+  assert.ok(posInst < pagina.indexOf('id="shaders"'), 'Instancias va antes de Shaders');
   assert.ok(pagina.includes("register('sw.js')"), 'registra el service worker de Pages');
 });
 

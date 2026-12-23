@@ -44,52 +44,8 @@
   <h1>🎨 Texture packs</h1>
   <p class="sub">Busca packs en <strong>Modrinth</strong>, descarga el ZIP o copia su dirección para pegarla donde el juego pide packs. Funciona desde esta misma página, sin el portal del PC. Elige tu cliente zeus y en las versiones solo saldrán las marcadas como compatibles con él; desmarca el filtro para verlas todas. <a id="enlace-juego" href="v262/" style="color:#8fe3b0">Ir al juego (26.2 zeus) →</a></p>
 
-  <div class="row">
-    <input id="q" type="text" maxlength="60" placeholder="Nombre del pack (p. ej. Faithful)">
-    <select id="fuente" aria-label="Fuente">
-      <option value="modrinth">Modrinth</option>
-      <option value="curseforge">CurseForge</option>
-    </select>
-    <button id="buscar" type="button">Buscar</button>
-  </div>
-  <div class="row" id="fila-clave" hidden>
-    <input id="cfkey" type="password" maxlength="80" placeholder="Tu clave API de CurseForge (opcional, solo en tu navegador)" autocomplete="off">
-  </div>
-  <p class="nota" id="fila-clave-nota" hidden>CurseForge suele bloquear las búsquedas desde el navegador: si falla, usa Modrinth aquí o el portal del PC para CurseForge. Tu clave no sale de este navegador.</p>
-  <div class="row">
-    <label for="version-cliente">Cliente zeus:</label>
-    <select id="version-cliente" aria-label="Versión del cliente zeus">
-      <option value="26.2" selected>26.2</option>
-      <option value="26.3">26.3</option>
-      <option value="26.4">26.4</option>
-    </select>
-    <span class="nota">Los packs se marcan compatibles con esta versión.</span>
-  </div>
-  <div class="row" id="filtro-versiones-row" hidden>
-    <label><input type="checkbox" id="solo-compatibles" checked> <span id="etiqueta-solo-compatibles">Solo compatibles con 26.2</span></label>
-    <span class="nota" id="resumen-versiones"></span>
-  </div>
+  <p class="nota">En esta página: <a href="#instancias-titulo">🗂️ Instancias</a> · <a href="#mods-vbv-titulo">🧩 Mods VBV</a> · <a href="#shaders">🌆 Shaders</a></p>
 
-  <div id="resultados"></div>
-  <h2 class="seccion-titulo" id="versiones-titulo" hidden>Versiones</h2>
-  <div id="versiones"></div>
-
-  <p class="nota" style="margin-top:26px">Consejo: el botón <strong>Copiar dirección</strong> deja la dirección directa del ZIP (CDN de Modrinth, sin caducidad corta) para pegarla en la pantalla de packs del juego. <strong>Descargar ZIP</strong> guarda el archivo en tu dispositivo. En el portal del PC, el descargador además guarda el pack en el servidor para todos.</p>
-
-  <h2 class="seccion-titulo" id="shaders" style="margin-top:38px">🌆 Shaders</h2>
-  <p class="sub">Descarga shader packs de <strong>Modrinth</strong> o <strong>CurseForge</strong> al servidor del portal: quedan guardados en <code>shaders/</code> y enlazados en <code>/shaders/…</code> para copiar su dirección. Esta búsqueda va por el servidor del portal (PC de clase o red local); si no hay servidor (GitHub Pages), se busca en Modrinth desde el navegador y el ZIP se descarga en tu dispositivo. <strong>Ojo:</strong> los clientes zeus actuales aún no traen motor de shaders, así que el pack se descarga y queda guardado, pero todavía no se puede aplicar dentro del juego.</p>
-  <div class="row">
-    <input id="q-shaders" type="text" maxlength="60" placeholder="Nombre del shader pack (p. ej. BSL, Complementary)">
-    <select id="fuente-shaders" aria-label="Fuente de shaders">
-      <option value="modrinth">Modrinth</option>
-      <option value="curseforge">CurseForge</option>
-    </select>
-    <button id="buscar-shaders" type="button">Buscar</button>
-  </div>
-  <div id="resultados-shaders"></div>
-  <h3 class="seccion-titulo" id="versiones-shaders-titulo" hidden>Versiones del shader pack</h3>
-  <div id="versiones-shaders"></div>
-  <p class="nota" style="margin-top:14px">«Descargar al portal» guarda el ZIP en el servidor con el portal del PC o de la red local; necesitarás esa dirección (<code>/shaders/…</code>) cuando un cliente traiga motor de shaders.</p>
   <h2 class="seccion-titulo" id="instancias-titulo">🗂️ Instancias (mundos separados)</h2>
   <p class="sub">Crea perfiles tipo CurseForge para la <strong>26.2, 26.3 y 26.4</strong>: cada instancia guarda <strong>sus propios mundos y packs</strong> en este navegador, sin mezclarse con las demás, y empieza con los ajustes de fábrica (el español viene en la dirección). Los demás clientes (1.8.8, 1.12.2, 1.5.2, Bedrock) comparten un solo guardado, y VBV trae sus propias instancias en su launcher inicial. Ojo: ningún cliente de este portal ejecuta mods .jar (son builds cerrados); en los zeus los «mods» son los texture packs y shaders de arriba.</p>
   <form id="form-instancia" class="row">
@@ -141,7 +97,7 @@
 })();
 </script>
   <h2 class="seccion-titulo" id="mods-vbv-titulo">🧩 Mods para VBV (.zip)</h2>
-  <p class="sub">VBV no ejecuta .jar ni Java («entrypoints, mixins and jars are never run»): sus mods son <strong>paquetes .zip de datos</strong> (objetos, bloques, recetas, HUD…) que se importan dentro del juego en <strong>Mods → Imported Mods… → Import .zip</strong> y se aplican al recargar la página (máx. 24 MB por mod). Estos cuatro <strong>ejemplos oficiales de VBV (GPL-3.0)</strong> vienen listos para descargar e importar:</p>
+  <p class="sub">VBV no ejecuta .jar ni Java («entrypoints, mixins and jars are never run»): sus mods son <strong>paquetes .zip de datos</strong> (objetos, bloques, recetas, HUD…) que se importan dentro del juego en <strong>Modded Settings → CLIENT MOD SETTINGS → Imported Mods... → Import .zip</strong> y se aplican al recargar la página (máx. 24 MB por mod). Estos cuatro <strong>ejemplos oficiales de VBV (GPL-3.0)</strong> vienen listos para descargar e importar:</p>
   <ul>
     <li><a href="vbv-mods/ruby_tools.zip" download>ruby_tools.zip</a> — herramientas y armadura de rubí.</li>
     <li><a href="vbv-mods/fabric_style_demo.zip" download>fabric_style_demo.zip</a> — demo con formato estilo Fabric (lingote y varita).</li>
@@ -149,6 +105,52 @@
     <li><a href="vbv-mods/quest_board.zip" download>quest_board.zip</a> — panel de misiones (interop).</li>
   </ul>
   <p class="nota">Los mods importados se guardan en este navegador (<code>vbv/mods/</code>): si borras los datos del sitio, vuelve a importar el .zip. Las instancias de mundos de VBV se crean en su launcher, en la pantalla inicial, antes de jugar.</p>
+  <div class="row">
+    <input id="q" type="text" maxlength="60" placeholder="Nombre del pack (p. ej. Faithful)">
+    <select id="fuente" aria-label="Fuente">
+      <option value="modrinth">Modrinth</option>
+      <option value="curseforge">CurseForge</option>
+    </select>
+    <button id="buscar" type="button">Buscar</button>
+  </div>
+  <div class="row" id="fila-clave" hidden>
+    <input id="cfkey" type="password" maxlength="80" placeholder="Tu clave API de CurseForge (opcional, solo en tu navegador)" autocomplete="off">
+  </div>
+  <p class="nota" id="fila-clave-nota" hidden>CurseForge suele bloquear las búsquedas desde el navegador: si falla, usa Modrinth aquí o el portal del PC para CurseForge. Tu clave no sale de este navegador.</p>
+  <div class="row">
+    <label for="version-cliente">Cliente zeus:</label>
+    <select id="version-cliente" aria-label="Versión del cliente zeus">
+      <option value="26.2" selected>26.2</option>
+      <option value="26.3">26.3</option>
+      <option value="26.4">26.4</option>
+    </select>
+    <span class="nota">Los packs se marcan compatibles con esta versión.</span>
+  </div>
+  <div class="row" id="filtro-versiones-row" hidden>
+    <label><input type="checkbox" id="solo-compatibles" checked> <span id="etiqueta-solo-compatibles">Solo compatibles con 26.2</span></label>
+    <span class="nota" id="resumen-versiones"></span>
+  </div>
+
+  <div id="resultados"></div>
+  <h2 class="seccion-titulo" id="versiones-titulo" hidden>Versiones</h2>
+  <div id="versiones"></div>
+
+  <p class="nota" style="margin-top:26px">Consejo: el botón <strong>Copiar dirección</strong> deja la dirección directa del ZIP (CDN de Modrinth, sin caducidad corta) para pegarla en la pantalla de packs del juego. <strong>Descargar ZIP</strong> guarda el archivo en tu dispositivo. En el portal del PC, el descargador además guarda el pack en el servidor para todos.</p>
+
+  <h2 class="seccion-titulo" id="shaders" style="margin-top:38px">🌆 Shaders</h2>
+  <p class="sub">Descarga shader packs de <strong>Modrinth</strong> o <strong>CurseForge</strong> al servidor del portal: quedan guardados en <code>shaders/</code> y enlazados en <code>/shaders/…</code> para copiar su dirección. Esta búsqueda va por el servidor del portal (PC de clase o red local); si no hay servidor (GitHub Pages), se busca en Modrinth desde el navegador y el ZIP se descarga en tu dispositivo. <strong>Ojo:</strong> los clientes zeus actuales aún no traen motor de shaders, así que el pack se descarga y queda guardado, pero todavía no se puede aplicar dentro del juego.</p>
+  <div class="row">
+    <input id="q-shaders" type="text" maxlength="60" placeholder="Nombre del shader pack (p. ej. BSL, Complementary)">
+    <select id="fuente-shaders" aria-label="Fuente de shaders">
+      <option value="modrinth">Modrinth</option>
+      <option value="curseforge">CurseForge</option>
+    </select>
+    <button id="buscar-shaders" type="button">Buscar</button>
+  </div>
+  <div id="resultados-shaders"></div>
+  <h3 class="seccion-titulo" id="versiones-shaders-titulo" hidden>Versiones del shader pack</h3>
+  <div id="versiones-shaders"></div>
+  <p class="nota" style="margin-top:14px">«Descargar al portal» guarda el ZIP en el servidor con el portal del PC o de la red local; necesitarás esa dirección (<code>/shaders/…</code>) cuando un cliente traiga motor de shaders.</p>
 </main>
 <script>
 (function () {
