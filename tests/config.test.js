@@ -160,6 +160,23 @@ test('la página zeus lleva español por defecto, menú de arranque y F4 como pe
   assert.ok(sinAnclas.trimEnd().endsWith('</script>'));
 });
 
+test('buildZeusHtml: la versión objetivo de packs es la del cliente (26.3/26.4) y viene el descargador de shaders', () => {
+  const plantilla = '<!doctype html><html><body><script>window.eaglercraftXOpts = {};</script></body></html>';
+  assert.match(buildZeusHtml(plantilla, '26.4'), /var VERSION_OBJETIVO = '26\.4';/);
+  assert.match(buildZeusHtml(plantilla, '26.3'), /var VERSION_OBJETIVO = '26\.3';/);
+  assert.match(buildZeusHtml(plantilla), /var VERSION_OBJETIVO = '26\.2';/, 'sin argumento, la 26.2 de siempre');
+  assert.match(buildZeusHtml(plantilla, 'basura'), /var VERSION_OBJETIVO = '26\.2';/, 'versión inválida cae a 26.2');
+  const v264 = buildZeusHtml(plantilla, '26.4');
+  assert.equal(buildZeusHtml(v264, '26.4'), v264, 'idempotente con la misma versión');
+  // El mini-panel de shaders (descargador al portal) va en el bloque
+  // inyectado, con su marca, y no se duplica al re-aplicar.
+  assert.ok(v264.includes('__iesCraftShadersV1'));
+  assert.ok(v264.includes('/api/shaders/buscar'));
+  assert.ok(v264.includes('/api/shaders/versiones'));
+  assert.ok(v264.includes('/api/shaders/descargar'));
+  assert.equal(v264.split('__iesCraftShadersV1').length - 1, 2);
+});
+
 test('serialización impide cerrar el script por datos maliciosos', () => {
   const result = serializeForInlineScript({ name: '</script><script>alert(1)</script>&' });
   assert.equal(result.includes('</script>'), false);

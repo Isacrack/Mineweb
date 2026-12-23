@@ -23,6 +23,11 @@ registrados también en pack.mcmeta: el selector ofrece los 10 idiomas sin
 instalar ningún mod. (El mod sigue existiendo para clientes zeus oficiales
 sin modificar; su contenido es el mismo.)
 
+También hornea los splashes de la pantalla de título en español
+(lang-es/splashes-es.txt -> assets/minecraft/texts/splashes.txt): el
+cliente solo trae la lista en inglés y no lleva claves de idioma, así que
+no se puede traducir por los lang/*.json.
+
 También sube a 1.0 el volumen declarado de la música en sounds.json (las
 pistas tranquilas de music.* traen 0.4 y en el móvil casi no se oyen); los
 efectos de sonido no se tocan.
@@ -49,7 +54,7 @@ que el parser tolerante del EPK acepta pero el gestor de recursos vanilla
 sin cambiar textos ni claves (4810). Las claves ausentes caen a en_us.
 eagler.json e iris.json son traducciones completas de sus en_us.
 
-Uso: python3 scripts/patch-zeus-epk.py [v262|v264] (por defecto, v262).
+Uso: python3 scripts/patch-zeus-epk.py [v262|v264|v263] (por defecto, v262).
 En la 26.4 no se restaura en_us desde git: el cliente descargado ya trae
 el inglés real de su versión y se conserva tal cual.
 """
@@ -100,6 +105,16 @@ ENTRADAS = [
     ("eagler.json", "assets/eagler/lang/es_es.json"),
     ("iris.json", "assets/iris/lang/es_es.json"),
 ]
+# Splashes de la pantalla de título en español: el cliente solo trae la
+# lista en inglés (assets/minecraft/texts/splashes.txt, sin claves de
+# idioma, así que no se puede traducir por lang/*.json). Si existe
+# lang-es/splashes-es.txt se hornea sustituyendo ese registro.
+RUTA_SPLASHES = "assets/minecraft/texts/splashes.txt"
+
+
+def cargar_splashes_es():
+    ruta = LANG_ES / "splashes-es.txt"
+    return ruta.read_bytes() if ruta.exists() else None
 
 _originales_cache = None
 
@@ -456,6 +471,9 @@ def main_plano(ruta_html):
         entradas_todas.append(
             (volumen_musica_alto(presentes["assets/minecraft/sounds.json"]),
              "assets/minecraft/sounds.json"))
+    splashes_es = cargar_splashes_es()
+    if splashes_es is not None and RUTA_SPLASHES in presentes:
+        entradas_todas.append((splashes_es, RUTA_SPLASHES))
     # En la 26.3 el en_us descargado ya es el real de su version: se
     # conserva tal cual (entradas iguales a las presentes, se omiten).
     for ns in ("minecraft", "eagler", "iris"):
@@ -592,6 +610,9 @@ def main():
         entradas_todas.append(
             (volumen_musica_alto(presentes["assets/minecraft/sounds.json"]),
              "assets/minecraft/sounds.json"))
+    splashes_es = cargar_splashes_es()
+    if splashes_es is not None and RUTA_SPLASHES in presentes:
+        entradas_todas.append((splashes_es, RUTA_SPLASHES))
     originales_en = cargar_originales(ruta_html, variante)
     for ns in ("minecraft", "eagler", "iris"):
         entradas_todas.append(

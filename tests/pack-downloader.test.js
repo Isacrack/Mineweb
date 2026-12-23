@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { buscarPacks, versionesPack, descargarPack, listarPacks, nombreSeguroPack, esVersionJuegoCompatible, versionCompatibleConObjetivo } from '../src/pack-downloader.js';
+import { buscarPacks, versionesPack, descargarPack, listarPacks, nombreSeguroPack, esVersionJuegoCompatible, versionCompatibleConObjetivo, normalizarVersionObjetivo } from '../src/pack-downloader.js';
 
 function fetchJsonDe(datos) {
   return async () => ({ ok: true, status: 200, json: async () => datos, headers: { get: () => null } });
@@ -34,6 +34,33 @@ test('compatibilidad 26.2: exacta y de la misma serie; el resto no', () => {
   assert.equal(versionCompatibleConObjetivo(['1.21.11', '26.2']), true);
   assert.equal(versionCompatibleConObjetivo([]), false);
   assert.equal(versionCompatibleConObjetivo(null), false);
+});
+
+test('versionObjetivo: la compatibilidad se marca contra la versión pedida (26.3/26.4)', async () => {
+  const buscar = await buscarPacks({
+    fuente: 'modrinth',
+    consulta: 'borders',
+    versionObjetivo: '26.4',
+    fetchImpl: fetchJsonDe({
+      hits: [{ project_id: 'p9', title: 'Borders', versions: ['26.2', '1.21.4'] }]
+    })
+  });
+  assert.equal(buscar[0].compatible26, false, 'para la 26.4, un pack solo-26.2 no es compatible');
+  const versiones = await versionesPack({
+    fuente: 'modrinth',
+    id: 'p9',
+    versionObjetivo: '26.3',
+    fetchImpl: fetchJsonDe([{
+      id: 'v9', name: 'Nueve', version_number: '9.0', game_versions: ['26.3'],
+      files: [{ filename: 'p.zip', url: 'https://cdn/p.zip', primary: true, size: 10 }]
+    }])
+  });
+  assert.equal(versiones[0].compatible26, true);
+  assert.equal(versionCompatibleConObjetivo(['26.4'], '26.4'), true);
+  assert.equal(versionCompatibleConObjetivo(['26.4'], '26.2'), false);
+  assert.equal(normalizarVersionObjetivo(' 26.4 '), '26.4');
+  assert.equal(normalizarVersionObjetivo('basura'), '26.2', 'objetivo inválido cae a 26.2');
+  assert.equal(normalizarVersionObjetivo(undefined), '26.2');
 });
 
 test('CurseForge sin clave API avisa claro y no busca', async () => {

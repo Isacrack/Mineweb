@@ -311,8 +311,19 @@ export function serializeForInlineScript(value) {
 //   quedan en silencio y no se descarga audio con copyright.
 // Si el archivo cambiara y no aparecieran los anclajes, el idioma y el menu
 // simplemente no se inyectan; el script de F4 se anade igualmente al final.
-export function buildZeusHtml(template) {
+export function buildZeusHtml(template, versionObjetivo) {
   let html = String(template);
+  // Versión del cliente (26.2, 26.3, 26.4...) que pide el servidor al
+  // servir: el panel de packs marca como compatibles los packs declarados
+  // para ESA versión, no siempre para la 26.2. Se saneada a N.N. Si no
+  // llega argumento válido se conserva la que ya traiga el HTML (los
+  // archivos versionados ya la llevan horneada: reaplicar sin argumento
+  // no debe cambiarla); en HTML nuevo, la 26.2 de siempre.
+  const objetivoArg = (typeof versionObjetivo === 'string' && /^\d+\.\d+$/.test(versionObjetivo.trim()))
+    ? versionObjetivo.trim() : null;
+  const mObjetivoHtml = html.match(/var VERSION_OBJETIVO = '([^']*)';/);
+  const objetivoPacks = objetivoArg
+    || (mObjetivoHtml && /^\d+\.\d+$/.test(mObjetivoHtml[1]) ? mObjetivoHtml[1] : '26.2');
   // Idempotente: el HTML versionado en public/client/v262 ya lleva estos
   // cambios metidos en el archivo; al servirlo desde el portal no se duplican.
   // El archivo versionado llevaba la v1 con "es_ES" (formato de la 1.8.8);
@@ -3768,13 +3779,243 @@ export function buildZeusHtml(template) {
     '})();',
     '</script>'
   ].join('\n');
-  const scriptCompleto = script + '\n' + packsPanelScript + '\n' + beaconScript;
+  // Mini-panel de shaders (descargador al portal): busca shader packs en
+  // Modrinth/CurseForge vía /api/shaders (el servidor los guarda en
+  // shaders/ y los sirve en /shaders/). Los clientes zeus actuales no
+  // traen motor de shaders, así que por ahora solo se descargan y quedan
+  // enlazados en el portal. Bloque aparte con su propia marca
+  // (__iesCraftShadersV1) para que la retirada de arriba lo limpie bien.
+  const shadersScript = [
+    '<script>',
+    '(function () {',
+    '  if (window.__iesCraftShadersV1) return;',
+    '  window.__iesCraftShadersV1 = true;',
+    '  function crear(tag, texto) {',
+    '    var el = document.createElement(tag);',
+    '    if (texto != null) el.textContent = texto;',
+    '    return el;',
+    '  }',
+    '  function estilo(el, css) { el.style.cssText = css; return el; }',
+    '  var boton = estilo(crear(\'button\', \'🌆 Shaders\'), \'padding:9px 13px;border-radius:10px;border:2px solid #000;box-shadow:inset 2px 2px 0 rgba(255,255,255,.5),inset -2px -2px 0 rgba(0,0,0,.55);background:#175c3a;background-image:linear-gradient(rgba(255,255,255,.13),rgba(0,0,0,.15));font:700 14px system-ui,sans-serif;cursor:pointer;color:#fff;text-shadow:2px 2px 0 #383838;\');',
+    '  boton.type = \'button\';',
+    '  boton.setAttribute(\'aria-label\', \'Shaders: buscar y descargar shader packs al portal\');',
+    '  var panel = null;',
+    '  var inputQ = null;',
+    '  var selectFuente = null;',
+    '  var cajaEstado = null;',
+    '  var cajaResultados = null;',
+    '  var cajaVersiones = null;',
+    '  var tituloVersiones = null;',
+    '  function estado(msg) { if (cajaEstado) cajaEstado.textContent = msg || \'\'; }',
+    '  function tamTexto(n) {',
+    '    n = Number(n) || 0;',
+    '    return n >= 1024 * 1024 ? (n / 1024 / 1024).toFixed(1) + \' MB\' : Math.max(1, Math.round(n / 1024)) + \' KB\';',
+    '  }',
+    '  function limpiarNodos(el) { while (el && el.firstChild) el.removeChild(el.firstChild); }',
+    '  function limpiarVersiones() {',
+    '    limpiarNodos(cajaVersiones);',
+    '    if (tituloVersiones) tituloVersiones.style.display = \'none\';',
+    '  }',
+    '  function botonAccion(texto, primario) {',
+    '    var b = crear(\'button\', texto);',
+    '    b.type = \'button\';',
+    '    estilo(b, \'padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.3);font:700 13px system-ui,sans-serif;cursor:pointer;color:#fff;\' + (primario ? \'background:#175c3a;\' : \'background:rgba(0,0,0,.4);\'));',
+    '    return b;',
+    '  }',
+    '  function filaItem(nombre, meta, botones) {',
+    '    var fila = estilo(crear(\'div\'), \'display:flex;align-items:center;gap:10px;padding:10px 12px;margin:6px 0;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:rgba(255,255,255,.05);\');',
+    '    var info = crear(\'div\');',
+    '    estilo(info, \'flex:1;min-width:0;\');',
+    '    info.appendChild(estilo(crear(\'div\', nombre), \'font-weight:700;color:#fff;\'));',
+    '    info.appendChild(estilo(crear(\'div\', meta), \'color:rgba(255,255,255,.65);font-size:12px;\'));',
+    '    fila.appendChild(info);',
+    '    botones.forEach(function (b) { fila.appendChild(b); });',
+    '    return fila;',
+    '  }',
+    '  function peticionJson(url) {',
+    '    return fetch(url).then(function (res) {',
+    '      return res.json().catch(function () { return {}; }).then(function (datos) {',
+    '        if (!res.ok) throw new Error(datos.error || (\'El portal respondió \' + res.status));',
+    '        return datos;',
+    '      });',
+    '    }).catch(function (e) {',
+    '      if (e && /Failed to fetch|NetworkError|Load failed/i.test(String(e.message || e))) {',
+    '        throw new Error(\'sin conexión con el descargador del portal (en GitHub Pages no hay servidor: abre el portal del PC o de la red local)\');',
+    '      }',
+    '      throw e;',
+    '    });',
+    '  }',
+    '  function pintarResultados(lista) {',
+    '    limpiarNodos(cajaResultados);',
+    '    if (!lista.length) { estado(\'Sin resultados. Prueba otro nombre.\'); return; }',
+    '    estado(\'\');',
+    '    lista.forEach(function (r) {',
+    '      var btn = botonAccion(\'Versiones\', false);',
+    '      btn.addEventListener(\'click\', function () { verVersiones(r); });',
+    '      var meta = Number(r.descargas || 0).toLocaleString(\'es-ES\') + \' descargas\';',
+    '      cajaResultados.appendChild(filaItem(r.nombre || \'(sin nombre)\', meta, [btn]));',
+    '    });',
+    '  }',
+    '  function verVersiones(r) {',
+    '    limpiarVersiones();',
+    '    tituloVersiones.style.display = \'block\';',
+    '    cajaVersiones.appendChild(estilo(crear(\'p\', \'Cargando versiones…\'), \'color:rgba(255,255,255,.65);font-size:13px;\'));',
+    '    var url = \'/api/shaders/versiones?fuente=\' + encodeURIComponent(r.fuente) + \'&id=\' + encodeURIComponent(r.id);',
+    '    peticionJson(url).then(function (datos) {',
+    '      limpiarVersiones();',
+    '      tituloVersiones.style.display = \'block\';',
+    '      var lista = datos.versiones || [];',
+    '      if (!lista.length) {',
+    '        cajaVersiones.appendChild(estilo(crear(\'p\', \'Este shader pack no tiene versiones ZIP.\'), \'color:rgba(255,255,255,.65);font-size:13px;\'));',
+    '        return;',
+    '      }',
+    '      lista.slice(0, 30).forEach(function (v) {',
+    '        var partes = [];',
+    '        if (v.tam) partes.push(tamTexto(v.tam));',
+    '        if (v.version) partes.push(v.version);',
+    '        if (Array.isArray(v.juegoVersiones) && v.juegoVersiones.length) partes.push(\'Juego: \' + v.juegoVersiones.slice(0, 4).join(\', \'));',
+    '        var btnDescargar = botonAccion(\'Descargar al portal\', true);',
+    '        var zona = crear(\'div\');',
+    '        btnDescargar.addEventListener(\'click\', function () { descargarAlPortal(r, v, btnDescargar, zona); });',
+    '        zona.appendChild(btnDescargar);',
+    '        cajaVersiones.appendChild(filaItem(v.nombre || \'(sin nombre)\', partes.join(\' · \'), [zona]));',
+    '      });',
+    '    }).catch(function (e) {',
+    '      limpiarVersiones();',
+    '      tituloVersiones.style.display = \'block\';',
+    '      cajaVersiones.appendChild(estilo(crear(\'p\', \'No pude cargar las versiones: \' + (e && e.message ? e.message : e)), \'color:rgba(255,255,255,.65);font-size:13px;\'));',
+    '    });',
+    '  }',
+    '  function descargarAlPortal(r, v, btn, zona) {',
+    '    btn.disabled = true;',
+    '    btn.textContent = \'Descargando…\';',
+    '    fetch(\'/api/shaders/descargar\', {',
+    '      method: \'POST\',',
+    '      headers: { \'Content-Type\': \'application/json\' },',
+    '      body: JSON.stringify({ fuente: r.fuente, id: r.id, versionId: v.versionId })',
+    '    }).then(function (res) {',
+    '      return res.json().catch(function () { return {}; }).then(function (datos) {',
+    '        if (!res.ok || datos.error) throw new Error(datos.error || (\'El portal respondió \' + res.status));',
+    '        return datos;',
+    '      });',
+    '    }).then(function (datos) {',
+    '      limpiarNodos(zona);',
+    '      var enlace = estilo(crear(\'a\', \'⬇ \' + (datos.archivo || \'ZIP\')), \'color:#8fe3b0;font-weight:700;\');',
+    '      enlace.href = datos.url;',
+    '      enlace.setAttribute(\'download\', \'\');',
+    '      zona.appendChild(enlace);',
+    '      var btnCopiar = botonAccion(\'Copiar dirección\', false);',
+    '      btnCopiar.style.marginLeft = \'8px\';',
+    '      btnCopiar.addEventListener(\'click\', function () {',
+    '        var absoluta = location.origin + datos.url;',
+    '        try {',
+    '          navigator.clipboard.writeText(absoluta).then(function () { btnCopiar.textContent = \'Copiada ✓\'; });',
+    '        } catch (e) { window.prompt(\'Copia esta dirección:\', absoluta); }',
+    '      });',
+    '      zona.appendChild(btnCopiar);',
+    '      estado(\'Guardado en el portal. Ojo: los clientes actuales aún no traen motor de shaders; el pack queda enlazado para cuando lo soporten.\');',
+    '    }).catch(function (e) {',
+    '      btn.disabled = false;',
+    '      btn.textContent = \'Descargar al portal\';',
+    '      estado(\'No pude descargar: \' + (e && e.message ? e.message : e));',
+    '    });',
+    '  }',
+    '  function buscar() {',
+    '    var texto = inputQ.value.trim();',
+    '    limpiarVersiones();',
+    '    limpiarNodos(cajaResultados);',
+    '    if (texto.length < 2) { estado(\'Escribe al menos 2 letras del nombre.\'); return; }',
+    '    estado(\'Buscando…\');',
+    '    var url = \'/api/shaders/buscar?fuente=\' + encodeURIComponent(selectFuente.value) + \'&q=\' + encodeURIComponent(texto);',
+    '    peticionJson(url).then(function (datos) {',
+    '      pintarResultados(datos.resultados || []);',
+    '    }).catch(function (e) {',
+    '      estado(\'No pude buscar: \' + (e && e.message ? e.message : e));',
+    '    });',
+    '  }',
+    '  function alternar(abrir) {',
+    '    if (!panel) return;',
+    '    var mostrar = abrir != null ? abrir : panel.style.display === \'none\';',
+    '    panel.style.display = mostrar ? \'block\' : \'none\';',
+    '    if (mostrar) {',
+    '      try { if (document.exitPointerLock) document.exitPointerLock(); } catch (e) {}',
+    '      if (inputQ) { setTimeout(function () { try { inputQ.focus(); } catch (e) {} }, 60); }',
+    '    }',
+    '  }',
+    '  function construirPanel() {',
+    '    if (panel) return;',
+    '    panel = estilo(crear(\'div\'), \'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(640px,94vw);max-height:88vh;overflow-y:auto;z-index:999993;display:none;padding:18px;border-radius:16px;border:2px solid rgba(255,255,255,.35);background:rgba(8,19,14,.97);color:#eef7f1;font:14px system-ui,sans-serif;box-shadow:0 18px 60px rgba(0,0,0,.6);\');',
+    '    panel.id = \'iesCraftShadersPanel\';',
+    '    var cabecera = estilo(crear(\'div\'), \'display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;\');',
+    '    cabecera.appendChild(estilo(crear(\'h2\', \'🌆 Shaders\'), \'margin:0;font-size:19px;\'));',
+    '    var cerrar = botonAccion(\'✕ Cerrar\', false);',
+    '    cerrar.addEventListener(\'click\', function () { alternar(false); });',
+    '    cabecera.appendChild(cerrar);',
+    '    panel.appendChild(cabecera);',
+    '    panel.appendChild(estilo(crear(\'p\', \'Busca shader packs en Modrinth (o CurseForge con clave en el servidor) y descárgalos al portal: quedan guardados en /shaders/ con su dirección lista para copiar. Atención: los clientes zeus actuales no traen motor de shaders, así que por ahora el pack se descarga pero no se puede aplicar dentro del juego.\'), \'color:rgba(255,255,255,.65);font-size:13px;line-height:1.5;margin:0 0 12px;\'));',
+    '    var fila = estilo(crear(\'div\'), \'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;\');',
+    '    inputQ = estilo(crear(\'input\'), \'flex:1 1 220px;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:#fff;font-size:14px;\');',
+    '    inputQ.type = \'text\';',
+    '    inputQ.maxLength = 60;',
+    '    inputQ.placeholder = \'Nombre del shader pack (p. ej. BSL, Complementary)\';',
+    '    inputQ.addEventListener(\'keydown\', function (ev) { if (ev && ev.key === \'Enter\') buscar(); });',
+    '    selectFuente = estilo(crear(\'select\'), \'padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:#fff;font-size:14px;\');',
+    '    [\'modrinth\', \'curseforge\'].forEach(function (f) {',
+    '      var op = crear(\'option\', f === \'modrinth\' ? \'Modrinth\' : \'CurseForge\');',
+    '      op.value = f;',
+    '      selectFuente.appendChild(op);',
+    '    });',
+    '    var btnBuscar = botonAccion(\'Buscar\', true);',
+    '    btnBuscar.addEventListener(\'click\', buscar);',
+    '    fila.appendChild(inputQ);',
+    '    fila.appendChild(selectFuente);',
+    '    fila.appendChild(btnBuscar);',
+    '    panel.appendChild(fila);',
+    '    cajaEstado = estilo(crear(\'p\', \'\'), \'color:rgba(255,255,255,.65);font-size:13px;line-height:1.5;min-height:18px;margin:4px 0;\');',
+    '    panel.appendChild(cajaEstado);',
+    '    cajaResultados = crear(\'div\');',
+    '    panel.appendChild(cajaResultados);',
+    '    tituloVersiones = estilo(crear(\'h3\', \'Versiones\'), \'margin:16px 0 6px;font-size:15px;display:none;\');',
+    '    panel.appendChild(tituloVersiones);',
+    '    cajaVersiones = crear(\'div\');',
+    '    panel.appendChild(cajaVersiones);',
+    '    document.body.appendChild(panel);',
+    '  }',
+    '  boton.addEventListener(\'click\', function (ev) {',
+    '    if (ev && ev.preventDefault) ev.preventDefault();',
+    '    construirPanel();',
+    '    alternar();',
+    '  });',
+    '  var intentos = 0;',
+    '  function colocarBoton() {',
+    '    var packsBtn = document.getElementById(\'iesCraftPacksBtn\');',
+    '    if (packsBtn && packsBtn.parentNode) {',
+    '      packsBtn.parentNode.appendChild(boton);',
+    '      return true;',
+    '    }',
+    '    intentos++;',
+    '    if (intentos > 60) {',
+    '      estilo(boton, boton.style.cssText + \'position:fixed;left:12px;bottom:12px;z-index:999990;\');',
+    '      document.body.appendChild(boton);',
+    '      return true;',
+    '    }',
+    '    return false;',
+    '  }',
+    '  if (!colocarBoton()) {',
+    '    var intervalo = setInterval(function () {',
+    '      if (colocarBoton()) clearInterval(intervalo);',
+    '    }, 500);',
+    '  }',
+    '})();',
+    '</script>'
+  ].join('\n');
+  const scriptCompleto = script + '\n' + packsPanelScript + '\n' + beaconScript + '\n' + shadersScript;
   // Retira los bloques inyectados por versiones anteriores (v1/v2 al final
   // del body; v3 en el head y al final del body) y reinsertar la v3 una sola
   // vez: el HTML versionado se actualiza sin acumular scripts y la funcion
   // sigue siendo idempotente: cada bloque insertado lleva un \n final
   // que la retirada consume, sin tocar el contenido vecino.
-  html = html.replace(/<script>\n\(function \(\) \{\n  if \(window\.__iesCraft(?:F4toF5|LangEs|Packs)[\s\S]*?\n<\/script>\n?/g, '');
+  html = html.replace(/<script>\n\(function \(\) \{\n  if \(window\.__iesCraft(?:F4toF5|LangEs|Packs|Shaders)[\s\S]*?\n<\/script>\n?/g, '');
   let salida = html;
   const hayHead = /<head[^>]*>/i.test(salida);
   let cuerpo = scriptCompleto;
@@ -3790,5 +4031,11 @@ export function buildZeusHtml(template) {
     const bloque = cuerpo + '\n';
     salida = cierre >= 0 ? salida.slice(0, cierre) + bloque + salida.slice(cierre) : salida + bloque;
   }
+  // El panel de packs lleva la versión objetivo escrita en su código
+  // (26.2 por defecto al generarlo); se apunta a la del cliente servido
+  // (26.3, 26.4...). Si el HTML ya estaba construido con esa versión, el
+  // reemplazo es inocuo y el resultado sigue siendo idempotente.
+  salida = salida.replace(/var VERSION_OBJETIVO = '[^']*';/,
+    "var VERSION_OBJETIVO = '" + objetivoPacks + "';");
   return salida;
 }

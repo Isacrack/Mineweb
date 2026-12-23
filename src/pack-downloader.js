@@ -14,8 +14,18 @@ import path from 'node:path';
 export const PACK_MAX_BYTES = 100 * 1024 * 1024;
 const AGENTE = 'IESCraft-Portal/1.0 (portal educativo en LAN)';
 
-/** Versión del juego (zeus 26.2) contra la que se marcan los packs compatibles. */
+/**
+ * Versión del juego por defecto (zeus 26.2) contra la que se marcan los
+ * packs compatibles cuando el cliente no pide otra. Cada cliente zeus pide
+ * la suya (26.3, 26.4...) con el parámetro `versionObjetivo`.
+ */
 export const VERSION_JUEGO_OBJETIVO = '26.2';
+
+/** Versión objetivo saneada: texto `N.N` recortado; si no vale, la de defecto. */
+export function normalizarVersionObjetivo(versionObjetivo) {
+  const s = String(versionObjetivo ?? '').trim();
+  return /^\d+\.\d+$/.test(s) ? s : VERSION_JUEGO_OBJETIVO;
+}
 
 export function esVersionJuegoCompatible(version, objetivo = VERSION_JUEGO_OBJETIVO) {
   const s = String(version ?? '').trim().toLowerCase();
@@ -23,8 +33,8 @@ export function esVersionJuegoCompatible(version, objetivo = VERSION_JUEGO_OBJET
   return !!o && (s === o || s.startsWith(`${o}.`) || s.startsWith(`${o}-`));
 }
 
-export function versionCompatibleConObjetivo(juegoVersiones) {
-  return (Array.isArray(juegoVersiones) ? juegoVersiones : []).some((v) => esVersionJuegoCompatible(v));
+export function versionCompatibleConObjetivo(juegoVersiones, objetivo = VERSION_JUEGO_OBJETIVO) {
+  return (Array.isArray(juegoVersiones) ? juegoVersiones : []).some((v) => esVersionJuegoCompatible(v, objetivo));
 }
 
 function errorHttp(status, error) {
@@ -51,7 +61,8 @@ async function fetchJson(url, { apiKey = '', fetchImpl = fetch } = {}) {
   return res.json();
 }
 
-export async function buscarPacks({ fuente, consulta, apiKey = '', fetchImpl = fetch } = {}) {
+export async function buscarPacks({ fuente, consulta, versionObjetivo, apiKey = '', fetchImpl = fetch } = {}) {
+  const objetivo = normalizarVersionObjetivo(versionObjetivo);
   const q = String(consulta ?? '').trim();
   if (q.length < 2) throw errorHttp(400, 'Escribe al menos 2 letras del nombre del pack.');
   if (fuente === 'curseforge') {
@@ -78,7 +89,7 @@ export async function buscarPacks({ fuente, consulta, apiKey = '', fetchImpl = f
     descargas: h.downloads ?? 0,
     icono: h.icon_url ?? null,
     juegoVersiones: h.versions ?? [],
-    compatible26: versionCompatibleConObjetivo(h.versions ?? [])
+    compatible26: versionCompatibleConObjetivo(h.versions ?? [], objetivo)
   }));
 }
 
@@ -88,7 +99,8 @@ function archivoZip(archivos) {
   return lista.find((a) => a?.primary && esZip(a)) ?? lista.find(esZip) ?? null;
 }
 
-export async function versionesPack({ fuente, id, apiKey = '', fetchImpl = fetch } = {}) {
+export async function versionesPack({ fuente, id, versionObjetivo, apiKey = '', fetchImpl = fetch } = {}) {
+  const objetivo = normalizarVersionObjetivo(versionObjetivo);
   if (fuente === 'curseforge') {
     if (!apiKey) throw errorHttp(503, ERROR_SIN_CLAVE);
     const datos = await fetchJson(`https://api.curseforge.com/v1/mods/${encodeURIComponent(id)}/files?pageSize=50`, { apiKey, fetchImpl });
@@ -99,7 +111,7 @@ export async function versionesPack({ fuente, id, apiKey = '', fetchImpl = fetch
         nombre: f.displayName ?? f.fileName,
         version: f.fileName,
         juegoVersiones: f.gameVersions ?? [],
-        compatible26: versionCompatibleConObjetivo(f.gameVersions ?? []),
+        compatible26: versionCompatibleConObjetivo(f.gameVersions ?? [], objetivo),
         tam: f.fileLength ?? null
       }));
   }
@@ -113,7 +125,7 @@ export async function versionesPack({ fuente, id, apiKey = '', fetchImpl = fetch
       nombre: v.name ?? v.version_number ?? v.id,
       version: v.version_number ?? '',
       juegoVersiones: v.game_versions ?? [],
-      compatible26: versionCompatibleConObjetivo(v.game_versions ?? []),
+      compatible26: versionCompatibleConObjetivo(v.game_versions ?? [], objetivo),
       tam: archivo.size ?? null
     });
   }
