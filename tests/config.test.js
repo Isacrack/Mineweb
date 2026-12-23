@@ -175,6 +175,11 @@ test('buildZeusHtml: la versión objetivo de packs es la del cliente (26.3/26.4)
   assert.ok(v264.includes('/api/shaders/versiones'));
   assert.ok(v264.includes('/api/shaders/descargar'));
   assert.equal(v264.split('__iesCraftShadersV1').length - 1, 2);
+  // Sin servidor del portal (GitHub Pages): modo directo a Modrinth.
+  assert.ok(v264.includes('modoDirecto'), 'el panel de shaders tiene modo directo');
+  assert.ok(v264.includes('buscarModrinthDirecto'), 'busca en Modrinth desde el navegador');
+  assert.ok(v264.includes('project_type:shader'), 'filtra por shaders en el modo directo');
+  assert.ok(v264.includes('descargarDirecto'), 'descarga el ZIP en el dispositivo en modo directo');
 });
 
 test('serialización impide cerrar el script por datos maliciosos', () => {

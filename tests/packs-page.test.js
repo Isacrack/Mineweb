@@ -53,6 +53,9 @@ test('página de packs: selector de cliente zeus (26.2/26.3/26.4) y sección de 
   assert.ok(pagina.includes('id="q-shaders"'), 'buscador de shaders');
   assert.ok(pagina.includes('/api/shaders/buscar'), 'busca shaders en el servidor del portal');
   assert.ok(pagina.includes('/api/shaders/descargar'), 'descarga shaders al portal');
+  assert.ok(pagina.includes('shadersDirecto'), 'sin servidor (GitHub Pages) busca en Modrinth directo');
+  assert.ok(pagina.includes('project_type:shader'), 'el modo directo filtra por shaders');
+  assert.ok(pagina.includes('urlDirecta'), 'las versiones directas enlazan el ZIP de Modrinth');
   const servidor = leer('server.js');
   assert.ok(servidor.includes("app.get('/api/shaders/buscar'"), 'ruta de búsqueda de shaders');
   assert.ok(servidor.includes("app.post('/api/shaders/descargar'"), 'ruta de descarga de shaders');
