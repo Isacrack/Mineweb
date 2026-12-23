@@ -113,6 +113,16 @@ function zeusHtml263() {
 const clientBedrockPath = process.env.CLIENT_VBEDROCK_PATH
   || path.join(ROOT, 'public', 'client', 'vbedrock', 'index.html');
 let bedrockHtml = null; // cronus con el copiador ya puesto (se relee al reiniciar)
+
+// VBV (26.4 modificado): cliente de terceros con mods y motor de shader
+// packs experimental. Se sirve tal cual (sin buildZeusHtml: su shell es
+// un launcher propio) y con las mismas cabeceras COOP/COEP que la
+// Bedrock. Se instala con `npm run client:update:vbv` (el HTML unico de
+// su release, fijado por hash); en GitHub Pages solo aparecera cuando
+// el archivo este versionado en el repo.
+const clientVbvPath = process.env.CLIENT_VBV_PATH
+  || path.join(ROOT, 'public', 'client', 'vbv', 'index.html');
+let vbvHtml = null; // se relee al reiniciar, como la Bedrock
 function ownClientEntry(id, label, version, description, stateLabel) {
   return {
     id,
@@ -164,6 +174,17 @@ const clientVariants = [
     available: fs.existsSync(clientV262Path),
     path: '/client/v262/',
     installCommand: 'npm run client:update:v262',
+    kind: 'own'
+  },
+  {
+    id: 'vbv',
+    label: '26.4 VBV',
+    version: 'vbv',
+    description: 'VBV (26.4 modificado): menú propio con mods y motor de shader packs experimental (suelo y agua); no entra en los Paper 1.8.8.',
+    stateLabel: 'menú propio · shaders experimentales',
+    available: fs.existsSync(clientVbvPath),
+    path: '/client/vbv/',
+    installCommand: 'npm run client:update:vbv',
     kind: 'own'
   },
   {
@@ -595,6 +616,27 @@ app.get('/client/vbedrock/coi-serviceworker.js', (req, res, next) => {
 const bedrockRelay = createBedrockRelay();
 app.use('/client/vbedrock/__cronus', bedrockRelay.middleware);
 app.use('/__cronus', bedrockRelay.middleware);
+
+// VBV (26.4 con shaders): tal cual, con las cabeceras COOP/COEP y la CSP
+// abierta de la Bedrock (sus workers y su launcher tiran de red).
+app.get(['/client/vbv', '/client/vbv/', '/client/vbv/index.html'], (req, res, next) => {
+  if (!fs.existsSync(clientVbvPath)) {
+    res.status(404).type('text/plain').send(
+      'Cliente VBV (26.4 con shaders) no instalado en el servidor.\n'
+      + 'En el PC del servidor ejecuta: npm run client:update:vbv\n'
+      + 'y reinicia con npm start. Mientras tanto, usa la versión 1.8.8 o la 26.2.'
+    );
+    return;
+  }
+  try {
+    setBedrockHeaders(res);
+    res.type('html');
+    if (!vbvHtml) vbvHtml = fs.readFileSync(clientVbvPath, 'utf8');
+    res.send(vbvHtml);
+  } catch (error) {
+    next(error);
+  }
+});
 
 // Resto de clientes por version: un HTML autocontenido por carpeta en
 // public/client/<id>/index.html (se instalan con client:update:<id>).

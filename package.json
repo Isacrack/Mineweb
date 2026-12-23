@@ -16,6 +16,7 @@
     "client:update:v263": "node scripts/download-client.js --variant v263",
     "client:update:v264": "node scripts/download-client.js --variant v264",
     "client:update:vbedrock": "node scripts/download-client.js --variant vbedrock",
+    "client:update:vbv": "node scripts/download-client.js --variant vbv",
     "music:cronus": "node scripts/build-cronus-music.js",
     "bedrock:download": "node scripts/download-bds.js",
     "client:update:v152": "node scripts/download-client.js --variant v152",
