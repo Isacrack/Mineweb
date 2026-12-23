@@ -25,9 +25,18 @@ test('VBV: el portal lo lista tras la 26.2 y lo sirve con aviso si no está inst
   assert.ok(servidor.includes("'/client/vbv/'"), 'ruta /client/vbv/');
   assert.ok(servidor.includes('client:update:vbv'), 'el aviso de no instalado da el comando');
   assert.ok(servidor.includes('Cliente VBV (26.4 con shaders) no instalado'), 'aviso claro sin el archivo');
-  // Todavía no versionado en git (175 MB que este sandbox no puede
-  // descargar): en GitHub Pages no se enlaza hasta que el archivo este.
+  // No versionado en git: pesa 184 MB y GitHub no deja pushear archivos
+  // de mas de 100 MB. En GitHub Pages lo baja el propio workflow de
+  // despliegue (release oficial + SHA-256 fijado) y lo sirve en /vbv/;
+  // en el PC del servidor lo instala client:update:vbv.
   assert.ok(servidor.includes("'public', 'client', 'vbv', 'index.html'"), 'ruta por defecto public/client/vbv/index.html');
   assert.equal(fs.existsSync(path.join(ROOT, 'public', 'client', 'vbv', 'index.html')), false,
-    'el HTML de VBV aún no está en el repo: se instala en el PC del servidor');
+    'el HTML de VBV no va en el repo: se baja al desplegar Pages o en el PC del servidor');
+  const workflow = leer('.github/workflows/github-pages.yml');
+  assert.ok(workflow.includes('/releases/download/v3.1.0/vbv-client-v-3-1-0.html'), 'Pages baja VBV de su release oficial');
+  assert.ok(workflow.includes('bac4eed7cd90b362e538e47a8062326fef6972d5c8a402cd980149d6b3b957a5'), 'Pages verifica el SHA-256 fijado de VBV');
+  assert.ok(workflow.includes('cp public/client/vbv/index.html _site/vbv/index.html'), 'Pages publica VBV en /vbv/');
+  const landing = leer('pages/index.html');
+  assert.ok(landing.includes('href="vbv/"'), 'tarjeta de VBV en la landing de Pages');
+  assert.ok(landing.includes('https://isacrack.github.io/Quenq-server/vbv/'), 'URL visible de VBV lista para copiar');
 });
