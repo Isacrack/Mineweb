@@ -346,6 +346,7 @@ test('el respaldo de GitHub Pages publica el HTML de cada versión sin servidor 
   const htmlPaths = {
     v188: 'public/client/index.html',
     v262: 'public/client/v262/index.html',
+    vbv: 'public/client/vbv/index.html',
     v152: 'public/client/v152/index.html',
     v188w: 'public/client/v188w/index.html',
     v1122: 'public/client/v1122/index.html',
@@ -356,7 +357,7 @@ test('el respaldo de GitHub Pages publica el HTML de cada versión sin servidor 
     assert.ok(workflow.includes(`cp ${ruta} _site/${id}/index.html`), id);
   }
   const landing = await fsp.readFile(path.join(ROOT, 'pages', 'index.html'), 'utf8');
-  for (const id of ['v188', 'v262', 'v152', 'v188w', 'v1122', 'v1122w']) {
+  for (const id of ['v188', 'v262', 'vbv', 'v152', 'v188w', 'v1122', 'v1122w']) {
     assert.ok(landing.includes(`href="${id}/"`), id);
     // La URL completa visible en la tarjeta, lista para copiar.
     assert.ok(landing.includes(`https://isacrack.github.io/Quenq-server/${id}/`), id);
@@ -386,7 +387,7 @@ test('las versiones se listan de la mas nueva a la mas vieja y estan todas', asy
   const ordenPaginas = [...landing.matchAll(/<a class="card" href="(v[0-9a-z]+)\/"/g)].map((m) => m[1]);
   assert.deepEqual(
     ordenPaginas,
-    ['v264', 'v263', 'v262', 'vbedrock', 'v1122w', 'v1122', 'v188w', 'v188', 'v152'],
-    'Pages: las 8 versiones desplegadas, de la mas nueva a la mas vieja'
+    ['v264', 'v263', 'v262', 'vbv', 'vbedrock', 'v1122w', 'v1122', 'v188w', 'v188', 'v152'],
+    'Pages: las versiones desplegadas (VBV tras la 26.2), de la mas nueva a la mas vieja'
   );
 });

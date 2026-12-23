@@ -14,7 +14,10 @@ name: Respaldo en GitHub Pages (clientes HTML)
 #
 # Se lanza a mano o al pushear a main cambios de la pagina, del workflow
 # o del instalador de clientes. Los HTML ya estan versionados en
-# public/client/; aqui solo se copian tal cual al sitio.
+# public/client/; aqui solo se copian tal cual al sitio. La unica
+# excepcion es VBV (184 MB, demasiado para un push normal de git): no va
+# versionado y el paso «Descargar VBV» lo baja en cada despliegue de la
+# release oficial con su SHA-256 fijado, igual que el instalador del PC.
 
 on:
   workflow_dispatch:
@@ -70,16 +73,28 @@ jobs:
       - name: Construir la música de la Bedrock (cronus-music.zip)
         run: node scripts/build-cronus-music.js
 
+      # VBV (con shaders): no versionado (184 MB > limite de push de
+      # GitHub). Se baja en cada despliegue de la release oficial de
+      # melonman106 (GPL-3.0) y se verifica su SHA-256 fijado — el mismo
+      # que exige scripts/download-client.js (variante vbv) en el PC.
+      - name: Descargar VBV (con shaders) con hash fijado
+        run: |
+          mkdir -p public/client/vbv
+          curl -fsSL -o public/client/vbv/index.html https://github.com/melonman106/Eagler-26.2-Client/releases/download/v3.1.0/vbv-client-v-3-1-0.html
+          test -f public/client/vbv/index.html
+          echo "bac4eed7cd90b362e538e47a8062326fef6972d5c8a402cd980149d6b3b957a5  public/client/vbv/index.html" | sha256sum -c -
+
       - name: Montar el sitio de respaldo
         run: |
           rm -rf _site
-          mkdir -p _site/v188 _site/v262 _site/v263 _site/v264 _site/vbedrock _site/v152 _site/v188w _site/v1122 _site/v1122w
+          mkdir -p _site/v188 _site/v262 _site/v263 _site/v264 _site/vbv _site/vbedrock _site/v152 _site/v188w _site/v1122 _site/v1122w
           cp pages/index.html _site/index.html
           cp pages/packs.html _site/packs.html
           cp public/client/index.html _site/v188/index.html
           cp public/client/v262/index.html _site/v262/index.html
           cp public/client/v264/index.html _site/v264/index.html
           cp public/client/v263/index.html _site/v263/index.html
+          cp public/client/vbv/index.html _site/vbv/index.html
           cp public/client/v262/music.epk _site/v264/music.epk
           cp public/client/v262/music2.epk _site/v264/music2.epk
           cp public/client/v262/music3.epk _site/v264/music3.epk
