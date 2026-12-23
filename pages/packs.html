@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Texture packs · IES Craft</title>
-<meta name="description" content="Busca y descarga texture packs de Modrinth para la 26.2 (zeus), sin el portal del PC.">
+<title>Texture packs y shaders · IES Craft</title>
+<meta name="description" content="Busca y descarga texture packs para la 26.2, la 26.3 y la 26.4 (zeus) y shader packs, desde Modrinth, sin el portal del PC.">
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -42,7 +42,7 @@
 <main>
   <a class="volver" href="./">← Portada de IES Craft</a>
   <h1>🎨 Texture packs</h1>
-  <p class="sub">Busca packs en <strong>Modrinth</strong>, descarga el ZIP o copia su dirección para pegarla donde el juego pide packs. Funciona desde esta misma página, sin el portal del PC. Por defecto, en las versiones solo salen las marcadas como compatibles con la <strong>26.2</strong>; desmarca el filtro para verlas todas. <a href="v262/" style="color:#8fe3b0">Ir al juego (26.2 zeus) →</a></p>
+  <p class="sub">Busca packs en <strong>Modrinth</strong>, descarga el ZIP o copia su dirección para pegarla donde el juego pide packs. Funciona desde esta misma página, sin el portal del PC. Elige tu cliente zeus y en las versiones solo saldrán las marcadas como compatibles con él; desmarca el filtro para verlas todas. <a id="enlace-juego" href="v262/" style="color:#8fe3b0">Ir al juego (26.2 zeus) →</a></p>
 
   <div class="row">
     <input id="q" type="text" maxlength="60" placeholder="Nombre del pack (p. ej. Faithful)">
@@ -56,8 +56,17 @@
     <input id="cfkey" type="password" maxlength="80" placeholder="Tu clave API de CurseForge (opcional, solo en tu navegador)" autocomplete="off">
   </div>
   <p class="nota" id="fila-clave-nota" hidden>CurseForge suele bloquear las búsquedas desde el navegador: si falla, usa Modrinth aquí o el portal del PC para CurseForge. Tu clave no sale de este navegador.</p>
+  <div class="row">
+    <label for="version-cliente">Cliente zeus:</label>
+    <select id="version-cliente" aria-label="Versión del cliente zeus">
+      <option value="26.2" selected>26.2</option>
+      <option value="26.3">26.3</option>
+      <option value="26.4">26.4</option>
+    </select>
+    <span class="nota">Los packs se marcan compatibles con esta versión.</span>
+  </div>
   <div class="row" id="filtro-versiones-row" hidden>
-    <label><input type="checkbox" id="solo-compatibles" checked> Solo compatibles con 26.2</label>
+    <label><input type="checkbox" id="solo-compatibles" checked> <span id="etiqueta-solo-compatibles">Solo compatibles con 26.2</span></label>
     <span class="nota" id="resumen-versiones"></span>
   </div>
 
@@ -66,6 +75,21 @@
   <div id="versiones"></div>
 
   <p class="nota" style="margin-top:26px">Consejo: el botón <strong>Copiar dirección</strong> deja la dirección directa del ZIP (CDN de Modrinth, sin caducidad corta) para pegarla en la pantalla de packs del juego. <strong>Descargar ZIP</strong> guarda el archivo en tu dispositivo. En el portal del PC, el descargador además guarda el pack en el servidor para todos.</p>
+
+  <h2 class="seccion-titulo" id="shaders" style="margin-top:38px">🌆 Shaders</h2>
+  <p class="sub">Descarga shader packs de <strong>Modrinth</strong> o <strong>CurseForge</strong> al servidor del portal: quedan guardados en <code>shaders/</code> y enlazados en <code>/shaders/…</code> para copiar su dirección. Esta búsqueda va por el servidor del portal (PC de clase o red local), no por el navegador. <strong>Ojo:</strong> los clientes zeus actuales aún no traen motor de shaders, así que el pack se descarga y queda guardado, pero todavía no se puede aplicar dentro del juego.</p>
+  <div class="row">
+    <input id="q-shaders" type="text" maxlength="60" placeholder="Nombre del shader pack (p. ej. BSL, Complementary)">
+    <select id="fuente-shaders" aria-label="Fuente de shaders">
+      <option value="modrinth">Modrinth</option>
+      <option value="curseforge">CurseForge</option>
+    </select>
+    <button id="buscar-shaders" type="button">Buscar</button>
+  </div>
+  <div id="resultados-shaders"></div>
+  <h3 class="seccion-titulo" id="versiones-shaders-titulo" hidden>Versiones del shader pack</h3>
+  <div id="versiones-shaders"></div>
+  <p class="nota" style="margin-top:14px">«Descargar al portal» guarda el ZIP en el servidor con el portal del PC o de la red local; necesitarás esa dirección (<code>/shaders/…</code>) cuando un cliente traiga motor de shaders.</p>
 </main>
 <script>
 (function () {
@@ -80,7 +104,7 @@
   var filtroVersionesRow = document.getElementById('filtro-versiones-row');
   var soloCompatiblesEl = document.getElementById('solo-compatibles');
   var resumenVersiones = document.getElementById('resumen-versiones');
-  var VERSION_OBJETIVO = '26.2';
+  let VERSION_OBJETIVO = '26.2';
   var ultimaListaVersiones = [];
   var soloCompatibles = true;
 
@@ -98,6 +122,18 @@
   }
   fuente.addEventListener('change', sincronizarFuente);
   sincronizarFuente();
+
+  var selectorCliente = document.getElementById('version-cliente');
+  var etiquetaSoloCompatibles = document.getElementById('etiqueta-solo-compatibles');
+  var enlaceJuego = document.getElementById('enlace-juego');
+  selectorCliente.addEventListener('change', function () {
+    VERSION_OBJETIVO = selectorCliente.value;
+    etiquetaSoloCompatibles.textContent = 'Solo compatibles con ' + VERSION_OBJETIVO;
+    var carpeta = 'v' + VERSION_OBJETIVO.replace('.', '');
+    enlaceJuego.href = carpeta + '/';
+    enlaceJuego.textContent = 'Ir al juego (' + VERSION_OBJETIVO + ' zeus) →';
+    if (ultimaListaVersiones.length) pintarVersiones(ultimaListaVersiones);
+  });
 
   function tam(bytes) {
     var n = Number(bytes) || 0;
@@ -287,6 +323,118 @@
       setTimeout(function () { boton.textContent = 'Copiar dirección'; }, 1600);
     } catch (e) {
       window.prompt('Copia esta dirección:', url);
+    }
+  });
+
+  // --- Shaders: descargador del portal (/api/shaders/*) ---
+  var qShaders = document.getElementById('q-shaders');
+  var fuenteShaders = document.getElementById('fuente-shaders');
+  var resultadosShaders = document.getElementById('resultados-shaders');
+  var versionesShaders = document.getElementById('versiones-shaders');
+  var versionesShadersTitulo = document.getElementById('versiones-shaders-titulo');
+
+  function mensajeShaders(html) { resultadosShaders.innerHTML = '<p class="nota">' + html + '</p>'; }
+  function limpiarVersionesShaders() {
+    versionesShaders.innerHTML = '';
+    versionesShadersTitulo.hidden = true;
+  }
+  async function peticionShaders(url, opciones) {
+    var res;
+    try { res = await fetch(url, opciones); }
+    catch (e) { throw new Error('sin conexión con el servidor del portal (el descargador de shaders solo funciona en el portal del PC o de la red local)'); }
+    var datos = await res.json().catch(function () { return {}; });
+    if (!res.ok) throw new Error(datos.error || ('El servidor respondió ' + res.status));
+    return datos;
+  }
+  function pintarResultadosShaders(lista) {
+    resultadosShaders.innerHTML = '';
+    if (!lista.length) { mensajeShaders('Sin resultados. Prueba otro nombre.'); return; }
+    lista.forEach(function (r) {
+      var boton = '<button type="button" data-ver-shader="' + esc(r.fuente) + '|' + esc(r.id) + '">Versiones</button>';
+      var meta = Number(r.descargas || 0).toLocaleString('es-ES') + ' descargas';
+      resultadosShaders.appendChild(tarjeta(r.nombre, meta, r.icono, boton));
+    });
+  }
+  async function buscarShaders() {
+    var texto = qShaders.value.trim();
+    limpiarVersionesShaders();
+    if (texto.length < 2) { mensajeShaders('Escribe al menos 2 letras del nombre.'); return; }
+    mensajeShaders('Buscando…');
+    try {
+      var datos = await peticionShaders('/api/shaders/buscar?fuente=' + encodeURIComponent(fuenteShaders.value) + '&q=' + encodeURIComponent(texto));
+      pintarResultadosShaders(datos.resultados || []);
+    } catch (e) {
+      mensajeShaders('No pude buscar: ' + esc(e && e.message ? e.message : e));
+    }
+  }
+  async function verVersionesShaders(fuenteSel, id) {
+    limpiarVersionesShaders();
+    versionesShadersTitulo.hidden = false;
+    versionesShaders.innerHTML = '<p class="nota">Cargando versiones…</p>';
+    try {
+      var datos = await peticionShaders('/api/shaders/versiones?fuente=' + encodeURIComponent(fuenteSel) + '&id=' + encodeURIComponent(id));
+      var lista = datos.versiones || [];
+      versionesShaders.innerHTML = '';
+      if (!lista.length) {
+        versionesShaders.innerHTML = '<p class="nota">Este shader pack no tiene versiones ZIP.</p>';
+        return;
+      }
+      lista.slice(0, 30).forEach(function (v) {
+        var partes = [];
+        if (v.tam) partes.push(tam(v.tam));
+        if (v.version) partes.push(v.version);
+        var listaJuegoV = listaJuego(v);
+        if (listaJuegoV.length) partes.push('Juego: ' + textoJuego(listaJuegoV));
+        var botones = '<span class="zona-descarga"><button type="button" data-descargar-shader="' + esc(fuenteSel) + '|' + esc(id) + '|' + esc(v.versionId) + '">Descargar al portal</button></span>';
+        versionesShaders.appendChild(tarjeta(v.nombre, partes.join(' · '), null, botones));
+      });
+    } catch (e) {
+      versionesShaders.innerHTML = '<p class="nota">No pude cargar las versiones: ' + esc(e && e.message ? e.message : e) + '</p>';
+    }
+  }
+  document.getElementById('buscar-shaders').addEventListener('click', buscarShaders);
+  qShaders.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') buscarShaders(); });
+  resultadosShaders.addEventListener('click', function (ev) {
+    var boton = ev.target.closest ? ev.target.closest('[data-ver-shader]') : null;
+    if (!boton) return;
+    var partes = boton.getAttribute('data-ver-shader').split('|');
+    verVersionesShaders(partes[0], partes[1]);
+  });
+  versionesShaders.addEventListener('click', async function (ev) {
+    var botonCopiar = ev.target.closest ? ev.target.closest('[data-copiar]') : null;
+    if (botonCopiar) {
+      var urlCopiar = botonCopiar.getAttribute('data-copiar');
+      try {
+        await navigator.clipboard.writeText(urlCopiar);
+        botonCopiar.textContent = 'Copiada ✓';
+        setTimeout(function () { botonCopiar.textContent = 'Copiar dirección'; }, 1600);
+      } catch (e) {
+        window.prompt('Copia esta dirección:', urlCopiar);
+      }
+      return;
+    }
+    var boton = ev.target.closest ? ev.target.closest('[data-descargar-shader]') : null;
+    if (!boton) return;
+    var partes = boton.getAttribute('data-descargar-shader').split('|');
+    var item = boton.closest ? boton.closest('.item') : null;
+    var zona = item ? item.querySelector('.zona-descarga') : null;
+    boton.disabled = true;
+    boton.textContent = 'Descargando…';
+    try {
+      var datos = await peticionShaders('/api/shaders/descargar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fuente: partes[0], id: partes[1], versionId: partes[2] })
+      });
+      var absoluta = location.origin + datos.url;
+      if (zona) {
+        zona.innerHTML = '<a class="accion" href="' + esc(datos.url) + '" download>Descargar ZIP</a> ' +
+          '<button type="button" class="accion-sec" data-copiar="' + esc(absoluta) + '">Copiar dirección</button>';
+      }
+    } catch (e) {
+      boton.disabled = false;
+      boton.textContent = 'Descargar al portal';
+      if (zona) zona.insertAdjacentHTML('beforeend', '<p class="nota">No pude descargar: ' + esc(e && e.message ? e.message : e) + '</p>');
     }
   });
 })();

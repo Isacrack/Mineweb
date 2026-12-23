@@ -45,6 +45,21 @@ test('packs: se ve la compatibilidad con 26.2 y por defecto solo salen las compa
   assert.ok(portal.includes('data-toggle-compat-pack'), 'el portal comparte el mismo filtro');
 });
 
+test('página de packs: selector de cliente zeus (26.2/26.3/26.4) y sección de shaders del portal', () => {
+  const pagina = leer('pages/packs.html');
+  assert.ok(pagina.includes('id="version-cliente"'), 'selector de versión zeus');
+  assert.ok(pagina.includes('value="26.3"') && pagina.includes('value="26.4"'), 'opciones 26.3 y 26.4');
+  assert.ok(pagina.includes('Solo compatibles con 26.2'), 'la etiqueta inicial es la 26.2');
+  assert.ok(pagina.includes('id="q-shaders"'), 'buscador de shaders');
+  assert.ok(pagina.includes('/api/shaders/buscar'), 'busca shaders en el servidor del portal');
+  assert.ok(pagina.includes('/api/shaders/descargar'), 'descarga shaders al portal');
+  const servidor = leer('server.js');
+  assert.ok(servidor.includes("app.get('/api/shaders/buscar'"), 'ruta de búsqueda de shaders');
+  assert.ok(servidor.includes("app.post('/api/shaders/descargar'"), 'ruta de descarga de shaders');
+  assert.ok(servidor.includes("buildZeusHtml(fs.readFileSync(clientV264Path, 'utf8'), '26.4')"), 'la 26.4 pide packs de la 26.4');
+  assert.ok(servidor.includes("buildZeusHtml(fs.readFileSync(clientV263Path, 'utf8'), '26.3')"), 'la 26.3 pide packs de la 26.3');
+});
+
 test('packs: el panel arregla pack.mcmeta >64 y el 403 de CurseForge no ensucia errores', () => {
   const juego = leer('public/client/v262/index.html');
   assert.ok(juego.includes('arreglarPackMcmeta'), 'parchea min_format/max_format al instalar');

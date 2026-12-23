@@ -48,6 +48,8 @@ bridge262/auth-accounts.json
 bridge262/skins-enlace.json
 # Texture packs descargados por el portal en tiempo de ejecucion.
 packs/
+# Shader packs descargados por el portal en tiempo de ejecucion.
+shaders/
 # Artefactos construidos/descargados en tiempo de ejecucion (no van en git).
 public/client/vbedrock/cronus-music.zip
 bedrock-server/

@@ -10,7 +10,8 @@ import { conCopiador } from './scripts/inyectar-errores.js';
 import { createActivityStore, createAdmin, esPaginaDeVisita, clientIp } from './src/admin.js';
 import { createStatusChecker } from './src/status.js';
 import { guardarSkinEnCarpeta, guardarEnlaceSkin } from './src/skin-upload.js';
-import { buscarPacks, versionesPack, descargarPack, listarPacks } from './src/pack-downloader.js';
+import { buscarPacks, versionesPack, descargarPack, listarPacks, normalizarVersionObjetivo } from './src/pack-downloader.js';
+import { buscarShaders, versionesShader, descargarShader, listarShaders } from './src/shader-downloader.js';
 import { buildNetworkInfo, detectPublicIp, formatAccessLines } from './src/network.js';
 import {
   buildClientOptions,
@@ -33,6 +34,16 @@ const SKINS_ENLACE_FILE = path.join(ROOT, 'bridge262', 'skins-enlace.json');
 // Texture packs descargados desde Modrinth/CurseForge (carpeta packs/,
 // servida en /packs/ para pegarla donde el juego pide la direccion).
 const PACKS_DIR = path.join(ROOT, 'packs');
+// Shader packs descargados igual (carpeta shaders/, servida en /shaders/).
+// Los clientes zeus aún no traen motor de shaders: se guardan y enlazan.
+const SHADERS_DIR = path.join(ROOT, 'shaders');
+// Versión zeus que pide el cliente al marcar packs compatibles (26.2 por
+// defecto; la web de packs y el portal pueden pedir 26.3 o 26.4).
+const versionesZeusPacks = ['26.2', '26.3', '26.4'];
+function versionObjetivoPeticion(valor) {
+  const s = String(valor ?? '').trim();
+  return versionesZeusPacks.includes(s) ? s : normalizarVersionObjetivo(valor);
+}
 const CURSEFORGE_API_KEY = process.env.CURSEFORGE_API_KEY || '';
 const configPath = process.env.CONFIG_PATH || path.join(ROOT, 'config', 'servers.json');
 const clientPath = process.env.CLIENT_PATH || path.join(ROOT, 'public', 'client', 'index.html');
@@ -60,7 +71,7 @@ let clientV262Html = null;
 // La pagina zeus se construye una sola vez al primer uso y se cachea.
 function zeusHtml() {
   if (clientV262Html === null && fs.existsSync(clientV262Path)) {
-    clientV262Html = buildZeusHtml(fs.readFileSync(clientV262Path, 'utf8'));
+    clientV262Html = buildZeusHtml(fs.readFileSync(clientV262Path, 'utf8'), '26.2');
   }
   return clientV262Html;
 }
@@ -73,7 +84,7 @@ let clientV264Html = null;
 // generico: lee los tamanos del propio archivo) y se cachea al primer uso.
 function zeusHtml264() {
   if (clientV264Html === null && fs.existsSync(clientV264Path)) {
-    clientV264Html = buildZeusHtml(fs.readFileSync(clientV264Path, 'utf8'));
+    clientV264Html = buildZeusHtml(fs.readFileSync(clientV264Path, 'utf8'), '26.4');
   }
   return clientV264Html;
 }
@@ -88,7 +99,7 @@ let clientV263Html = null;
 // sounds.epk sin background.
 function zeusHtml263() {
   if (clientV263Html === null && fs.existsSync(clientV263Path)) {
-    clientV263Html = buildZeusHtml(fs.readFileSync(clientV263Path, 'utf8'));
+    clientV263Html = buildZeusHtml(fs.readFileSync(clientV263Path, 'utf8'), '26.3');
   }
   return clientV263Html;
 }
@@ -361,7 +372,7 @@ app.use('/packs', express.static(PACKS_DIR, {
 app.get('/api/packs/buscar', async (req, res) => {
   res.set('Cache-Control', 'no-store');
   try {
-    res.json({ resultados: await buscarPacks({ fuente: String(req.query.fuente || 'modrinth'), consulta: String(req.query.q || ''), apiKey: CURSEFORGE_API_KEY }) });
+    res.json({ resultados: await buscarPacks({ fuente: String(req.query.fuente || 'modrinth'), consulta: String(req.query.q || ''), versionObjetivo: versionObjetivoPeticion(req.query.v), apiKey: CURSEFORGE_API_KEY }) });
   } catch (e) {
     res.status(e.status || 500).json({ error: e.error || 'Error buscando packs.' });
   }
@@ -369,7 +380,7 @@ app.get('/api/packs/buscar', async (req, res) => {
 app.get('/api/packs/versiones', async (req, res) => {
   res.set('Cache-Control', 'no-store');
   try {
-    res.json({ versiones: await versionesPack({ fuente: String(req.query.fuente || 'modrinth'), id: String(req.query.id || ''), apiKey: CURSEFORGE_API_KEY }) });
+    res.json({ versiones: await versionesPack({ fuente: String(req.query.fuente || 'modrinth'), id: String(req.query.id || ''), versionObjetivo: versionObjetivoPeticion(req.query.v), apiKey: CURSEFORGE_API_KEY }) });
   } catch (e) {
     res.status(e.status || 500).json({ error: e.error || 'Error leyendo versiones.' });
   }
@@ -386,6 +397,39 @@ app.post('/api/packs/descargar', express.json({ limit: '16kb' }), async (req, re
 app.get('/api/packs/lista', (req, res) => {
   res.set('Cache-Control', 'no-store');
   res.json({ packs: listarPacks(PACKS_DIR) });
+});
+
+app.use('/shaders', express.static(SHADERS_DIR, {
+  setHeaders: (res) => res.set('Access-Control-Allow-Origin', '*')
+}));
+app.get('/api/shaders/buscar', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    res.json({ resultados: await buscarShaders({ fuente: String(req.query.fuente || 'modrinth'), consulta: String(req.query.q || ''), apiKey: CURSEFORGE_API_KEY }) });
+  } catch (e) {
+    res.status(e.status || 500).json({ error: e.error || 'Error buscando shaders.' });
+  }
+});
+app.get('/api/shaders/versiones', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    res.json({ versiones: await versionesShader({ fuente: String(req.query.fuente || 'modrinth'), id: String(req.query.id || ''), apiKey: CURSEFORGE_API_KEY }) });
+  } catch (e) {
+    res.status(e.status || 500).json({ error: e.error || 'Error leyendo versiones.' });
+  }
+});
+app.post('/api/shaders/descargar', express.json({ limit: '16kb' }), async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    const pack = await descargarShader({ fuente: String(req.body?.fuente || 'modrinth'), id: String(req.body?.id || ''), versionId: String(req.body?.versionId || ''), carpetaShaders: SHADERS_DIR, apiKey: CURSEFORGE_API_KEY });
+    res.json({ ok: true, ...pack });
+  } catch (e) {
+    res.status(e.status || 500).json({ ok: false, error: e.error || 'Error descargando el shader pack.' });
+  }
+});
+app.get('/api/shaders/lista', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ shaders: listarShaders(SHADERS_DIR) });
 });
 
 app.get('/api/status', async (req, res, next) => {
