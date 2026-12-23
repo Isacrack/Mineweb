@@ -279,6 +279,26 @@ test('la página zeus entra con tu nombre elegido (defaultUsername), no con Gues
   assert.equal(versionado.includes('new Uint8Array(15589048)'), false);
 });
 
+test('la 26.3 (empaquetado plano) trae el tamaño del payload corregido en el bootstrap del worker', () => {
+  // Su bootstrap no usa base64Bytes: lleva `var size = <n>;` escrito a
+  // fuego en la plantilla del worker. Con el tamaño viejo el worker
+  // abortaba al cargar el mundo ("Could not download EPK file
+  // eagler-inline-payload://assets.epk"), verificado en el móvil.
+  const versionado = fs.readFileSync(path.join(ROOT, 'public', 'client', 'v263', 'index.html'), 'utf8');
+  const mTag = versionado.match(/id="eag-inline-assets" data-size="(\d+)"/);
+  assert.ok(mTag, 'tag del payload plano con tamaño');
+  const mLit = versionado.match(/var size = (\d+);\\n\s*var out = new Uint8Array\(size\);/);
+  assert.ok(mLit, 'literal del bootstrap del worker (plano)');
+  assert.equal(mLit[1], mTag[1], 'el worker debe decodificar con el tamaño reempaquetado');
+  // Al servir un archivo con el literal obsoleto, buildZeusHtml lo corrige.
+  const obsoleto = versionado.replace(/var size = \d+;\\n(\s*var out = new Uint8Array\(size\);)/, 'var size = 7142568;\\n$1');
+  assert.ok(obsoleto.includes('var size = 7142568;'));
+  const corregido = buildZeusHtml(obsoleto);
+  const mLit2 = corregido.match(/var size = (\d+);\\n\s*var out = new Uint8Array\(size\);/);
+  assert.equal(mLit2[1], mTag[1], 'buildZeusHtml corrige el literal plano al servir');
+  assert.equal(buildZeusHtml(versionado), versionado);
+});
+
 test('la pagina de jugar ofrece el modo sin copyright con interruptor persistente', () => {
   const html = fs.readFileSync(path.join(ROOT, 'public', 'play.html'), 'utf8');
   const js = fs.readFileSync(path.join(ROOT, 'public', 'play.js'), 'utf8');

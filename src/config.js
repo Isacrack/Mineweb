@@ -350,6 +350,18 @@ export function buildZeusHtml(template) {
     html = html.replace(/new Uint8Array\(\d+\)\)\.buffer/,
       'new Uint8Array(' + mAssets[2] + ')).buffer');
   }
+  // La 26.3 (empaquetado plano, sin -br) no trae data-raw-size: su
+  // bootstrap del server-worker lleva el tamano comprimido escrito a
+  // fuego como `var size = <n>;` dentro de la plantilla del worker
+  // (seguido de `var out = new Uint8Array(size);`). Si no coincide con
+  // data-size del bloque eag-inline-assets, el worker aborta al cargar
+  // el mundo ("Could not download EPK file eagler-inline-payload://
+  // assets.epk"). Se corrige igual, desde la etiqueta del payload.
+  const mAssetsPlano = html.match(/id="eag-inline-assets" data-size="(\d+)"/);
+  if (mAssetsPlano) {
+    html = html.replace(/var size = \d+;(\\n\s*var out = new Uint8Array\(size\);)/,
+      'var size = ' + mAssetsPlano[1] + ';$1');
+  }
   html = html.replace(/\ballowBootMenu\s*:\s*false\b/, 'allowBootMenu: true');
   // Musica oficial: EPKs externos junto a la pagina (music.epk, music2.epk,
   // music3.epk, music4.epk; ver scripts/build-musica.py). Sin ellos el
