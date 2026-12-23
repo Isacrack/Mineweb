@@ -231,6 +231,10 @@ test('la página zeus entra con tu nombre elegido (defaultUsername), no con Gues
   assert.ok(versionado.includes('iesCraftSinCopyright'), 'filtro sin copyright en el cliente versionado');
   assert.ok(versionado.includes('sincopyright(=|&|$)'), 'el filtro lee ?sincopyright de la URL');
   assert.ok(html.includes('iesCraftSinCopyright'), 'buildZeusHtml inyecta el filtro');
+  assert.ok(html.includes("get('instancia')"), 'buildZeusHtml lee ?instancia de la URL');
+  assert.ok(html.includes("'worlds-' + instLimpio"), 'la instancia usa su propia base de mundos');
+  assert.ok(html.includes("'resourcePacks-' + instLimpio"), 'la instancia usa su propia base de packs');
+  assert.ok(versionado.includes("'worlds-' + instLimpio"), 'el cliente versionado lleva el selector de instancia');
   // Botones del menu principal (Packs y Sin copyright) en vez de la
   // pildora flotante: se muestran solo en el menu via screenChanged.
   assert.ok(versionado.includes('iesCraftMenuBtns'), 'contenedor de botones de menu');

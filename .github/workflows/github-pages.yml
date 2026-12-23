@@ -87,7 +87,7 @@ jobs:
       - name: Montar el sitio de respaldo
         run: |
           rm -rf _site
-          mkdir -p _site/v188 _site/v262 _site/v263 _site/v264 _site/vbv _site/vbedrock _site/v152 _site/v188w _site/v1122 _site/v1122w
+          mkdir -p _site/v188 _site/v262 _site/v263 _site/v264 _site/vbv _site/vbv-mods _site/vbedrock _site/v152 _site/v188w _site/v1122 _site/v1122w
           cp pages/index.html _site/index.html
           cp pages/packs.html _site/packs.html
           cp public/client/index.html _site/v188/index.html
@@ -95,6 +95,8 @@ jobs:
           cp public/client/v264/index.html _site/v264/index.html
           cp public/client/v263/index.html _site/v263/index.html
           cp public/client/vbv/index.html _site/vbv/index.html
+          cp public/vbv-mods/*.zip _site/vbv-mods/
+          sed "s/__IES_CACHE_VERSION__/${{ github.sha }}/g" pages/sw.js > _site/sw.js
           cp public/client/v262/music.epk _site/v264/music.epk
           cp public/client/v262/music2.epk _site/v264/music2.epk
           cp public/client/v262/music3.epk _site/v264/music3.epk

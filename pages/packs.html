@@ -90,6 +90,65 @@
   <h3 class="seccion-titulo" id="versiones-shaders-titulo" hidden>Versiones del shader pack</h3>
   <div id="versiones-shaders"></div>
   <p class="nota" style="margin-top:14px">«Descargar al portal» guarda el ZIP en el servidor con el portal del PC o de la red local; necesitarás esa dirección (<code>/shaders/…</code>) cuando un cliente traiga motor de shaders.</p>
+  <h2 class="seccion-titulo" id="instancias-titulo">🗂️ Instancias (mundos separados)</h2>
+  <p class="sub">Crea perfiles tipo CurseForge para la <strong>26.2, 26.3 y 26.4</strong>: cada instancia guarda <strong>sus propios mundos y packs</strong> en este navegador, sin mezclarse con las demás, y empieza con los ajustes de fábrica (el español viene en la dirección). Los demás clientes (1.8.8, 1.12.2, 1.5.2, Bedrock) comparten un solo guardado, y VBV trae sus propias instancias en su launcher inicial. Ojo: ningún cliente de este portal ejecuta mods .jar (son builds cerrados); en los zeus los «mods» son los texture packs y shaders de arriba.</p>
+  <form id="form-instancia" class="row">
+    <input id="nombre-instancia" type="text" maxlength="24" placeholder="Nombre de la instancia (ej.: supervivencia)">
+    <button type="submit">Crear instancia</button>
+  </form>
+  <ul id="lista-instancias"></ul>
+<script>
+(function () {
+  // BASE: '' en GitHub Pages (rutas relativas a la raíz del sitio);
+  // '/client/' en el portal local.
+  var BASE = /github\.io$/.test(location.hostname) ? '' : '/client/';
+  var CLAVE = 'ies-instancias-v1';
+  function leer() { try { return JSON.parse(localStorage.getItem(CLAVE) || '[]'); } catch (e) { return []; } }
+  function guardar(v) { try { localStorage.setItem(CLAVE, JSON.stringify(v)); } catch (e) {} }
+  function pintar() {
+    var ul = document.getElementById('lista-instancias');
+    if (!ul) return;
+    ul.innerHTML = '';
+    leer().forEach(function (nombre) {
+      var li = document.createElement('li');
+      ['v262', 'v263', 'v264'].forEach(function (id) {
+        var a = document.createElement('a');
+        a.href = BASE + id + '/?instancia=' + encodeURIComponent(nombre);
+        a.textContent = id.replace('v', '') + ' · ' + nombre;
+        li.appendChild(a);
+        li.appendChild(document.createTextNode(' '));
+      });
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = 'Borrar';
+      b.onclick = function () { guardar(leer().filter(function (n) { return n !== nombre; })); pintar(); };
+      li.appendChild(b);
+      ul.appendChild(li);
+    });
+  }
+  var f = document.getElementById('form-instancia');
+  if (f) f.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var inp = document.getElementById('nombre-instancia');
+    var nombre = String(inp.value || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 24);
+    if (!nombre) return;
+    var lista = leer();
+    if (lista.indexOf(nombre) < 0) { lista.push(nombre); guardar(lista); }
+    inp.value = '';
+    pintar();
+  });
+  pintar();
+})();
+</script>
+  <h2 class="seccion-titulo" id="mods-vbv-titulo">🧩 Mods para VBV (.zip)</h2>
+  <p class="sub">VBV no ejecuta .jar ni Java («entrypoints, mixins and jars are never run»): sus mods son <strong>paquetes .zip de datos</strong> (objetos, bloques, recetas, HUD…) que se importan dentro del juego en <strong>Mods → Imported Mods… → Import .zip</strong> y se aplican al recargar la página (máx. 24 MB por mod). Estos cuatro <strong>ejemplos oficiales de VBV (GPL-3.0)</strong> vienen listos para descargar e importar:</p>
+  <ul>
+    <li><a href="vbv-mods/ruby_tools.zip" download>ruby_tools.zip</a> — herramientas y armadura de rubí.</li>
+    <li><a href="vbv-mods/fabric_style_demo.zip" download>fabric_style_demo.zip</a> — demo con formato estilo Fabric (lingote y varita).</li>
+    <li><a href="vbv-mods/ember_demo.zip" download>ember_demo.zip</a> — varita de ember con reglas de eventos.</li>
+    <li><a href="vbv-mods/quest_board.zip" download>quest_board.zip</a> — panel de misiones (interop).</li>
+  </ul>
+  <p class="nota">Los mods importados se guardan en este navegador (<code>vbv/mods/</code>): si borras los datos del sitio, vuelve a importar el .zip. Las instancias de mundos de VBV se crean en su launcher, en la pantalla inicial, antes de jugar.</p>
 </main>
 <script>
 (function () {
@@ -492,5 +551,6 @@
   });
 })();
 </script>
+<script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
 </body>
 </html>

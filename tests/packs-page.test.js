@@ -23,6 +23,16 @@ test('el workflow de Pages publica packs.html, la portada enlaza y el portal la 
   assert.ok(leer('server.js').includes('ZEUS_PACK_ORIGINS'), 'la CSP del 26.2 permite las APIs de packs');
 });
 
+test('packs trae instancias zeus, mods VBV de ejemplo y registro del SW', () => {
+  const pagina = leer('pages/packs.html');
+  assert.ok(pagina.includes('id="lista-instancias"'), 'UI de instancias');
+  assert.ok(pagina.includes('ies-instancias-v1'), 'las instancias viven en localStorage');
+  assert.ok(pagina.includes('vbv-mods/ruby_tools.zip'), 'enlace al mod de ejemplo ruby_tools');
+  assert.ok(pagina.includes('vbv-mods/fabric_style_demo.zip'), 'enlace al mod de ejemplo fabric_style_demo');
+  assert.ok(pagina.includes('Imported Mods'), 'explica la importacion dentro de VBV');
+  assert.ok(pagina.includes("register('sw.js')"), 'registra el service worker de Pages');
+});
+
 test('el juego lleva el panel de packs que instala solo en la IndexedDB del cliente', () => {
   const html = leer('public/client/v262/index.html');
   assert.ok(html.includes('__iesCraftPacksV4'));
