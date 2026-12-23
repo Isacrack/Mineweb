@@ -17,11 +17,13 @@ test('el service worker de Pages cachea clientes y se versiona por despliegue', 
   assert.ok(sw.includes("req.headers.has('range')"), 'las peticiones con Range (audio/video) van a la red');
 });
 
-test('los mods VBV de ejemplo son ZIP válidos con su manifiesto en la raíz', () => {
-  for (const nombre of ['ruby_tools', 'fabric_style_demo', 'ember_demo', 'quest_board']) {
-    const ruta = path.join(ROOT, 'public', 'vbv-mods', `${nombre}.zip`);
-    assert.ok(fs.existsSync(ruta), `${nombre}.zip existe`);
-    const zip = new AdmZip(ruta);
+test('los mods VBV son ZIP válidos con su manifiesto en la raíz', () => {
+  const dir = path.join(ROOT, 'public', 'vbv-mods');
+  const zips = fs.readdirSync(dir).filter((f) => f.endsWith('.zip')).sort();
+  assert.ok(zips.length >= 7, `hay ejemplos oficiales y packs propios: ${zips.join(', ')}`);
+  for (const archivo of zips) {
+    const nombre = archivo.replace(/\.zip$/, '');
+    const zip = new AdmZip(path.join(dir, archivo));
     const entradas = zip.getEntries().map((e) => e.entryName);
     const manifiesto = entradas.includes('info.json') ? 'info.json' : 'fabric.mod.json';
     assert.ok(entradas.includes(manifiesto), `${nombre} trae ${manifiesto} en la raíz`);
