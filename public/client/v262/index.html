@@ -2239,6 +2239,67 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
       panel.appendChild(b);
       return b;
     }
+    // Vision: fullbright (filtro de brillo sobre el canvas del juego,
+    // apagado por defecto) y descarga del pack Xray para importarlo en
+    // el juego. No toca el guardado de los controles tactiles.
+    var CLAVE_VISION = 'iesCraftVisionV1';
+    var vision = { fullbright: false };
+    try {
+      var visionGuardada = JSON.parse(localStorage.getItem(CLAVE_VISION) || '{}');
+      if (visionGuardada && typeof visionGuardada === 'object') vision.fullbright = !!visionGuardada.fullbright;
+    } catch (e) {}
+    function guardarVision() {
+      try { localStorage.setItem(CLAVE_VISION, JSON.stringify(vision)); } catch (e) {}
+    }
+    function aplicarVision() {
+      if (typeof vision === 'undefined' || !vision) return;
+      var lienzos = document.querySelectorAll('canvas');
+      for (var iV = 0; iV < lienzos.length; iV++) {
+        var cv = lienzos[iV];
+        if (cv.getAttribute('data-ies-ui') === '1') continue;
+        if (vision.fullbright) {
+          if (cv.getAttribute('data-ies-fb') !== '1') {
+            cv.setAttribute('data-ies-fb-previo', cv.style.filter || '');
+            cv.setAttribute('data-ies-fb', '1');
+          }
+          cv.style.filter = 'brightness(2.3) contrast(1.12) saturate(1.05)';
+        } else if (cv.getAttribute('data-ies-fb') === '1') {
+          cv.style.filter = cv.getAttribute('data-ies-fb-previo') || '';
+          cv.removeAttribute('data-ies-fb');
+          cv.removeAttribute('data-ies-fb-previo');
+        }
+      }
+    }
+    var tituloVision = document.createElement('div');
+    tituloVision.textContent = 'Visión';
+    tituloVision.style.cssText = 'font-weight:700;margin:12px 0 4px;';
+    panel.appendChild(tituloVision);
+    var filaFb = document.createElement('label');
+    filaFb.style.cssText = 'display:flex;align-items:center;gap:8px;margin:6px 0;';
+    var chkFb = document.createElement('input');
+    chkFb.type = 'checkbox';
+    chkFb.checked = !!vision.fullbright;
+    chkFb.addEventListener('change', function () { vision.fullbright = chkFb.checked; guardarVision(); aplicarVision(); });
+    var txtFb = document.createElement('span');
+    txtFb.textContent = 'Fullbright (ver en la oscuridad)';
+    filaFb.appendChild(chkFb);
+    filaFb.appendChild(txtFb);
+    panel.appendChild(filaFb);
+    var txtXray = document.createElement('div');
+    txtXray.style.cssText = 'margin:8px 0 2px;font-size:13px;opacity:.92;';
+    txtXray.textContent = 'Xray: pack con las rocas invisibles (los minerales quedan visibles).';
+    panel.appendChild(txtXray);
+    var btnXray = document.createElement('a');
+    btnXray.href = '/xray-pack.zip';
+    btnXray.setAttribute('download', 'xray-iescraft.zip');
+    btnXray.textContent = 'Descargar pack Xray (.zip)';
+    btnXray.style.cssText = 'display:inline-block;margin:4px 0 2px;padding:8px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.5);background:rgba(50,80,64,.9);color:#fff;font-weight:700;text-decoration:none;font-size:14px;';
+    panel.appendChild(btnXray);
+    var txtXray2 = document.createElement('div');
+    txtXray2.style.cssText = 'font-size:12px;opacity:.8;margin-top:2px;';
+    txtXray2.textContent = 'Impórtalo en el juego: Opciones → Packs de recursos → importar, y actívalo ahí.';
+    panel.appendChild(txtXray2);
+    aplicarVision();
     var btnEditar = botonPanel('Editar posiciones', function () {
       editando = !editando;
       btnEditar.textContent = editando ? 'Hecho' : 'Editar posiciones';
@@ -2253,6 +2314,8 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
       DEFS.forEach(aplicar);
       for (var i = 0; i < casillas.length; i++) casillas[i].checked = estado(DEFS[i]).visible;
       rango.value = '56';
+      vision.fullbright = false; guardarVision(); aplicarVision();
+      chkFb.checked = false;
     });
     botonPanel('Cerrar', function () { panel.style.display = 'none'; });
     document.body.appendChild(panel);
@@ -2410,6 +2473,7 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
             if (nodos[j3].nodeType === 1) revisarWASD(nodos[j3]);
           }
         }
+        aplicarVision();
       });
       obsWASD.observe(document.body, { childList: true, subtree: true });
     } catch (e) {}

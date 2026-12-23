@@ -230,6 +230,10 @@ test('la página zeus entra con tu nombre elegido (defaultUsername), no con Gues
   assert.ok(html.includes('La base sigue un poco al dedo'), 'la base del joystick sigue al dedo');
   assert.ok(html.includes("(96 + tam * 2)"), 'el engranaje se coloca junto al joystick');
   assert.ok(versionado.includes('sincronizarLetras'), 'el cliente versionado lleva la sincronizacion');
+  assert.ok(html.includes('iesCraftVisionV1'), 'el panel guarda la vision (fullbright)');
+  assert.ok(html.includes('Fullbright (ver en la oscuridad)'), 'interruptor fullbright en el panel');
+  assert.ok(html.includes('/xray-pack.zip'), 'descarga del pack xray desde el panel');
+  assert.ok(versionado.includes('iesCraftVisionV1'), 'el cliente versionado lleva la vision');
   // Modo sin copyright: el panel del cliente retira los EPK de la musica
   // oficial (Mojang/C418) del assetsURI antes de que arranque el juego,
   // con ?sincopyright=1 en la URL o el ajuste guardado en el navegador.

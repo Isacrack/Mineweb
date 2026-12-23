@@ -30,6 +30,9 @@ test('packs trae instancias zeus, mods VBV de ejemplo y registro del SW', () => 
   assert.ok(pagina.includes('vbv-mods/ruby_tools.zip'), 'enlace al mod de ejemplo ruby_tools');
   assert.ok(pagina.includes('vbv-mods/fabric_style_demo.zip'), 'enlace al mod de ejemplo fabric_style_demo');
   assert.ok(pagina.includes('vbv-mods/decoracion.zip'), 'enlace al pack de decoración');
+  assert.ok(pagina.includes('id="xray-titulo"'), 'seccion del pack Xray');
+  assert.ok(pagina.includes('xray-pack.zip'), 'enlace al pack Xray');
+  assert.ok(pagina.includes('Fullbright'), 'mencion del fullbright del panel ⚙');
   assert.ok(pagina.includes('vbv-mods/mobs.zip'), 'enlace al pack de criaturas');
   assert.ok(pagina.includes('vbv-mods/morph.zip'), 'enlace al pack de disfraces (morph lite)');
   assert.ok(pagina.includes('Imported Mods'), 'explica la importacion dentro de VBV');
