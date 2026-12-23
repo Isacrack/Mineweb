@@ -148,6 +148,56 @@
     </a>
   </div>
 
+  <h2 class="seccion-titulo" id="instancias-titulo">🗂️ Instancias (mundos separados)</h2>
+  <p class="sub">Crea perfiles tipo CurseForge para la <strong>26.2, 26.3 y 26.4</strong>: cada instancia guarda <strong>sus propios mundos y packs</strong> en este navegador, sin mezclarse con las demás, y empieza con los ajustes de fábrica (el español viene en la dirección). Los demás clientes (1.8.8, 1.12.2, 1.5.2, Bedrock) comparten un solo guardado, y VBV trae sus propias instancias en su launcher inicial. Ojo: ningún cliente de este portal ejecuta mods .jar (son builds cerrados); en los zeus los «mods» son los texture packs y shaders de arriba.</p>
+  <form id="form-instancia" class="row">
+    <input id="nombre-instancia" type="text" maxlength="24" placeholder="Nombre de la instancia (ej.: supervivencia)">
+    <button type="submit">Crear instancia</button>
+  </form>
+  <ul id="lista-instancias"></ul>
+<script>
+(function () {
+  // BASE: '' en GitHub Pages (rutas relativas a la raíz del sitio);
+  // '/client/' en el portal local.
+  var BASE = /github\.io$/.test(location.hostname) ? '' : '/client/';
+  var CLAVE = 'ies-instancias-v1';
+  function leer() { try { return JSON.parse(localStorage.getItem(CLAVE) || '[]'); } catch (e) { return []; } }
+  function guardar(v) { try { localStorage.setItem(CLAVE, JSON.stringify(v)); } catch (e) {} }
+  function pintar() {
+    var ul = document.getElementById('lista-instancias');
+    if (!ul) return;
+    ul.innerHTML = '';
+    leer().forEach(function (nombre) {
+      var li = document.createElement('li');
+      ['v262', 'v263', 'v264'].forEach(function (id) {
+        var a = document.createElement('a');
+        a.href = BASE + id + '/?instancia=' + encodeURIComponent(nombre);
+        a.textContent = id.replace('v', '') + ' · ' + nombre;
+        li.appendChild(a);
+        li.appendChild(document.createTextNode(' '));
+      });
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = 'Borrar';
+      b.onclick = function () { guardar(leer().filter(function (n) { return n !== nombre; })); pintar(); };
+      li.appendChild(b);
+      ul.appendChild(li);
+    });
+  }
+  var f = document.getElementById('form-instancia');
+  if (f) f.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var inp = document.getElementById('nombre-instancia');
+    var nombre = String(inp.value || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 24);
+    if (!nombre) return;
+    var lista = leer();
+    if (lista.indexOf(nombre) < 0) { lista.push(nombre); guardar(lista); }
+    inp.value = '';
+    pintar();
+  });
+  pintar();
+})();
+</script>
   <p class="note">🎨 <a href="packs.html">Texture packs y shaders para la 26.2, la 26.3 y la 26.4</a>: busca y descarga packs de Modrinth sin el portal del PC y shader packs al servidor.</p>
 
   <p class="note">⚡ <strong>Rendimiento en PCs modestos (p. ej. un i3 con 16 GB):</strong> en VBV abre <em>Options → Modded Settings → Performance</em> y pulsa <strong>Low-End Mode</strong> (deja <strong>Auto Quality: ON</strong>: baja solo la distancia de render si caen los FPS; si aun así se queda sin memoria, prueba <strong>20 Chunk Mode</strong>). En las 26.x zeus: <em>Opciones → Gráficos…</em> con distancia de render 6–8, gráficos Rápidos, nubes Desactivadas, partículas Mínimas e iluminación suave Mínima. Y cierra las demás pestañas de Chrome antes de jugar.</p>
@@ -156,5 +206,6 @@
 
   <footer>IES Craft · copia de respaldo generada automáticamente (workflow <em>github-pages</em>) · si el servidor local funciona, usa el portal del PC, que trae las redes del centro ya configuradas.</footer>
 </main>
+<script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
 </body>
 </html>

@@ -362,6 +362,13 @@ test('el respaldo de GitHub Pages publica el HTML de cada versión sin servidor 
     // La URL completa visible en la tarjeta, lista para copiar.
     assert.ok(landing.includes(`https://isacrack.github.io/Quenq-server/${id}/`), id);
   }
+  // VBV no va versionado, pero sus mods de ejemplo si (son KB) y el
+  // service worker se versiona por commit en cada despliegue.
+  assert.ok(workflow.includes('cp public/vbv-mods/*.zip _site/vbv-mods/'), 'Pages publica los mods VBV de ejemplo');
+  assert.ok(workflow.includes('pages/sw.js > _site/sw.js'), 'Pages publica el service worker');
+  assert.ok(workflow.includes('__IES_CACHE_VERSION__'), 'la cache del SW se versiona por despliegue');
+  assert.ok(landing.includes('id="lista-instancias"'), 'la portada crea instancias zeus');
+  assert.ok(landing.includes("register('sw.js')"), 'la portada registra el service worker');
 });
 
 test('las versiones se listan de la mas nueva a la mas vieja y estan todas', async () => {
