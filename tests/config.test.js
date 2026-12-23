@@ -225,6 +225,11 @@ test('la página zeus entra con tu nombre elegido (defaultUsername), no con Gues
   assert.ok(versionado.includes('username: window.__iesCraftNombreZeus || undefined,'));
   assert.ok(versionado.includes('valorS.replace(/Guest_'));
   assert.ok(versionado.includes('crearJoystick'));
+  assert.ok(html.includes('sincronizarLetras'), 'las letras WASD se ligan al joystick');
+  assert.ok(html.includes('data-ies-wasd-previo'), 'las letras guardan su display para restaurarlas');
+  assert.ok(html.includes('La base sigue un poco al dedo'), 'la base del joystick sigue al dedo');
+  assert.ok(html.includes("(96 + tam * 2)"), 'el engranaje se coloca junto al joystick');
+  assert.ok(versionado.includes('sincronizarLetras'), 'el cliente versionado lleva la sincronizacion');
   // Modo sin copyright: el panel del cliente retira los EPK de la musica
   // oficial (Mojang/C418) del assetsURI antes de que arranque el juego,
   // con ?sincopyright=1 en la URL o el ajuste guardado en el navegador.
