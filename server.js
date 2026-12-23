@@ -180,7 +180,7 @@ const clientVariants = [
     id: 'vbv',
     label: '26.4 VBV',
     version: 'vbv',
-    description: 'VBV (26.4 modificado): menú propio con mods y motor de shader packs experimental (suelo y agua); no entra en los Paper 1.8.8.',
+    description: 'VBV (26.4 modificado): menú propio con mods y motor de shader packs experimental (suelo y agua; en PCs modestos activa Low-End Mode en Modded Settings → Performance); no entra en los Paper 1.8.8.',
     stateLabel: 'menú propio · shaders experimentales',
     available: fs.existsSync(clientVbvPath),
     path: '/client/vbv/',

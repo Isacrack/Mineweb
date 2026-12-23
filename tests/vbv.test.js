@@ -39,4 +39,6 @@ test('VBV: el portal lo lista tras la 26.2 y lo sirve con aviso si no está inst
   const landing = leer('pages/index.html');
   assert.ok(landing.includes('href="vbv/"'), 'tarjeta de VBV en la landing de Pages');
   assert.ok(landing.includes('https://isacrack.github.io/Quenq-server/vbv/'), 'URL visible de VBV lista para copiar');
+  assert.ok(landing.includes('Low-End Mode'), 'la landing indica el Low-End Mode para PCs modestos');
+  assert.ok(landing.includes('20 Chunk Mode'), 'la landing indica el 20 Chunk Mode si falta memoria');
 });
