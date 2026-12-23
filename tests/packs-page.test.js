@@ -29,6 +29,9 @@ test('packs trae instancias zeus, mods VBV de ejemplo y registro del SW', () => 
   assert.ok(pagina.includes('ies-instancias-v1'), 'las instancias viven en localStorage');
   assert.ok(pagina.includes('vbv-mods/ruby_tools.zip'), 'enlace al mod de ejemplo ruby_tools');
   assert.ok(pagina.includes('vbv-mods/fabric_style_demo.zip'), 'enlace al mod de ejemplo fabric_style_demo');
+  assert.ok(pagina.includes('vbv-mods/decoracion.zip'), 'enlace al pack de decoración');
+  assert.ok(pagina.includes('vbv-mods/mobs.zip'), 'enlace al pack de criaturas');
+  assert.ok(pagina.includes('vbv-mods/morph.zip'), 'enlace al pack de disfraces (morph lite)');
   assert.ok(pagina.includes('Imported Mods'), 'explica la importacion dentro de VBV');
   assert.ok(pagina.includes('CLIENT MOD SETTINGS'), 'da la ruta exacta del menu de VBV');
   // En el móvil las secciones nuevas tienen que verse sin bajar hasta el final.
