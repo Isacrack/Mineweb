@@ -77,7 +77,7 @@
   <p class="nota" style="margin-top:26px">Consejo: el botón <strong>Copiar dirección</strong> deja la dirección directa del ZIP (CDN de Modrinth, sin caducidad corta) para pegarla en la pantalla de packs del juego. <strong>Descargar ZIP</strong> guarda el archivo en tu dispositivo. En el portal del PC, el descargador además guarda el pack en el servidor para todos.</p>
 
   <h2 class="seccion-titulo" id="shaders" style="margin-top:38px">🌆 Shaders</h2>
-  <p class="sub">Descarga shader packs de <strong>Modrinth</strong> o <strong>CurseForge</strong> al servidor del portal: quedan guardados en <code>shaders/</code> y enlazados en <code>/shaders/…</code> para copiar su dirección. Esta búsqueda va por el servidor del portal (PC de clase o red local), no por el navegador. <strong>Ojo:</strong> los clientes zeus actuales aún no traen motor de shaders, así que el pack se descarga y queda guardado, pero todavía no se puede aplicar dentro del juego.</p>
+  <p class="sub">Descarga shader packs de <strong>Modrinth</strong> o <strong>CurseForge</strong> al servidor del portal: quedan guardados en <code>shaders/</code> y enlazados en <code>/shaders/…</code> para copiar su dirección. Esta búsqueda va por el servidor del portal (PC de clase o red local); si no hay servidor (GitHub Pages), se busca en Modrinth desde el navegador y el ZIP se descarga en tu dispositivo. <strong>Ojo:</strong> los clientes zeus actuales aún no traen motor de shaders, así que el pack se descarga y queda guardado, pero todavía no se puede aplicar dentro del juego.</p>
   <div class="row">
     <input id="q-shaders" type="text" maxlength="60" placeholder="Nombre del shader pack (p. ej. BSL, Complementary)">
     <select id="fuente-shaders" aria-label="Fuente de shaders">
@@ -326,12 +326,13 @@
     }
   });
 
-  // --- Shaders: descargador del portal (/api/shaders/*) ---
+  // --- Shaders: servidor del portal (/api/shaders/*); sin servidor (GitHub Pages), Modrinth directo desde el navegador ---
   var qShaders = document.getElementById('q-shaders');
   var fuenteShaders = document.getElementById('fuente-shaders');
   var resultadosShaders = document.getElementById('resultados-shaders');
   var versionesShaders = document.getElementById('versiones-shaders');
   var versionesShadersTitulo = document.getElementById('versiones-shaders-titulo');
+  var shadersDirecto = false;
 
   function mensajeShaders(html) { resultadosShaders.innerHTML = '<p class="nota">' + html + '</p>'; }
   function limpiarVersionesShaders() {
@@ -341,10 +342,32 @@
   async function peticionShaders(url, opciones) {
     var res;
     try { res = await fetch(url, opciones); }
-    catch (e) { throw new Error('sin conexión con el servidor del portal (el descargador de shaders solo funciona en el portal del PC o de la red local)'); }
+    catch (e) { throw new Error('sin conexión con el servidor del portal'); }
     var datos = await res.json().catch(function () { return {}; });
     if (!res.ok) throw new Error(datos.error || ('El servidor respondió ' + res.status));
     return datos;
+  }
+  async function buscarShadersDirecto(texto) {
+    var facets = encodeURIComponent('[["project_type:shader"]]');
+    var res = await fetch('https://api.modrinth.com/v2/search?query=' + encodeURIComponent(texto) + '&facets=' + facets + '&limit=20');
+    if (!res.ok) throw new Error('Modrinth respondió ' + res.status);
+    var datos = await res.json();
+    return (datos.hits || []).map(function (h) {
+      return { fuente: 'modrinth', id: h.project_id, nombre: h.title, descargas: h.downloads || 0, icono: h.icon_url, juegoVersiones: Array.isArray(h.versions) ? h.versions : [] };
+    });
+  }
+  async function versionesShadersDirectas(id) {
+    var res = await fetch('https://api.modrinth.com/v2/project/' + encodeURIComponent(id) + '/version');
+    if (!res.ok) throw new Error('Modrinth respondió ' + res.status);
+    var datos = await res.json();
+    var lista = [];
+    (Array.isArray(datos) ? datos : []).forEach(function (v) {
+      var archivos = Array.isArray(v.files) ? v.files : [];
+      var zip = archivos.find(function (a) { return a.primary && /\.zip$/i.test(a.filename || ''); })
+        || archivos.find(function (a) { return /\.zip$/i.test(a.filename || ''); });
+      if (zip) lista.push({ versionId: v.id, nombre: v.name || v.version_number || v.id, version: v.version_number || '', juegoVersiones: Array.isArray(v.game_versions) ? v.game_versions : [], tam: zip.size || null, urlDirecta: zip.url });
+    });
+    return lista;
   }
   function pintarResultadosShaders(lista) {
     resultadosShaders.innerHTML = '';
@@ -361,10 +384,23 @@
     if (texto.length < 2) { mensajeShaders('Escribe al menos 2 letras del nombre.'); return; }
     mensajeShaders('Buscando…');
     try {
-      var datos = await peticionShaders('/api/shaders/buscar?fuente=' + encodeURIComponent(fuenteShaders.value) + '&q=' + encodeURIComponent(texto));
-      pintarResultadosShaders(datos.resultados || []);
+      var lista;
+      if (shadersDirecto && fuenteShaders.value === 'modrinth') {
+        lista = await buscarShadersDirecto(texto);
+      } else {
+        try {
+          var datos = await peticionShaders('/api/shaders/buscar?fuente=' + encodeURIComponent(fuenteShaders.value) + '&q=' + encodeURIComponent(texto));
+          lista = datos.resultados || [];
+        } catch (e) {
+          if (fuenteShaders.value === 'curseforge') throw e;
+          shadersDirecto = true;
+          mensajeShaders('Sin servidor del portal (p. ej. GitHub Pages): buscando en Modrinth desde el navegador…');
+          lista = await buscarShadersDirecto(texto);
+        }
+      }
+      pintarResultadosShaders(lista);
     } catch (e) {
-      mensajeShaders('No pude buscar: ' + esc(e && e.message ? e.message : e));
+      mensajeShaders('No pude buscar: ' + esc(e && e.message ? e.message : e) + (fuenteShaders.value === 'curseforge' ? ' En GitHub Pages no hay servidor que guarde la clave de CurseForge: usa Modrinth.' : ''));
     }
   }
   async function verVersionesShaders(fuenteSel, id) {
@@ -372,8 +408,19 @@
     versionesShadersTitulo.hidden = false;
     versionesShaders.innerHTML = '<p class="nota">Cargando versiones…</p>';
     try {
-      var datos = await peticionShaders('/api/shaders/versiones?fuente=' + encodeURIComponent(fuenteSel) + '&id=' + encodeURIComponent(id));
-      var lista = datos.versiones || [];
+      var lista;
+      if (shadersDirecto && fuenteSel === 'modrinth') {
+        lista = await versionesShadersDirectas(id);
+      } else {
+        try {
+          var datos = await peticionShaders('/api/shaders/versiones?fuente=' + encodeURIComponent(fuenteSel) + '&id=' + encodeURIComponent(id));
+          lista = datos.versiones || [];
+        } catch (e) {
+          if (fuenteSel !== 'modrinth') throw e;
+          shadersDirecto = true;
+          lista = await versionesShadersDirectas(id);
+        }
+      }
       versionesShaders.innerHTML = '';
       if (!lista.length) {
         versionesShaders.innerHTML = '<p class="nota">Este shader pack no tiene versiones ZIP.</p>';
@@ -385,7 +432,13 @@
         if (v.version) partes.push(v.version);
         var listaJuegoV = listaJuego(v);
         if (listaJuegoV.length) partes.push('Juego: ' + textoJuego(listaJuegoV));
-        var botones = '<span class="zona-descarga"><button type="button" data-descargar-shader="' + esc(fuenteSel) + '|' + esc(id) + '|' + esc(v.versionId) + '">Descargar al portal</button></span>';
+        var botones;
+        if (v.urlDirecta) {
+          botones = '<a class="accion" href="' + esc(v.urlDirecta) + '" download>Descargar ZIP</a> ' +
+            '<button type="button" class="accion-sec" data-copiar="' + esc(v.urlDirecta) + '">Copiar dirección</button>';
+        } else {
+          botones = '<span class="zona-descarga"><button type="button" data-descargar-shader="' + esc(fuenteSel) + '|' + esc(id) + '|' + esc(v.versionId) + '">Descargar al portal</button></span>';
+        }
         versionesShaders.appendChild(tarjeta(v.nombre, partes.join(' · '), null, botones));
       });
     } catch (e) {
